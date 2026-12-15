@@ -43,6 +43,32 @@ jobs:
           LIMIT: ${{ inputs.limit }}
         run: python -m scraper catalog ${LIMIT:+--limit "$LIMIT"}
 
+      - name: 產生網頁
+        run: python -m scraper site -o site/index.html
+
+      # 公開頁面放在另一個 repo（scsa3/coolpc，由 GitHub Pages 提供）。
+      # 用只能寫入那個 repo 的部署金鑰推送。
+      - name: 更新公開頁面
+        env:
+          DEPLOY_KEY: ${{ secrets.COOLPC_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/coolpc_deploy
+          chmod 600 ~/.ssh/coolpc_deploy
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/coolpc_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git clone -q --depth 1 git@github.com:scsa3/coolpc.git pages
+          cp site/index.html pages/index.html
+          cd pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "網頁沒有變動"
+          else
+            git commit -q -m "更新報價：$(TZ=Asia/Taipei date +%F)"
+            git push -q
+          fi
+
       # 放在最後而且一定執行：前面的步驟就算失敗，
       # 當天的原始快照和已經花錢查到的規格也會存進 repo。
       - name: 提交快照與規格表

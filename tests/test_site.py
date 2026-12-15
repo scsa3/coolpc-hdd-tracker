@@ -1,0 +1,31 @@
+"""產生網頁的測試。"""
+from __future__ import annotations
+
+import json
+import re
+import unittest
+from pathlib import Path
+
+from scraper import extract, fetch, hdd, site
+
+FIXTURE = Path(__file__).parent / "fixtures" / "coolpc-2026-12-15.html.gz"
+
+
+class SiteTest(unittest.TestCase):
+    def test_page_embeds_every_offer_with_its_recording_type(self) -> None:
+        offers = [hdd.parse_line(o.group, o.text) for o in extract.hdd_products(fetch.load_snapshot(FIXTURE))]
+        html = site.build(offers, {"ST8000DM004": {"recording": "SMR"}}, "2026-12-15")
+
+        data = json.loads(re.search(r"const DATA = (\[.*?\]);\n", html, re.S).group(1))
+        self.assertEqual(len(data), 81)
+        by_model = {d["m"]: d for d in data}
+        self.assertEqual(by_model["ST8000DM004"]["rec"], "SMR")
+        self.assertIsNone(by_model["WD80EAAZ"]["rec"])  # 規格表裡沒有的型號不會當掉
+        self.assertEqual(by_model["ST8000DM004"]["p"], 10890)
+        self.assertIn("原價屋 2026-12-15 的傳統內接硬碟報價", html)
+        self.assertNotIn("{{DATE}}", html)
+        self.assertNotIn("/*DATA*/", html)
+
+
+if __name__ == "__main__":
+    unittest.main()

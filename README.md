@@ -31,6 +31,14 @@ python3 -m scraper catalog --limit 3
 就印出完整紀錄並整次中止。中止前查到的型號已經存檔，修好後重跑會從中斷的地方繼續。
 
 ```bash
+python3 -m scraper site -o out/site/index.html
+```
+
+用最新快照的報價和 `data/products.json` 的規格產生比價網頁（單一檔案，資料內嵌）。
+每日排程會產生這個網頁並推到 `scsa3/coolpc`，由 GitHub Pages 公開在 https://scsa3.github.io/coolpc/ 。
+網頁的版面在 `scraper/template.html`。
+
+```bash
 python3 -m unittest discover -s tests
 ```
 
@@ -43,6 +51,7 @@ python3 -m unittest discover -s tests
 | `scraper/fetch.py` | 抓取估價頁、存取快照 |
 | `scraper/extract.py` | 從頁面抽出某個分類的品項 |
 | `scraper/hdd.py` | 把一行硬碟品項拆成欄位，並檢查是否合理 |
+| `scraper/site.py`、`scraper/template.html` | 產生比價網頁 |
 | `scraper/series.py` | 店家叫法 → 原廠系列名的對照表 |
 | `scraper/catalog.py` | 新型號上網查規格（OpenAI API 加網路搜尋） |
 | `data/products.json` | 產品規格表，以型號為鍵 |
