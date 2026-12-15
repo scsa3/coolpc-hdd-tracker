@@ -1,0 +1,46 @@
+{
+  "DT02ABA200": {
+    "brand": "Toshiba",
+    "cache_mb": 128,
+    "capacity_tb": 2,
+    "checked": "2026-12-15",
+    "model": "DT02ABA200",
+    "notes": "Toshiba lists the exact model DT02ABA200. The official buffer specification is 128 MiB, and the recording technology is drive-managed SMR. ([storage.toshiba.com](https://storage.toshiba.com/docs/internal-specialty-documents/dt02_product_manual_r1.pdf?utm_source=openai#page=1))",
+    "official_series": "DT02 Series (Desktop HDD)",
+    "recording": "SMR",
+    "rpm": 5400,
+    "sources": [
+      "https://storage.toshiba.com/docs/internal-specialty-documents/dt02_product_manual_r1.pdf#page=1",
+      "https://toshiba.semicon-storage.com/tw/storage/product/internal-specialty/pc/articles/dt02aca-series.html"
+    ]
+  },
+  "HDWD240UZSVA": {
+    "brand": "Toshiba",
+    "cache_mb": 128,
+    "capacity_tb": 4,
+    "checked": "2026-12-15",
+    "model": "HDWD240UZSVA",
+    "notes": "東芝原廠資料表列出完全相符的型號 HDWD240UZSVA，標為散裝（Bulk）。該資料表標示 2 年有限保固，與台灣零售商標示的 3 年保固不同；無法從該資料表確認台灣通路的保固條款。 ([toshiba-storage.com](https://www.toshiba-storage.com/wp/wp-content/uploads/2025/05/TOSHIBA-Datasheet-P300-barrierfree-EN.pdf?utm_source=openai#page=3))",
+    "official_series": "P300 Desktop PC Hard Drive",
+    "recording": "SMR",
+    "rpm": 5400,
+    "sources": [
+      "https://www.toshiba-storage.com/wp/wp-content/uploads/2025/05/TOSHIBA-Datasheet-P300-barrierfree-EN.pdf#page=3"
+    ]
+  },
+  "HDWR760UZSVA": {
+    "brand": "Toshiba",
+    "cache_mb": 512,
+    "capacity_tb": 6,
+    "checked": "2026-12-15",
+    "model": "HDWR760UZSVA",
+    "notes": "Toshiba explicitly lists HDWR760UZSVA as the 6 TB bulk model. The Taiwanese retailer’s three-year warranty was not verified. ([storage.toshiba.com](https://storage.toshiba.com/docs/support-docs/X300-Sales-Sheet_English_4-23-24_r1.pdf?utm_source=openai#page=5))",
+    "official_series": "X300",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://storage.toshiba.com/docs/support-docs/X300-Sales-Sheet_English_4-23-24_r1.pdf#page=5",
+      "https://www.toshiba-storage.com/wp/wp-content/uploads/2024/11/TOSHIBA-Datasheet-X300-barrierfree-EN.pdf#page=16"
+    ]
+  }
+}
