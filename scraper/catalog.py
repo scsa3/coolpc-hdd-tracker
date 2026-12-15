@@ -18,7 +18,7 @@ from .hdd import HddOffer
 
 PATH = Path("data/products.json")
 API_URL = "https://api.openai.com/v1/responses"
-MODEL = "gpt-6.2-sol"
+MODEL = "gpt-6-luna"
 
 # 這三欄原價屋條目上也有，拿來確認 AI 找到的是同一顆硬碟
 CHECKED_FIELDS = ("capacity_tb", "rpm", "cache_mb")
