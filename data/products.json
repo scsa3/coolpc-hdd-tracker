@@ -1,6 +1,7 @@
 {
   "DT02ABA200": {
     "brand": "Toshiba",
+    "by": "gpt-6.2-sol",
     "cache_mb": 128,
     "capacity_tb": 2,
     "checked": "2026-12-15",
@@ -16,6 +17,7 @@
   },
   "HDWD240UZSVA": {
     "brand": "Toshiba",
+    "by": "gpt-6.2-sol",
     "cache_mb": 128,
     "capacity_tb": 4,
     "checked": "2026-12-15",
@@ -28,8 +30,160 @@
       "https://www.toshiba-storage.com/wp/wp-content/uploads/2025/05/TOSHIBA-Datasheet-P300-barrierfree-EN.pdf#page=3"
     ]
   },
+  "HDWG51CAZSTA": {
+    "brand": "Toshiba",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 12,
+    "checked": "2026-12-15",
+    "model": "HDWG51CAZSTA",
+    "notes": "From Toshiba N300 datasheet HDD-NSENE (03/2026). Datasheet gives the retail part number as a pattern with \"*\" for the region letter (HDWG51C*ZSTA), which covers this SKU; not a verbatim SKU match. Toshiba states buffer in MiB; cache_mb uses the same number.",
+    "official_series": "N300",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/internal-specialty/HDD-NSENE.pdf"
+    ]
+  },
+  "HDWG51EAZSTA": {
+    "brand": "Toshiba",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 14,
+    "checked": "2026-12-15",
+    "model": "HDWG51EAZSTA",
+    "notes": "From Toshiba N300 datasheet HDD-NSENE (03/2026). Datasheet gives the retail part number as a pattern with \"*\" for the region letter (HDWG51E*ZSTA), which covers this SKU; not a verbatim SKU match. Toshiba states buffer in MiB; cache_mb uses the same number.",
+    "official_series": "N300",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/internal-specialty/HDD-NSENE.pdf"
+    ]
+  },
+  "HDWG51GAZSTA": {
+    "brand": "Toshiba",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 16,
+    "checked": "2026-12-15",
+    "model": "HDWG51GAZSTA",
+    "notes": "From Toshiba N300 datasheet HDD-NSENE (03/2026). Datasheet gives the retail part number as a pattern with \"*\" for the region letter (HDWG51G*ZSTA), which covers this SKU; not a verbatim SKU match. Toshiba states buffer in MiB; cache_mb uses the same number.",
+    "official_series": "N300",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/internal-specialty/HDD-NSENE.pdf"
+    ]
+  },
+  "HDWG51JAZSTA": {
+    "brand": "Toshiba",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 18,
+    "checked": "2026-12-15",
+    "model": "HDWG51JAZSTA",
+    "notes": "From Toshiba N300 datasheet HDD-NSENE (03/2026). Datasheet gives the retail part number as a pattern with \"*\" for the region letter (HDWG51J*ZSTA), which covers this SKU; not a verbatim SKU match. Toshiba states buffer in MiB; cache_mb uses the same number.",
+    "official_series": "N300",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/internal-specialty/HDD-NSENE.pdf"
+    ]
+  },
+  "HDWG62AAZSTA": {
+    "brand": "Toshiba",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 20,
+    "checked": "2026-12-15",
+    "model": "HDWG62AAZSTA",
+    "notes": "From Toshiba N300 datasheet HDD-NSENE (03/2026). Datasheet gives the retail part number as a pattern with \"*\" for the region letter (HDWG62A*ZSTA), which covers this SKU; not a verbatim SKU match. Toshiba states buffer in MiB; cache_mb uses the same number.",
+    "official_series": "N300",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/internal-specialty/HDD-NSENE.pdf"
+    ]
+  },
+  "HDWG62CAZSTA": {
+    "brand": "Toshiba",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 22,
+    "checked": "2026-12-15",
+    "model": "HDWG62CAZSTA",
+    "notes": "From the older Toshiba N300 datasheet revision HDD-NSENC (2025), which lists HDWG62C*ZSTA at 22TB with 512 MiB. Datasheet gives the retail part number as a pattern with \"*\" for the region letter (HDWG62C*ZSTA), which covers this SKU; not a verbatim SKU match. The newest revision HDD-NSENE (2026) no longer lists HDWG62C; its 22TB model is HDWG82C*ZSTA with 1 GiB buffer. Toshiba states buffer in MiB; cache_mb uses the same number.",
+    "official_series": "N300",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/internal-specialty/HDD-NSENC.pdf",
+      "https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/internal-specialty/HDD-NSENE.pdf"
+    ]
+  },
+  "HDWG71AAZSTA": {
+    "brand": "Toshiba",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 10,
+    "checked": "2026-12-15",
+    "model": "HDWG71AAZSTA",
+    "notes": "From Toshiba N300 datasheet HDD-NSENE (03/2026). Datasheet gives the retail part number as a pattern with \"*\" for the region letter (HDWG71A*ZSTA), which covers this SKU; not a verbatim SKU match. Toshiba states buffer in MiB; cache_mb uses the same number.",
+    "official_series": "N300",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/internal-specialty/HDD-NSENE.pdf"
+    ]
+  },
+  "HDWG740AZSTC": {
+    "brand": "Toshiba",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 4,
+    "checked": "2026-12-15",
+    "model": "HDWG740AZSTC",
+    "notes": "From Toshiba N300 datasheet HDD-NSENE (03/2026). Datasheet gives the retail part number as a pattern with \"*\" for the region letter (HDWG740*ZSTC), which covers this SKU; not a verbatim SKU match. Toshiba states buffer in MiB; cache_mb uses the same number.",
+    "official_series": "N300",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/internal-specialty/HDD-NSENE.pdf"
+    ]
+  },
+  "HDWG760AZSTA": {
+    "brand": "Toshiba",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 6,
+    "checked": "2026-12-15",
+    "model": "HDWG760AZSTA",
+    "notes": "From Toshiba N300 datasheet HDD-NSENE (03/2026). Datasheet gives the retail part number as a pattern with \"*\" for the region letter (HDWG760*ZSTA), which covers this SKU; not a verbatim SKU match. Toshiba states buffer in MiB; cache_mb uses the same number.",
+    "official_series": "N300",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/internal-specialty/HDD-NSENE.pdf"
+    ]
+  },
+  "HDWG780AZSTA": {
+    "brand": "Toshiba",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 8,
+    "checked": "2026-12-15",
+    "model": "HDWG780AZSTA",
+    "notes": "From Toshiba N300 datasheet HDD-NSENE (03/2026). Datasheet gives the retail part number as a pattern with \"*\" for the region letter (HDWG780*ZSTA), which covers this SKU; not a verbatim SKU match. Toshiba states buffer in MiB; cache_mb uses the same number.",
+    "official_series": "N300",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/internal-specialty/HDD-NSENE.pdf"
+    ]
+  },
   "HDWR760UZSVA": {
     "brand": "Toshiba",
+    "by": "gpt-6.2-sol",
     "cache_mb": 512,
     "capacity_tb": 6,
     "checked": "2026-12-15",
@@ -43,8 +197,314 @@
       "https://www.toshiba-storage.com/wp/wp-content/uploads/2024/11/TOSHIBA-Datasheet-X300-barrierfree-EN.pdf#page=16"
     ]
   },
+  "HDWT720UZSVA": {
+    "brand": "Toshiba",
+    "by": "claude",
+    "cache_mb": 128,
+    "capacity_tb": 2,
+    "checked": "2026-12-15",
+    "model": "HDWT720UZSVA",
+    "notes": "From Toshiba S300 datasheet HDD-SSENA (exact part number listed; single SMR cell spans all models). Merged table cells were resolved by column position. Toshiba states buffer in MiB; cache_mb uses the same number.",
+    "official_series": "S300",
+    "recording": "SMR",
+    "rpm": 5400,
+    "sources": [
+      "https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/internal-specialty/HDD-SSENA.pdf"
+    ]
+  },
+  "HDWT840UZSVA": {
+    "brand": "Toshiba",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 4,
+    "checked": "2026-12-15",
+    "model": "HDWT840UZSVA",
+    "notes": "From Toshiba S300 datasheet HDD-SSENA (exact part number listed; single SMR cell spans all models). Merged table cells were resolved by column position. Toshiba states buffer in MiB; cache_mb uses the same number.",
+    "official_series": "S300",
+    "recording": "SMR",
+    "rpm": 5400,
+    "sources": [
+      "https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/internal-specialty/HDD-SSENA.pdf"
+    ]
+  },
+  "HDWT860UZSVA": {
+    "brand": "Toshiba",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 6,
+    "checked": "2026-12-15",
+    "model": "HDWT860UZSVA",
+    "notes": "From Toshiba S300 datasheet HDD-SSENA (exact part number listed; single SMR cell spans all models). Merged table cells were resolved by column position. Toshiba states buffer in MiB; cache_mb uses the same number.",
+    "official_series": "S300",
+    "recording": "SMR",
+    "rpm": 5400,
+    "sources": [
+      "https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/internal-specialty/HDD-SSENA.pdf"
+    ]
+  },
+  "HDWTA40UZSVA": {
+    "brand": "Toshiba",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 4,
+    "checked": "2026-12-15",
+    "model": "HDWTA40UZSVA",
+    "notes": "From Toshiba S300 Pro datasheet HDD-SPENB (exact part number listed). The older HDD-SPENA revision covers the previous HDWT3xx generation with 256 MiB. Toshiba states buffer in MiB; cache_mb uses the same number.",
+    "official_series": "S300 Pro",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/internal-specialty/HDD-SPENB.pdf"
+    ]
+  },
+  "HDWTA60UZSVA": {
+    "brand": "Toshiba",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 6,
+    "checked": "2026-12-15",
+    "model": "HDWTA60UZSVA",
+    "notes": "From Toshiba S300 Pro datasheet HDD-SPENB (exact part number listed). The older HDD-SPENA revision covers the previous HDWT3xx generation with 256 MiB. Toshiba states buffer in MiB; cache_mb uses the same number.",
+    "official_series": "S300 Pro",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/internal-specialty/HDD-SPENB.pdf"
+    ]
+  },
+  "HDWTA80UZSVA": {
+    "brand": "Toshiba",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 8,
+    "checked": "2026-12-15",
+    "model": "HDWTA80UZSVA",
+    "notes": "From Toshiba S300 Pro datasheet HDD-SPENB (exact part number listed). The older HDD-SPENA revision covers the previous HDWT3xx generation with 256 MiB. Toshiba states buffer in MiB; cache_mb uses the same number.",
+    "official_series": "S300 Pro",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/internal-specialty/HDD-SPENB.pdf"
+    ]
+  },
+  "MG09ACA12TE": {
+    "brand": "Toshiba",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 12,
+    "checked": "2026-12-15",
+    "model": "MG09ACA12TE",
+    "notes": "From Toshiba MG Series datasheet HDD-MGENE (SATA 512e model); buffer row has merged cells (1 GiB for MG11, 512 MiB for MG09/MG10), resolved by column position. Series name \"MG09\" is inferred from the model prefix; the datasheet is titled only \"MG Series\". Toshiba states buffer in MiB; cache_mb uses the same number.",
+    "official_series": "MG09",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/data-center-enterprise/HDD-MGENE.pdf"
+    ]
+  },
+  "MG10ADA800E": {
+    "brand": "Toshiba",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 8,
+    "checked": "2026-12-15",
+    "model": "MG10ADA800E",
+    "notes": "From Toshiba MG Series datasheet HDD-MGENE (SATA 512e model) and the MG10-D Series page. Toshiba states buffer in MiB; cache_mb uses the same number.",
+    "official_series": "MG10-D",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/data-center-enterprise/HDD-MGENE.pdf",
+      "https://toshiba.semicon-storage.com/eu/storage/product/data-center-enterprise/enterprise-capacity/articles/mg10-d-series.html"
+    ]
+  },
+  "MG10ADA800E-V": {
+    "brand": "Toshiba",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 8,
+    "checked": "2026-12-15",
+    "model": "MG10ADA800E-V",
+    "notes": "From Toshiba S300 AI datasheet HDD-SAENA (exact part number listed). Buffer row has two merged cells (1024 MiB for MG11 models, 512 MiB for the 10TB/8TB MG10 models), resolved by column position. Toshiba states buffer in MiB; cache_mb uses the same number.",
+    "official_series": "S300 AI",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/internal-specialty/HDD-SAENA.pdf"
+    ]
+  },
+  "MQ04ABD200": {
+    "brand": "Toshiba",
+    "by": "claude",
+    "cache_mb": 128,
+    "capacity_tb": 2,
+    "checked": "2026-12-15",
+    "model": "MQ04ABD200",
+    "notes": "From Toshiba MQ04 series page (2.5-inch). SMR is stated at series level (\"Drive-Managed SMR\" key feature), not per model. Toshiba states buffer in MiB; cache_mb uses the same number.",
+    "official_series": "MQ04",
+    "recording": "SMR",
+    "rpm": 5400,
+    "sources": [
+      "https://toshiba.semicon-storage.com/us/storage/product/internal-specialty/pc/articles/mq04ab-series.html"
+    ]
+  },
+  "ST10000NM017B": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 10,
+    "checked": "2026-12-15",
+    "model": "ST10000NM017B",
+    "notes": "Model, capacity, cache and 7200 RPM from Exos 7E10 datasheet DS1957.6M-2104GB (512e/4KN SATA standard model). That datasheet has no recording-technology row; CMR is taken from Seagate's own CMR/SMR list page, which lists Exos 8TB/10TB under CMR by family and capacity (not by model number).",
+    "official_series": "Exos 7E10",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/files/www-content/datasheets/pdfs/exos-7e10-DS1957-6M-2104GB-en_GB.pdf",
+      "https://www.seagate.com/products/cmr-smr-list/"
+    ]
+  },
+  "ST10000VE001": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 10,
+    "checked": "2026-12-15",
+    "model": "ST10000VE001",
+    "notes": "Capacity, cache and CMR from SkyHawk AI datasheet DS1960.16C-2509US (no RPM row there); spindle speed 7200 from the Seagate SkyHawk AI SATA product manual covering this model.",
+    "official_series": "SkyHawk AI",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en_as/content-fragments/products/datasheets/skyhawk-ai/skyhawk-ai-DS1960-16C-2509US-en_AS.pdf",
+      "https://www.seagate.com/content/dam/seagate/migrated-assets/www-content/product-content/skyhawk/en-us/docs/200332000c.pdf",
+      "https://www.seagate.com/content/dam/seagate/migrated-assets/www-content/product-content/skyhawk/en-us/docs/201195100b.pdf"
+    ]
+  },
+  "ST10000VN000": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 10,
+    "checked": "2026-12-15",
+    "model": "ST10000VN000",
+    "notes": "From Seagate IronWolf datasheet DS1904.23-2509US.",
+    "official_series": "IronWolf",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/ironwolf-12tb/ironwolf-16tb-DS1904-23-2509US-en_US.pdf"
+    ]
+  },
+  "ST12000NM002H": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 12,
+    "checked": "2026-12-15",
+    "model": "ST12000NM002H",
+    "notes": "From Seagate Exos X24 datasheet DS2080-2307US (SATA standard ISE model; row \"Conventional Magnetic Recording (CMR): Yes\").",
+    "official_series": "Exos X24",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en_em/content-fragments/products/datasheets/exos-x24/exos-x24-DS2080-2307US-en_EM.pdf"
+    ]
+  },
+  "ST12000NT001": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 12,
+    "checked": "2026-12-15",
+    "model": "ST12000NT001",
+    "notes": "From Seagate IronWolf Pro datasheet DS2129.4-2311US.",
+    "official_series": "IronWolf Pro",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/ironwolf-pro-12tb/ironwolf-pro-20tb-DS2129-4-2311US-en_US.pdf"
+    ]
+  },
+  "ST12000VN0008": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 12,
+    "checked": "2026-12-15",
+    "model": "ST12000VN0008",
+    "notes": "From Seagate IronWolf datasheet DS1904.23-2509US.",
+    "official_series": "IronWolf",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/ironwolf-12tb/ironwolf-16tb-DS1904-23-2509US-en_US.pdf"
+    ]
+  },
+  "ST16000NT001": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 16,
+    "checked": "2026-12-15",
+    "model": "ST16000NT001",
+    "notes": "From Seagate IronWolf Pro datasheet DS2129.4-2311US.",
+    "official_series": "IronWolf Pro",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/ironwolf-pro-12tb/ironwolf-pro-20tb-DS2129-4-2311US-en_US.pdf"
+    ]
+  },
+  "ST20000NM002H": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 20,
+    "checked": "2026-12-15",
+    "model": "ST20000NM002H",
+    "notes": "From Seagate Exos X24 datasheet DS2080-2307US (SATA standard ISE model; row \"Conventional Magnetic Recording (CMR): Yes\").",
+    "official_series": "Exos X24",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en_em/content-fragments/products/datasheets/exos-x24/exos-x24-DS2080-2307US-en_EM.pdf"
+    ]
+  },
+  "ST20000NT001": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 20,
+    "checked": "2026-12-15",
+    "model": "ST20000NT001",
+    "notes": "From Seagate IronWolf Pro datasheet DS2129.4-2311US.",
+    "official_series": "IronWolf Pro",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/ironwolf-pro-12tb/ironwolf-pro-20tb-DS2129-4-2311US-en_US.pdf"
+    ]
+  },
+  "ST20000VE003": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 20,
+    "checked": "2026-12-15",
+    "model": "ST20000VE003",
+    "notes": "Capacity, cache and CMR from SkyHawk AI datasheet DS1960.16C-2509US (no RPM row there); spindle speed 7200 from the Seagate SkyHawk AI SATA product manual covering this model.",
+    "official_series": "SkyHawk AI",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en_as/content-fragments/products/datasheets/skyhawk-ai/skyhawk-ai-DS1960-16C-2509US-en_AS.pdf",
+      "https://www.seagate.com/content/dam/seagate/assets/support/internal-hard-drives/consumer-electronics/skyhawk-ai/_shared/files/SkyHawk_AI_12-16-20-24TB_206541200a.pdf"
+    ]
+  },
   "ST2000DM008": {
     "brand": "Seagate",
+    "by": "gpt-6.2-sol",
     "cache_mb": 256,
     "capacity_tb": 2,
     "checked": "2026-12-15",
@@ -57,8 +517,24 @@
       "https://www.seagate.com/www-content/datasheets/pdfs/3-5-barracudaDS1900-14-2007US-en_US.pdf#page=3"
     ]
   },
+  "ST2000VN003": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 2,
+    "checked": "2026-12-15",
+    "model": "ST2000VN003",
+    "notes": "From Seagate IronWolf datasheet DS1904.23-2509US.",
+    "official_series": "IronWolf",
+    "recording": "CMR",
+    "rpm": 5400,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/ironwolf-12tb/ironwolf-16tb-DS1904-23-2509US-en_US.pdf"
+    ]
+  },
   "ST24000DM001": {
     "brand": "Seagate",
+    "by": "gpt-6.2-sol",
     "cache_mb": 512,
     "capacity_tb": 24,
     "checked": "2026-12-15",
@@ -71,8 +547,131 @@
       "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/barracuda-3-5-hdd/barracuda-3-5-hdd-DS17-2-2603US-en_US.pdf#page=2"
     ]
   },
+  "ST24000NM002H": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 24,
+    "checked": "2026-12-15",
+    "model": "ST24000NM002H",
+    "notes": "From Seagate Exos X24 datasheet DS2080-2307US (SATA standard ISE model; row \"Conventional Magnetic Recording (CMR): Yes\").",
+    "official_series": "Exos X24",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en_em/content-fragments/products/datasheets/exos-x24/exos-x24-DS2080-2307US-en_EM.pdf"
+    ]
+  },
+  "ST24000NT002": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 24,
+    "checked": "2026-12-15",
+    "model": "ST24000NT002",
+    "notes": "From Seagate IronWolf Pro datasheet DS2129.4-2311US.",
+    "official_series": "IronWolf Pro",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/ironwolf-pro-12tb/ironwolf-pro-20tb-DS2129-4-2311US-en_US.pdf"
+    ]
+  },
+  "ST24000VE002": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 24,
+    "checked": "2026-12-15",
+    "model": "ST24000VE002",
+    "notes": "Capacity, cache and CMR from SkyHawk AI datasheet DS1960.16C-2509US (no RPM row there); spindle speed 7200 from the Seagate SkyHawk AI SATA product manual covering this model.",
+    "official_series": "SkyHawk AI",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en_as/content-fragments/products/datasheets/skyhawk-ai/skyhawk-ai-DS1960-16C-2509US-en_AS.pdf",
+      "https://www.seagate.com/content/dam/seagate/assets/support/internal-hard-drives/consumer-electronics/skyhawk-ai/_shared/files/SkyHawk_AI_12-16-20-24TB_206541200a.pdf"
+    ]
+  },
+  "ST28000NT000": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 28,
+    "checked": "2026-12-15",
+    "model": "ST28000NT000",
+    "notes": "From Seagate IronWolf Pro datasheet DS2129.7-2510US.",
+    "official_series": "IronWolf Pro",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en_em/content-fragments/products/datasheets/ironwolf-pro-32-tb/ironwolf-pro-32-tb-DS2129-7-2510US-en_EM.pdf"
+    ]
+  },
+  "ST30000NM004K": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 30,
+    "checked": "2026-12-15",
+    "model": "ST30000NM004K",
+    "notes": "From Seagate Exos datasheet DS2045.4-2511 (SATA ISE 512e model; \"CMR: Yes\"). The datasheet prints the product name only as \"Exos\"; the series label \"Exos M\" comes from the Seagate datasheet path/title (exos-m-v1-2), so treat the exact series wording as slightly uncertain.",
+    "official_series": "Exos M",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/exos-m-v1-2/exos-v1-2-DS2045-4-2511-en_US.pdf"
+    ]
+  },
+  "ST30000NT011": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 30,
+    "checked": "2026-12-15",
+    "model": "ST30000NT011",
+    "notes": "From Seagate IronWolf Pro datasheet DS2129.7-2510US.",
+    "official_series": "IronWolf Pro",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en_em/content-fragments/products/datasheets/ironwolf-pro-32-tb/ironwolf-pro-32-tb-DS2129-7-2510US-en_EM.pdf"
+    ]
+  },
+  "ST32000NM004K": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 32,
+    "checked": "2026-12-15",
+    "model": "ST32000NM004K",
+    "notes": "From Seagate Exos datasheet DS2045.4-2511 (SATA ISE 512e model; \"CMR: Yes\"). The datasheet prints the product name only as \"Exos\"; the series label \"Exos M\" comes from the Seagate datasheet path/title (exos-m-v1-2), so treat the exact series wording as slightly uncertain.",
+    "official_series": "Exos M",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/exos-m-v1-2/exos-v1-2-DS2045-4-2511-en_US.pdf"
+    ]
+  },
+  "ST32000VE000": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 32,
+    "checked": "2026-12-15",
+    "model": "ST32000VE000",
+    "notes": "Capacity, cache and CMR from SkyHawk AI datasheet DS1960.16C-2509US (no RPM row there); spindle speed 7200 from the Seagate SkyHawk AI SATA product manual covering this model. Manual 210547400 Rev A also states recording method CMR.",
+    "official_series": "SkyHawk AI",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en_as/content-fragments/products/datasheets/skyhawk-ai/skyhawk-ai-DS1960-16C-2509US-en_AS.pdf",
+      "https://www.seagate.com/content/dam/seagate/migrated-assets/www-content/product-content/skyhawk/en-us/docs/Seagate_SkyHawk_AI_SATA_Product_Manual_210547400.pdf"
+    ]
+  },
   "ST4000DM004": {
     "brand": "Seagate",
+    "by": "gpt-6.2-sol",
     "cache_mb": 256,
     "capacity_tb": 4,
     "checked": "2026-12-15",
@@ -85,8 +684,88 @@
       "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/barracuda-3-5-hdd/barracuda-3-5-hdd-DS17-2-2603US-en_US.pdf#page=3"
     ]
   },
+  "ST4000NT001": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 4,
+    "checked": "2026-12-15",
+    "model": "ST4000NT001",
+    "notes": "From Seagate IronWolf Pro datasheet DS2129.4-2311US.",
+    "official_series": "IronWolf Pro",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/ironwolf-pro-12tb/ironwolf-pro-20tb-DS2129-4-2311US-en_US.pdf"
+    ]
+  },
+  "ST4000VN006": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 4,
+    "checked": "2026-12-15",
+    "model": "ST4000VN006",
+    "notes": "From Seagate IronWolf datasheet DS1904.23-2509US.",
+    "official_series": "IronWolf",
+    "recording": "CMR",
+    "rpm": 5400,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/ironwolf-12tb/ironwolf-16tb-DS1904-23-2509US-en_US.pdf"
+    ]
+  },
+  "ST4000VX016": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 4,
+    "checked": "2026-12-15",
+    "model": "ST4000VX016",
+    "notes": "Capacity, cache (256 MB) and CMR are from Seagate SkyHawk datasheet DS1902.17-2107US. Seagate does not state a numeric RPM: the datasheet has no spindle-speed row and product manual 201370100 Rev. H only says \"Low-RPM spindle speed\". rpm=5400 is from a secondary source (Newegg product listing), not from Seagate.",
+    "official_series": "SkyHawk",
+    "recording": "CMR",
+    "rpm": 5400,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en_as/content-fragments/products/datasheets/skyhawk-ai-hm/skyhawk-3-5-hdd-DS1902-17-2107US-July-2021-en_AS.pdf",
+      "https://www.seagate.com/content/dam/seagate/assets/support/internal-hard-drives/consumer-electronics/skyhawk/_shared/files/201370100h.pdf",
+      "https://www.newegg.com/seagate-skyhawk-st4000vx016-4tb-for-video-surveillance-5400-rpm/p/N82E16822185066"
+    ]
+  },
+  "ST6000VN006": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 6,
+    "checked": "2026-12-15",
+    "model": "ST6000VN006",
+    "notes": "From Seagate IronWolf datasheet DS1904.23-2509US.",
+    "official_series": "IronWolf",
+    "recording": "CMR",
+    "rpm": 5400,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/ironwolf-12tb/ironwolf-16tb-DS1904-23-2509US-en_US.pdf"
+    ]
+  },
+  "ST6000VX009": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 6,
+    "checked": "2026-12-15",
+    "model": "ST6000VX009",
+    "notes": "Capacity, cache (256 MB) and CMR are from Seagate SkyHawk datasheet DS1902.17-2107US. Seagate does not state a numeric RPM: the datasheet has no spindle-speed row and product manual 201370100 Rev. H only says \"Low-RPM spindle speed\". rpm=5400 is from a secondary source (Newegg product listing), not from Seagate.",
+    "official_series": "SkyHawk",
+    "recording": "CMR",
+    "rpm": 5400,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en_as/content-fragments/products/datasheets/skyhawk-ai-hm/skyhawk-3-5-hdd-DS1902-17-2107US-July-2021-en_AS.pdf",
+      "https://www.seagate.com/content/dam/seagate/assets/support/internal-hard-drives/consumer-electronics/skyhawk/_shared/files/201370100h.pdf",
+      "https://www.newegg.com/seagate-skyhawk-st6000vx009-6tb-hard-drives-for-video-surveillance-5400-rpm/p/N82E16822185101"
+    ]
+  },
   "ST8000DM004": {
     "brand": "Seagate",
+    "by": "gpt-6.2-sol",
     "cache_mb": 256,
     "capacity_tb": 8,
     "checked": "2026-12-15",
@@ -101,8 +780,120 @@
       "https://www.seagate.com/www-content/datasheets/pdfs/3-5-barracudaDS1900-14-2007US-en_US.pdf#page=2"
     ]
   },
+  "ST8000NM017B": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 8,
+    "checked": "2026-12-15",
+    "model": "ST8000NM017B",
+    "notes": "Model, capacity, cache and 7200 RPM from Exos 7E10 datasheet DS1957.6M-2104GB (512e/4KN SATA standard model). That datasheet has no recording-technology row; CMR is taken from Seagate's own CMR/SMR list page, which lists Exos 8TB/10TB under CMR by family and capacity (not by model number).",
+    "official_series": "Exos 7E10",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/files/www-content/datasheets/pdfs/exos-7e10-DS1957-6M-2104GB-en_GB.pdf",
+      "https://www.seagate.com/products/cmr-smr-list/"
+    ]
+  },
+  "ST8000NT001": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 8,
+    "checked": "2026-12-15",
+    "model": "ST8000NT001",
+    "notes": "From Seagate IronWolf Pro datasheet DS2129.4-2311US.",
+    "official_series": "IronWolf Pro",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/ironwolf-pro-12tb/ironwolf-pro-20tb-DS2129-4-2311US-en_US.pdf"
+    ]
+  },
+  "ST8000VE001": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 8,
+    "checked": "2026-12-15",
+    "model": "ST8000VE001",
+    "notes": "Capacity, cache and CMR from SkyHawk AI datasheet DS1960.16C-2509US (no RPM row there); spindle speed 7200 from the Seagate SkyHawk AI SATA product manual covering this model.",
+    "official_series": "SkyHawk AI",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en_as/content-fragments/products/datasheets/skyhawk-ai/skyhawk-ai-DS1960-16C-2509US-en_AS.pdf",
+      "https://www.seagate.com/content/dam/seagate/migrated-assets/www-content/product-content/skyhawk/en-us/docs/200915700c.pdf",
+      "https://www.seagate.com/content/dam/seagate/migrated-assets/www-content/product-content/skyhawk/en-us/docs/201195100b.pdf"
+    ]
+  },
+  "ST8000VN002": {
+    "brand": "Seagate",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 8,
+    "checked": "2026-12-15",
+    "model": "ST8000VN002",
+    "notes": "From Seagate IronWolf datasheet DS1904.23-2509US.",
+    "official_series": "IronWolf",
+    "recording": "CMR",
+    "rpm": 5400,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/ironwolf-12tb/ironwolf-16tb-DS1904-23-2509US-en_US.pdf"
+    ]
+  },
+  "WD100EAGZ": {
+    "brand": "WD",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 10,
+    "checked": "2026-12-15",
+    "model": "WD100EAGZ",
+    "notes": "From WD Blue PC Desktop Hard Drive product brief (March 2025).",
+    "official_series": "WD Blue",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-blue-hdd/product-brief-western-digital-wd-blue-pc-hdd.pdf"
+    ]
+  },
+  "WD102PURP": {
+    "brand": "WD",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 10,
+    "checked": "2026-12-15",
+    "model": "WD102PURP",
+    "notes": "From WD Purple Pro product brief (Dec 2026) and the WD product page for this SKU.",
+    "official_series": "WD Purple Pro",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-purple-pro-hdd/product-brief-wd-purple-pro-sata-hdd.pdf",
+      "https://www.westerndigital.com/products/internal-drives/wd-purple-pro-sata-hdd?sku=WD102PURP"
+    ]
+  },
+  "WD103KRYZ": {
+    "brand": "WD",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 10,
+    "checked": "2026-12-15",
+    "model": "WD103KRYZ",
+    "notes": "Capacity, 7200 RPM and cache from the WD Gold data sheet (Aug 2026) / product brief (Jan 2025); neither states recording technology, so CMR is from the WD product page spec block for this exact SKU.",
+    "official_series": "WD Gold",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-gold/data-sheet-wd-gold-hdd.pdf",
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-gold/product-brief-wd-gold-hdd.pdf",
+      "https://www.westerndigital.com/products/internal-drives/wd-gold-sata-hdd?sku=WD103KRYZ"
+    ]
+  },
   "WD10EARZ": {
     "brand": "WD",
+    "by": "gpt-6.2-sol",
     "cache_mb": 64,
     "capacity_tb": 1,
     "checked": "2026-12-15",
@@ -116,8 +907,138 @@
       "https://documents.westerndigital.com/content/dam/doc-library/zh_tw/assets/public/western-digital/product/internal-drives/wd-blue-hdd/data-sheet-western-digital-wd-blue-pc-hdd.pdf#page=3"
     ]
   },
+  "WD122KFBX": {
+    "brand": "WD",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 12,
+    "checked": "2026-12-15",
+    "model": "WD122KFBX",
+    "notes": "From WD Red Pro data sheet (January 2025).",
+    "official_series": "WD Red Pro",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-red-pro-hdd/data-sheet-wd-red-pro-hdd.pdf"
+    ]
+  },
+  "WD122KRYZ": {
+    "brand": "WD",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 12,
+    "checked": "2026-12-15",
+    "model": "WD122KRYZ",
+    "notes": "Capacity, 7200 RPM and cache from the WD Gold data sheet (Aug 2026) / product brief (Jan 2025); neither states recording technology, so CMR is from the WD product page spec block for this exact SKU.",
+    "official_series": "WD Gold",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-gold/data-sheet-wd-gold-hdd.pdf",
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-gold/product-brief-wd-gold-hdd.pdf",
+      "https://www.westerndigital.com/products/internal-drives/wd-gold-sata-hdd?sku=WD122KRYZ"
+    ]
+  },
+  "WD122PURP": {
+    "brand": "WD",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 12,
+    "checked": "2026-12-15",
+    "model": "WD122PURP",
+    "notes": "From WD Purple Pro product brief (Dec 2026) and the WD product page for this SKU.",
+    "official_series": "WD Purple Pro",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-purple-pro-hdd/product-brief-wd-purple-pro-sata-hdd.pdf",
+      "https://www.westerndigital.com/products/internal-drives/wd-purple-pro-sata-hdd?sku=WD122PURP"
+    ]
+  },
+  "WD161KFGX": {
+    "brand": "WD",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 16,
+    "checked": "2026-12-15",
+    "model": "WD161KFGX",
+    "notes": "From WD Red Pro data sheet (January 2025).",
+    "official_series": "WD Red Pro",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-red-pro-hdd/data-sheet-wd-red-pro-hdd.pdf"
+    ]
+  },
+  "WD161KRYZ": {
+    "brand": "WD",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 16,
+    "checked": "2026-12-15",
+    "model": "WD161KRYZ",
+    "notes": "Capacity, 7200 RPM and cache from the WD Gold data sheet (Aug 2026) / product brief (Jan 2025); neither states recording technology, so CMR is from the WD product page spec block for this exact SKU.",
+    "official_series": "WD Gold",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-gold/data-sheet-wd-gold-hdd.pdf",
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-gold/product-brief-wd-gold-hdd.pdf",
+      "https://www.westerndigital.com/products/internal-drives/wd-gold-sata-hdd?sku=WD161KRYZ"
+    ]
+  },
+  "WD181KRYZ": {
+    "brand": "WD",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 18,
+    "checked": "2026-12-15",
+    "model": "WD181KRYZ",
+    "notes": "Capacity, 7200 RPM and cache from the WD Gold data sheet (Aug 2026) / product brief (Jan 2025); neither states recording technology, so CMR is from the WD product page spec block for this exact SKU.",
+    "official_series": "WD Gold",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-gold/data-sheet-wd-gold-hdd.pdf",
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-gold/product-brief-wd-gold-hdd.pdf",
+      "https://www.westerndigital.com/products/internal-drives/wd-gold-sata-hdd?sku=WD181KRYZ"
+    ]
+  },
+  "WD203KRYZ": {
+    "brand": "WD",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 20,
+    "checked": "2026-12-15",
+    "model": "WD203KRYZ",
+    "notes": "Capacity, 7200 RPM and cache from the WD Gold data sheet (Aug 2026) / product brief (Jan 2025); neither states recording technology, so CMR is from the WD product page spec block for this exact SKU.",
+    "official_series": "WD Gold",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-gold/data-sheet-wd-gold-hdd.pdf",
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-gold/product-brief-wd-gold-hdd.pdf",
+      "https://www.westerndigital.com/products/internal-drives/wd-gold-sata-hdd?sku=WD203KRYZ"
+    ]
+  },
+  "WD20EFPX": {
+    "brand": "WD",
+    "by": "claude",
+    "cache_mb": 64,
+    "capacity_tb": 2,
+    "checked": "2026-12-15",
+    "model": "WD20EFPX",
+    "notes": "From WD Red Plus product brief (March 2025).",
+    "official_series": "WD Red Plus",
+    "recording": "CMR",
+    "rpm": 5400,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-red-plus-hdd/product-brief-western-digital-wd-red-plus-hdd.pdf"
+    ]
+  },
   "WD20EZBX": {
     "brand": "WD",
+    "by": "gpt-6.2-sol",
     "cache_mb": 256,
     "capacity_tb": 2,
     "checked": "2026-12-15",
@@ -131,8 +1052,75 @@
       "https://www.westerndigital.com/products/internal-drives/wd-blue-desktop-sata-hdd"
     ]
   },
+  "WD23PURZ": {
+    "brand": "WD",
+    "by": "claude",
+    "cache_mb": 64,
+    "capacity_tb": 2,
+    "checked": "2026-12-15",
+    "model": "WD23PURZ",
+    "notes": "Capacity, cache (64 MB) and CMR from the WD Purple product brief, which has no RPM row; 5400 RPM is from the WD product page for this SKU. Source conflict: that product page's spec block shows Cache Size 256MB for sku=WD23PURZ, while its own \"Additional Models\" list and the product brief both say 64MB; I kept 64.",
+    "official_series": "WD Purple",
+    "recording": "CMR",
+    "rpm": 5400,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-purple-hdd/product-brief-wd-purple-hdd.pdf",
+      "https://www.westerndigital.com/products/internal-drives/wd-purple-sata-hdd?sku=WD23PURZ"
+    ]
+  },
+  "WD242KRYZ": {
+    "brand": "WD",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 24,
+    "checked": "2026-12-15",
+    "model": "WD242KRYZ",
+    "notes": "Capacity, 7200 RPM and cache from the WD Gold data sheet (Aug 2026) / product brief (Jan 2025); neither states recording technology, so CMR is from the WD product page spec block for this exact SKU.",
+    "official_series": "WD Gold",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-gold/data-sheet-wd-gold-hdd.pdf",
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-gold/product-brief-wd-gold-hdd.pdf",
+      "https://www.westerndigital.com/products/internal-drives/wd-gold-sata-hdd?sku=WD242KRYZ"
+    ]
+  },
+  "WD261KRYZ": {
+    "brand": "WD",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 26,
+    "checked": "2026-12-15",
+    "model": "WD261KRYZ",
+    "notes": "Capacity, 7200 RPM and cache from the WD Gold data sheet (Aug 2026) / product brief (Jan 2025); neither states recording technology, so CMR is from the WD product page spec block for this exact SKU.",
+    "official_series": "WD Gold",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-gold/data-sheet-wd-gold-hdd.pdf",
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-gold/product-brief-wd-gold-hdd.pdf",
+      "https://www.westerndigital.com/products/internal-drives/wd-gold-sata-hdd?sku=WD261KRYZ"
+    ]
+  },
+  "WD40EFZZ": {
+    "brand": "WD",
+    "by": "claude",
+    "cache_mb": 128,
+    "capacity_tb": 4,
+    "checked": "2026-12-15",
+    "model": "WD40EFZZ",
+    "notes": "Not listed in the March 2025 WD Red Plus product brief (it lists WD40EFPX, 256MB, for 4TB); values are from the WD product page spec block for this exact SKU.",
+    "official_series": "WD Red Plus",
+    "recording": "CMR",
+    "rpm": 5400,
+    "sources": [
+      "https://www.westerndigital.com/products/internal-drives/wd-red-plus-sata-3-5-hdd?sku=WD40EFZZ",
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-red-plus-hdd/product-brief-western-digital-wd-red-plus-hdd.pdf"
+    ]
+  },
   "WD40EZZX": {
     "brand": "WD",
+    "by": "gpt-6.2-sol",
     "cache_mb": 128,
     "capacity_tb": 4,
     "checked": "2026-12-15",
@@ -148,6 +1136,7 @@
   },
   "WD60EZAX": {
     "brand": "WD",
+    "by": "gpt-6.2-sol",
     "cache_mb": 256,
     "capacity_tb": 6,
     "checked": "2026-12-15",
@@ -161,8 +1150,58 @@
       "https://documents.westerndigital.com/content/dam/doc-library/zh_tw/assets/public/western-digital/product/internal-drives/wd-blue-hdd/product-brief-western-digital-wd-blue-pc-hdd.pdf#page=2"
     ]
   },
+  "WD64PURZ": {
+    "brand": "WD",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 6,
+    "checked": "2026-12-15",
+    "model": "WD64PURZ",
+    "notes": "Capacity, cache and CMR from the WD Purple product brief (no RPM row); 5400 RPM from the WD product page for this SKU.",
+    "official_series": "WD Purple",
+    "recording": "CMR",
+    "rpm": 5400,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-purple-hdd/product-brief-wd-purple-hdd.pdf",
+      "https://www.westerndigital.com/products/internal-drives/wd-purple-sata-hdd?sku=WD64PURZ"
+    ]
+  },
+  "WD8002PURP": {
+    "brand": "WD",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 8,
+    "checked": "2026-12-15",
+    "model": "WD8002PURP",
+    "notes": "This SKU is no longer on WD's site (sku=WD8002PURP redirects) and the current WD Purple Pro product brief (Dec 2026) lists WD8003PURP as the 8TB model. Capacity/7200 RPM/256MB are from WD's \"Internal Hard Disk Drive Portfolio\" brochure (Jan 2025), read from a retailer-hosted copy (regard.ru), which lists WD8002PURP explicitly. Recording is NOT confirmed for this exact SKU: CMR is family-level (every model in the current Purple Pro brief, incl. 8TB WD8003PURP, is CMR). Lower confidence.",
+    "official_series": "WD Purple Pro",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.regard.ru/api/site/files/goodspdf/download/8669",
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-purple-pro-hdd/product-brief-wd-purple-pro-sata-hdd.pdf"
+    ]
+  },
+  "WD8005FRYZ": {
+    "brand": "WD",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 8,
+    "checked": "2026-12-15",
+    "model": "WD8005FRYZ",
+    "notes": "Capacity, 7200 RPM and cache from the WD Gold data sheet (Aug 2026) / product brief (Jan 2025); neither states recording technology, so CMR is from the WD product page spec block for this exact SKU.",
+    "official_series": "WD Gold",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-gold/data-sheet-wd-gold-hdd.pdf",
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-gold/product-brief-wd-gold-hdd.pdf",
+      "https://www.westerndigital.com/products/internal-drives/wd-gold-sata-hdd?sku=WD8005FRYZ"
+    ]
+  },
   "WD80EAAZ": {
     "brand": "WD",
+    "by": "gpt-6.2-sol",
     "cache_mb": 256,
     "capacity_tb": 8,
     "checked": "2026-12-15",
@@ -174,6 +1213,36 @@
     "sources": [
       "https://www.westerndigital.com/products/internal-drives/wd-blue-desktop-sata-hdd",
       "https://www.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-blue-hdd/product-brief-western-digital-wd-blue-pc-hdd.pdf#page=2"
+    ]
+  },
+  "WD80EFPX": {
+    "brand": "WD",
+    "by": "claude",
+    "cache_mb": 256,
+    "capacity_tb": 8,
+    "checked": "2026-12-15",
+    "model": "WD80EFPX",
+    "notes": "From WD Red Plus product brief (March 2025).",
+    "official_series": "WD Red Plus",
+    "recording": "CMR",
+    "rpm": 5640,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-red-plus-hdd/product-brief-western-digital-wd-red-plus-hdd.pdf"
+    ]
+  },
+  "WUH722626ALE6L4": {
+    "brand": "WD",
+    "by": "claude",
+    "cache_mb": 512,
+    "capacity_tb": 26,
+    "checked": "2026-12-15",
+    "model": "WUH722626ALE6L4",
+    "notes": "Data sheet (Oct 2024) lists the model pattern WUH722626ALxxyz (26TB SATA) rather than full SKUs; its decoder gives E6 = 512e SATA 6Gb/s, L = legacy pin 3, 4 = Base (SE), which covers this SKU.",
+    "official_series": "Ultrastar DC HC590",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/data-center-drives/ultrastar-dc-hc500-series/data-sheet-ultrastar-dc-hc590.pdf"
     ]
   }
 }
