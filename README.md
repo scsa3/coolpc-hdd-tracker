@@ -35,7 +35,7 @@ python3 -m scraper site -o out/site/index.html
 ```
 
 用最新快照的報價和 `data/products.json` 的規格產生比價網頁（單一檔案，資料內嵌）。
-每日排程會產生這個網頁並推到 `scsa3/coolpc`，由 GitHub Pages 公開在 https://scsa3.github.io/coolpc/ 。
+每日排程會把網頁產生到 `docs/index.html`，由 GitHub Pages 公開在 https://scsa3.github.io/coolpc-hdd-tracker/ 。
 網頁的版面在 `scraper/template.html`。
 
 ```bash
