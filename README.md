@@ -2,7 +2,7 @@
 
 每天抓一次原價屋估價頁，把「傳統內接硬碟」分類的品項拆成結構化資料。
 
-目前完成的是第 0、1 階段：每日原始快照，以及硬碟的規則解析器。
+目前完成的是：每日原始快照、硬碟的規則解析器，以及新型號的規格查詢。
 只用 Python 標準函式庫，不需要安裝任何套件（Python 3.9 以上）。
 
 ## 用法
@@ -21,6 +21,16 @@ python3 -m scraper parse -o out/hdd.json
 也可以指定某一天的快照：`python3 -m scraper parse snapshots/2026/2026-12-15.html.gz`。
 
 ```bash
+python3 -m scraper catalog --limit 3
+```
+
+幫還不在 `data/products.json` 裡的型號上網查原廠規格（CMR／SMR、原廠系列名等），最多查 3 個；不加 `--limit` 就全部查。
+需要環境變數 `OPENAI_API_KEY`，每查一個型號都會花 OpenAI 的費用。
+
+查到的容量、轉速、快取會跟原價屋條目比對。任何一筆找不到、對不上或 API 出錯，
+就印出完整紀錄並整次中止。中止前查到的型號已經存檔，修好後重跑會從中斷的地方繼續。
+
+```bash
 python3 -m unittest discover -s tests
 ```
 
@@ -34,9 +44,11 @@ python3 -m unittest discover -s tests
 | `scraper/extract.py` | 從頁面抽出某個分類的品項 |
 | `scraper/hdd.py` | 把一行硬碟品項拆成欄位，並檢查是否合理 |
 | `scraper/series.py` | 店家叫法 → 原廠系列名的對照表 |
+| `scraper/catalog.py` | 新型號上網查規格（OpenAI API 加網路搜尋） |
+| `data/products.json` | 產品規格表，以型號為鍵 |
 | `snapshots/` | 每日原始快照（原始位元組，gzip 壓縮） |
 | `tests/golden_hdd.json` | 人工標註的正確答案 |
-| `.github/workflows/snapshot.yml` | 每天自動抓快照的排程 |
+| `.github/workflows/snapshot.yml` | 每天自動抓快照、查新型號規格的排程 |
 
 ## 解析結果的欄位
 
@@ -56,7 +68,7 @@ python3 -m unittest discover -s tests
 
 ## 原價屋改版時
 
-- 找不到硬碟分類，或有品項解析失敗：每日排程會顯示失敗，但當天的原始快照已經先存好了。
+- 找不到硬碟分類，或有品項解析失敗：每日排程會顯示失敗，但當天的原始快照還是會存進 repo。
 - 出現新的系列叫法：在 `scraper/series.py` 加一行。
 - 出現新的販售狀態（例如【預購】）：在 `scraper/hdd.py` 的 `STATUS_FLAGS` 加一行。
 - 改完規則後，可以對舊快照重新解析。

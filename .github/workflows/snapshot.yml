@@ -5,6 +5,11 @@ on:
     # 每天台灣時間 14:17（UTC 06:17）。GitHub 的排程可能延後幾十分鐘，屬正常現象。
     - cron: "17 6 * * *"
   workflow_dispatch:
+    inputs:
+      limit:
+        description: 這次最多查幾個新型號（測試用）
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -16,7 +21,7 @@ concurrency:
 jobs:
   snapshot:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
 
@@ -27,20 +32,29 @@ jobs:
       - name: 抓估價頁
         run: python -m scraper fetch
 
-      # 先把原始快照存進 repo，再檢查解析。
-      # 就算解析器因為原價屋改版而失敗，當天的原始資料也不會漏掉。
-      - name: 提交快照
+      # 有品項解析失敗時讓這次執行顯示為失敗，GitHub 會寄信通知。
+      - name: 檢查硬碟解析
+        run: python -m scraper parse --strict
+
+      # 沒見過的型號當場上網查規格；任何一筆失敗就整次中止，紀錄會印在這一步的輸出裡。
+      - name: 查新型號規格
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          LIMIT: ${{ inputs.limit }}
+        run: python -m scraper catalog ${LIMIT:+--limit "$LIMIT"}
+
+      # 放在最後而且一定執行：前面的步驟就算失敗，
+      # 當天的原始快照和已經花錢查到的規格也會存進 repo。
+      - name: 提交快照與規格表
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add snapshots
+          if [ -d data ]; then git add data; fi
           if git diff --cached --quiet; then
-            echo "快照內容沒有變動"
+            echo "沒有變動"
           else
             git commit -m "snapshot: $(TZ=Asia/Taipei date +%F)"
-            git push
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
-
-      # 有品項解析失敗時讓這次執行顯示為失敗，GitHub 會寄信通知。
-      - name: 檢查硬碟解析
-        run: python -m scraper parse --strict

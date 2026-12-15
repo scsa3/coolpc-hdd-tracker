@@ -4,15 +4,19 @@
     python -m scraper parse [快照路徑]      解析快照裡的硬碟（預設用最新的快照）
         -o 檔名                             把結果寫成 JSON
         --strict                            有任何一筆解析失敗就回傳非 0（給排程用）
+    python -m scraper catalog [快照路徑]    幫沒見過的型號上網查規格，寫進 data/products.json
+        --limit N                           這次最多查 N 個新型號
+                                            需要環境變數 OPENAI_API_KEY；任何一筆查詢失敗就整次中止
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
-from . import extract, fetch, hdd
+from . import catalog, extract, fetch, hdd
 
 
 def cmd_fetch(args: argparse.Namespace) -> int:
@@ -23,10 +27,25 @@ def cmd_fetch(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_parse(args: argparse.Namespace) -> int:
+def _load_offers(args: argparse.Namespace):
     path = Path(args.snapshot) if args.snapshot else fetch.latest_snapshot(Path(args.dir))
     page = fetch.load_snapshot(path)
-    offers = [hdd.parse_line(o.group, o.text) for o in extract.hdd_products(page)]
+    return path, [hdd.parse_line(o.group, o.text) for o in extract.hdd_products(page)]
+
+
+def cmd_catalog(args: argparse.Namespace) -> int:
+    if not os.environ.get("OPENAI_API_KEY"):
+        print("錯誤：沒有設定環境變數 OPENAI_API_KEY，無法上網查規格", file=sys.stderr)
+        return 2
+    path, offers = _load_offers(args)
+    print("快照：%s" % path)
+    added = catalog.update(offers, limit=args.limit)
+    print("規格表新增 %d 個型號：%s" % (added, catalog.PATH))
+    return 0
+
+
+def cmd_parse(args: argparse.Namespace) -> int:
+    path, offers = _load_offers(args)
     failed = [offer for offer in offers if not offer.ok]
 
     print("快照：%s" % path)
@@ -66,12 +85,21 @@ def main() -> int:
     parse.add_argument("--strict", action="store_true", help="有解析失敗就回傳非 0")
     parse.set_defaults(run=cmd_parse)
 
+    lookup = commands.add_parser("catalog", help="幫沒見過的型號上網查規格")
+    lookup.add_argument("snapshot", nargs="?", help="快照路徑；省略時用最新的")
+    lookup.add_argument("--limit", type=int, help="這次最多查幾個新型號（預設不限）")
+    lookup.set_defaults(run=cmd_catalog)
+
     args = parser.parse_args()
     try:
         return args.run(args)
     except (fetch.FetchError, extract.PageStructureError) as error:
         print("錯誤：%s" % error, file=sys.stderr)
         return 2
+    except catalog.CatalogError as error:
+        # 查規格失敗：印出完整紀錄（含 API 回應），整次執行中止
+        print("錯誤：%s" % error, file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":
