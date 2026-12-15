@@ -42,5 +42,138 @@
       "https://storage.toshiba.com/docs/support-docs/X300-Sales-Sheet_English_4-23-24_r1.pdf#page=5",
       "https://www.toshiba-storage.com/wp/wp-content/uploads/2024/11/TOSHIBA-Datasheet-X300-barrierfree-EN.pdf#page=16"
     ]
+  },
+  "ST2000DM008": {
+    "brand": "Seagate",
+    "cache_mb": 256,
+    "capacity_tb": 2,
+    "checked": "2026-12-15",
+    "model": "ST2000DM008",
+    "notes": "Seagate’s datasheet lists ST2000DM008 exactly. It specifies a 2-year limited warranty, while the Taiwanese retailer advertises 3 years. The retailer’s warranty terms were not verified. ([seagate.com](https://www.seagate.com/www-content/datasheets/pdfs/3-5-barracudaDS1900-14-2007US-en_US.pdf?utm_source=openai#page=3))",
+    "official_series": "BarraCuda",
+    "recording": "SMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/www-content/datasheets/pdfs/3-5-barracudaDS1900-14-2007US-en_US.pdf#page=3"
+    ]
+  },
+  "ST24000DM001": {
+    "brand": "Seagate",
+    "cache_mb": 512,
+    "capacity_tb": 24,
+    "checked": "2026-12-15",
+    "model": "ST24000DM001",
+    "notes": "",
+    "official_series": "BarraCuda 3.5 HDD",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/barracuda-3-5-hdd/barracuda-3-5-hdd-DS17-2-2603US-en_US.pdf#page=2"
+    ]
+  },
+  "ST4000DM004": {
+    "brand": "Seagate",
+    "cache_mb": 256,
+    "capacity_tb": 4,
+    "checked": "2026-12-15",
+    "model": "ST4000DM004",
+    "notes": "Seagate’s datasheet lists the exact model ST4000DM004 and specifies a 2-year limited warranty. The Taiwanese retailer advertises 3 years; the datasheet does not confirm that coverage. ([seagate.com](https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/barracuda-3-5-hdd/barracuda-3-5-hdd-DS17-2-2603US-en_US.pdf?utm_source=openai#page=3))",
+    "official_series": "BarraCuda",
+    "recording": "SMR",
+    "rpm": 5400,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/barracuda-3-5-hdd/barracuda-3-5-hdd-DS17-2-2603US-en_US.pdf#page=3"
+    ]
+  },
+  "ST8000DM004": {
+    "brand": "Seagate",
+    "cache_mb": 256,
+    "capacity_tb": 8,
+    "checked": "2026-12-15",
+    "model": "ST8000DM004",
+    "notes": "Seagate’s datasheet lists the exact model ST8000DM004 and explicitly identifies it as SMR. The retailer’s 8 TB, 5400 RPM, and 256 MB figures match the datasheet. ([seagate.com](https://www.seagate.com/products/hard-drives/barracuda-hard-drive/?sku=ST8000DM004&utm_source=openai)) The retailer advertises a 3-year warranty, while Seagate’s datasheet lists a 2-year limited warranty; the terms of the retailer’s offer were not verified. ([seagate.com](https://www.seagate.com/www-content/datasheets/pdfs/3-5-barracudaDS1900-14-2007US-en_US.pdf?utm_source=openai#page=2))",
+    "official_series": "BarraCuda 3.5-inch",
+    "recording": "SMR",
+    "rpm": 5400,
+    "sources": [
+      "https://www.seagate.com/products/hard-drives/barracuda-hard-drive/?sku=ST8000DM004",
+      "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/barracuda-3-5/3-5-barracudaDS2131-3-US2501-en_US.pdf#page=2",
+      "https://www.seagate.com/www-content/datasheets/pdfs/3-5-barracudaDS1900-14-2007US-en_US.pdf#page=2"
+    ]
+  },
+  "WD10EARZ": {
+    "brand": "WD",
+    "cache_mb": 64,
+    "capacity_tb": 1,
+    "checked": "2026-12-15",
+    "model": "WD10EARZ",
+    "notes": "WD 原廠資料明列 WD10EARZ，型號完全相符。零售商標示 3 年保固，但 WD 原廠產品頁列為 2 年有限保固；第 3 年是否由零售商或代理商提供，尚未確認。 ([westerndigital.com](https://www.westerndigital.com/products/internal-drives/wd-blue-desktop-sata-hdd?utm_source=openai))",
+    "official_series": "WD Blue",
+    "recording": "CMR",
+    "rpm": 5400,
+    "sources": [
+      "https://www.westerndigital.com/products/internal-drives/wd-blue-desktop-sata-hdd",
+      "https://documents.westerndigital.com/content/dam/doc-library/zh_tw/assets/public/western-digital/product/internal-drives/wd-blue-hdd/data-sheet-western-digital-wd-blue-pc-hdd.pdf#page=3"
+    ]
+  },
+  "WD20EZBX": {
+    "brand": "WD",
+    "cache_mb": 256,
+    "capacity_tb": 2,
+    "checked": "2026-12-15",
+    "model": "WD20EZBX",
+    "notes": "WD’s Taiwan datasheet lists WD20EZBX by exact model number. WD’s product page lists a 2-year limited warranty, while the Taiwanese retailer advertises 3 years. The sources do not establish who provides the additional year. ([documents.westerndigital.com](https://documents.westerndigital.com/content/dam/doc-library/zh_tw/assets/public/western-digital/product/internal-drives/wd-blue-hdd/data-sheet-western-digital-wd-blue-pc-hdd.pdf?utm_source=openai#page=3))",
+    "official_series": "WD Blue",
+    "recording": "SMR",
+    "rpm": 7200,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/zh_tw/assets/public/western-digital/product/internal-drives/wd-blue-hdd/data-sheet-western-digital-wd-blue-pc-hdd.pdf#page=3",
+      "https://www.westerndigital.com/products/internal-drives/wd-blue-desktop-sata-hdd"
+    ]
+  },
+  "WD40EZZX": {
+    "brand": "WD",
+    "cache_mb": 128,
+    "capacity_tb": 4,
+    "checked": "2026-12-15",
+    "model": "WD40EZZX",
+    "notes": "WD’s product page and datasheet list the exact model WD40EZZX. WD’s product page lists a 2-year limited warranty, while the Taiwanese retailer advertises 3 years. The retailer’s warranty terms were not verified. ([westerndigital.com](https://www.westerndigital.com/products/internal-drives/wd-blue-desktop-sata-hdd?utm_source=openai))",
+    "official_series": "WD Blue",
+    "recording": "CMR",
+    "rpm": 5400,
+    "sources": [
+      "https://www.westerndigital.com/products/internal-drives/wd-blue-desktop-sata-hdd",
+      "https://studio.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-blue-hdd/data-sheet-western-digital-wd-blue-pc-hdd.pdf#page=2"
+    ]
+  },
+  "WD60EZAX": {
+    "brand": "WD",
+    "cache_mb": 256,
+    "capacity_tb": 6,
+    "checked": "2026-12-15",
+    "model": "WD60EZAX",
+    "notes": "WD 原廠資料直接列出 WD60EZAX，無須比對其他尾碼。WD 美國官網列的是 2 年有限保固，與台灣零售商標示的 3 年保固不同；未確認零售商所列的第 3 年由誰提供。 ([westerndigital.com](https://www.westerndigital.com/products/internal-drives/wd-blue-desktop-sata-hdd?utm_source=openai))",
+    "official_series": "WD Blue",
+    "recording": "CMR",
+    "rpm": 5400,
+    "sources": [
+      "https://www.westerndigital.com/products/internal-drives/wd-blue-desktop-sata-hdd",
+      "https://documents.westerndigital.com/content/dam/doc-library/zh_tw/assets/public/western-digital/product/internal-drives/wd-blue-hdd/product-brief-western-digital-wd-blue-pc-hdd.pdf#page=2"
+    ]
+  },
+  "WD80EAAZ": {
+    "brand": "WD",
+    "cache_mb": 256,
+    "capacity_tb": 8,
+    "checked": "2026-12-15",
+    "model": "WD80EAAZ",
+    "notes": "原廠資料與 WD80EAAZ 型號完全相符。WD 產品頁列出 2 年有限保固，與台灣零售商標示的 3 年不同；未確認零售商的第 3 年由誰提供。",
+    "official_series": "WD Blue",
+    "recording": "CMR",
+    "rpm": 5640,
+    "sources": [
+      "https://www.westerndigital.com/products/internal-drives/wd-blue-desktop-sata-hdd",
+      "https://www.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-blue-hdd/product-brief-western-digital-wd-blue-pc-hdd.pdf#page=2"
+    ]
   }
 }
