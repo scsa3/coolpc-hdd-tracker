@@ -1,0 +1,129 @@
+"""規格查詢的測試。不連網路、不需要 API key：把 catalog._post 換成假的回應。"""
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from scraper import catalog, hdd
+
+NAS = "3.5吋 SATA3 NAS碟"
+IRONWOLF = hdd.parse_line(NAS, "Seagate 4TB【那嘶狼 PRO】256M/7200轉/5年保/3年 Rescue｛ST4000NT001｝, $8950 ◆ ★")
+RED = hdd.parse_line(NAS, "WD 8TB【紅標Plus】256M/5640轉/3年保｛WD80EFPX｝, $14390 ◆ ★")
+DESKTOP = "3.5吋 SATA3 傳統碟"
+DT02 = hdd.parse_line(DESKTOP, "Toshiba 2TB (128M/5400轉/3年保)｛DT02ABA200｝裝機版, $5890 ◆ ★")
+DT02_BUNDLE = hdd.parse_line(DESKTOP, "Toshiba 2TB (128M/5400轉/3年保)｛DT02ABA200｝裝機版【搭機價】, $4990 ◆ ★")
+
+GOOD = {
+    "found": True,
+    "official_series": "IronWolf Pro",
+    "capacity_tb": 4,
+    "rpm": 7200,
+    "cache_mb": 256,
+    "recording": "CMR",
+    "sources": ["https://www.seagate.com/products/nas-drives/ironwolf-pro-hard-drive/"],
+    "notes": "",
+}
+
+
+def response(**changes) -> dict:
+    """假的 Responses API 回應；changes 用來覆蓋 GOOD 裡的欄位。"""
+    return {
+        "status": "completed",
+        "output": [
+            {"type": "web_search_call", "status": "completed", "action": {"type": "search", "query": "ST4000NT001"}},
+            {"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": json.dumps(dict(GOOD, **changes))}]},
+        ],
+        "usage": {"input_tokens": 1000, "output_tokens": 100},
+    }
+
+
+class LookupTest(unittest.TestCase):
+    def test_good_answer_is_returned_without_the_found_flag(self) -> None:
+        with mock.patch.object(catalog, "_post", return_value=response()):
+            spec = catalog.lookup(IRONWOLF)
+        self.assertEqual((spec["model"], spec["brand"], spec["recording"]), ("ST4000NT001", "Seagate", "CMR"))
+        self.assertEqual(spec["official_series"], "IronWolf Pro")
+        self.assertNotIn("found", spec)
+
+    def test_capacity_mismatch_fails_and_logs_the_response(self) -> None:
+        with mock.patch.object(catalog, "_post", return_value=response(capacity_tb=8)):
+            with self.assertRaises(catalog.CatalogError) as caught:
+                catalog.lookup(IRONWOLF)
+        message = str(caught.exception)
+        self.assertIn("capacity_tb", message)
+        self.assertIn("web_search_call", message)  # 完整回應有印出來
+
+    def test_field_the_source_does_not_state_is_allowed(self) -> None:
+        with mock.patch.object(catalog, "_post", return_value=response(cache_mb=None, recording=None)):
+            spec = catalog.lookup(IRONWOLF)
+        self.assertIsNone(spec["cache_mb"])
+
+    def test_not_found_fails(self) -> None:
+        with mock.patch.object(catalog, "_post", return_value=response(found=False)):
+            with self.assertRaises(catalog.CatalogError):
+                catalog.lookup(IRONWOLF)
+
+    def test_no_sources_fails(self) -> None:
+        with mock.patch.object(catalog, "_post", return_value=response(sources=[])):
+            with self.assertRaises(catalog.CatalogError):
+                catalog.lookup(IRONWOLF)
+
+    def test_response_without_result_text_fails(self) -> None:
+        with mock.patch.object(catalog, "_post", return_value={"status": "incomplete", "output": []}):
+            with self.assertRaises(catalog.CatalogError):
+                catalog.lookup(IRONWOLF)
+
+
+class UpdateTest(unittest.TestCase):
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / "data" / "products.json"
+
+    def saved(self) -> dict:
+        return json.loads(self.path.read_text(encoding="utf-8"))
+
+    def test_new_model_is_written_to_the_file(self) -> None:
+        with mock.patch.object(catalog, "_post", return_value=response()) as post:
+            self.assertEqual(catalog.update([IRONWOLF], self.path), 1)
+        self.assertEqual(post.call_count, 1)
+        self.assertEqual(self.saved()["ST4000NT001"]["recording"], "CMR")
+
+    def test_known_model_is_not_looked_up_again(self) -> None:
+        with mock.patch.object(catalog, "_post", return_value=response()) as post:
+            catalog.update([IRONWOLF], self.path)
+            self.assertEqual(catalog.update([IRONWOLF], self.path), 0)
+        self.assertEqual(post.call_count, 1)
+
+    def test_bundle_price_variant_is_looked_up_once(self) -> None:
+        answer = response(official_series="DT02", capacity_tb=2, rpm=5400, cache_mb=128)
+        with mock.patch.object(catalog, "_post", return_value=answer) as post:
+            self.assertEqual(catalog.update([DT02, DT02_BUNDLE], self.path), 1)
+        self.assertEqual(post.call_count, 1)
+
+    def test_limit_caps_the_number_of_lookups(self) -> None:
+        with mock.patch.object(catalog, "_post", return_value=response()) as post:
+            self.assertEqual(catalog.update([IRONWOLF, RED], self.path, limit=1), 1)
+        self.assertEqual(post.call_count, 1)
+        self.assertEqual(list(self.saved()), ["ST4000NT001"])
+
+    def test_earlier_results_are_saved_when_a_later_lookup_fails(self) -> None:
+        # 第二筆（WD 8TB）拿到的答案是 4TB，容量對不上
+        with mock.patch.object(catalog, "_post", return_value=response()):
+            with self.assertRaises(catalog.CatalogError):
+                catalog.update([IRONWOLF, RED], self.path)
+        self.assertEqual(list(self.saved()), ["ST4000NT001"])
+
+    def test_offer_that_failed_parsing_stops_everything(self) -> None:
+        broken = hdd.parse_line(NAS, "WD 4TB【紅標Plus】(128M/3年保)｛WD40EFPX｝, $6890")
+        with mock.patch.object(catalog, "_post", return_value=response()) as post:
+            with self.assertRaises(catalog.CatalogError):
+                catalog.update([broken], self.path)
+        self.assertEqual(post.call_count, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
