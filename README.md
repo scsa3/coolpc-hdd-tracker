@@ -81,3 +81,15 @@ python3 -m unittest discover -s tests
 - 出現新的系列叫法：在 `scraper/series.py` 加一行。
 - 出現新的販售狀態（例如【預購】）：在 `scraper/hdd.py` 的 `STATUS_FLAGS` 加一行。
 - 改完規則後，可以對舊快照重新解析。
+
+## 授權
+
+Copyright (C) 2026 scsa3
+
+程式碼採用 [GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0）授權。
+你可以自由使用、修改和散布；修改後的版本如果散布出去，或架成網站給別人使用，都必須以同樣的授權公開原始碼。
+
+以下內容不在這份授權的範圍內：
+
+- `snapshots/` 和 `tests/fixtures/` 裡的原價屋頁面快照，內容屬於原價屋。
+- `data/products.json` 的規格資料，整理自各硬碟原廠的公開資料。
