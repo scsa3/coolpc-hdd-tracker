@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原價屋硬碟比價</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* 版面：上方一條篩選列，下方一張密集的規格報價表；數字一律靠右、等寬數字 */
+  --bg: #eef1f4;
+  --surface: #ffffff;
+  --ink: #17212b;
+  --muted: #5d6a78;
+  --line: #d9dee4;
+  --accent: #0e5a8a;
+  --accent-soft: #dbe9f3;
+  --good: #1b7a4b;
+  --warn: #9a5700;
+  --hot: #c2362b;
+  --font-body: "IBM Plex Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #11161c;
+    --surface: #19212a;
+    --ink: #e6ebf0;
+    --muted: #93a0ad;
+    --line: #2a3440;
+    --accent: #6bb6e6;
+    --accent-soft: #1d3447;
+    --good: #57c08a;
+    --warn: #e0a24a;
+    --hot: #f0776b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #11161c;
+  --surface: #19212a;
+  --ink: #e6ebf0;
+  --muted: #93a0ad;
+  --line: #2a3440;
+  --accent: #6bb6e6;
+  --accent-soft: #1d3447;
+  --good: #57c08a;
+  --warn: #e0a24a;
+  --hot: #f0776b;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+.wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 48px; display: flex; flex-direction: column; gap: 18px; }
+
+header.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: 0.02em; text-wrap: balance; }
+.sub { margin: 0; color: var(--muted); font-size: 14px; flex-basis: 100%; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+
+.filters { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.frow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.flabel { flex: 0 0 3.2em; font-size: 13px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font: inherit; font-size: 13px; line-height: 1.3;
+  padding: 5px 11px; border-radius: 999px;
+  border: 1px solid var(--line); background: transparent; color: var(--ink);
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+.search { flex: 1 1 240px; min-width: 0; }
+.search input, .sortbox select, .sortbox input {
+  font: inherit; font-size: 14px; color: var(--ink);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 7px;
+  padding: 8px 11px; width: 100%;
+}
+.sortbox { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; }
+.sortbox label { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.sortbox select { width: auto; max-width: 100%; }
+.sortbox input { width: 6.5em; }
+.more { gap: 10px 18px; }
+.more .sortbox { min-width: 0; flex-wrap: wrap; }
+.toggle { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.toggle input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; font-size: 14px; color: var(--muted); padding: 0 2px; }
+.summary strong { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.tablewrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  text-align: left; font-size: 12px; font-weight: 500; color: var(--muted);
+  padding: 11px 12px; border-bottom: 1px solid var(--line); white-space: nowrap;
+}
+th.num, td.num { text-align: right; }
+th button {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+th button:hover { color: var(--accent); }
+th[aria-sort="ascending"] button, th[aria-sort="descending"] button { color: var(--accent); font-weight: 600; }
+th button .arrow { font-size: 10px; width: 1em; display: inline-block; }
+tbody td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.name .l1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; }
+.name .brand { font-weight: 600; }
+.name .nick { font-size: 12px; color: var(--muted); }
+.name .model { font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.rec { margin-left: 7px; font-family: var(--font-body, inherit); font-size: 11.5px; font-weight: 600; padding: 0 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.mmeta { display: none; font-size: 12.5px; color: var(--muted); }
+
+.use { font-size: 12.5px; padding: 2px 9px; border-radius: 4px; background: var(--accent-soft); color: var(--ink); white-space: nowrap; }
+.cap { font-size: 16px; font-weight: 600; }
+.cap small, .price small.unit { font-size: 11px; font-weight: 400; color: var(--muted); margin-left: 2px; }
+.small { display: block; font-size: 12px; color: var(--muted); }
+.price .now { font-size: 16px; font-weight: 600; }
+.price .cur { font-size: 11px; color: var(--muted); margin-right: 3px; font-weight: 400; }
+.price .was { display: block; font-size: 12px; color: var(--muted); }
+.price .was s { margin-right: 6px; }
+.price .down { color: var(--good); font-weight: 600; }
+.price .up { color: var(--hot); font-weight: 600; }
+
+.ptb { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; min-width: 96px; }
+.ptb .v { font-weight: 600; }
+.ptb .low { font-size: 11px; font-weight: 600; color: var(--surface); background: var(--good); border-radius: 3px; padding: 0 5px; margin-right: 6px; vertical-align: 1px; }
+.bar { width: 100%; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+
+.pills { display: flex; flex-wrap: wrap; gap: 5px; }
+.pill { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.pill.low_stock { color: var(--warn); border-color: var(--warn); }
+.pill.hot { color: var(--hot); border-color: var(--hot); }
+.pill.bundle, .pill.bundle_only { color: var(--accent); border-color: var(--accent); }
+
+[hidden] { display: none !important; }
+.empty { padding: 44px 20px; text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.empty p { margin: 0; }
+.btn { font: inherit; font-size: 14px; font-weight: 600; padding: 7px 16px; border-radius: 7px; border: 1px solid var(--accent); background: var(--accent); color: var(--surface); cursor: pointer; }
+
+footer { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; max-width: 65ch; }
+footer p { margin: 0; }
+a { color: var(--accent); }
+
+@media (max-width: 760px) {
+  .wrap { padding: 20px 16px 40px; gap: 14px; }
+  h1 { font-size: 22px; }
+  .flabel { flex-basis: 100%; }
+  .tablewrap { overflow-x: visible; }
+  thead { display: none; }
+  table, tbody { display: block; }
+  tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; padding: 14px; border-bottom: 1px solid var(--line); }
+  tbody tr:last-child { border-bottom: 0; }
+  tbody td { display: block; padding: 0; border: 0; }
+  tbody tr:hover td { background: none; }
+  td.c-use, td.c-cap, td.c-spec, td.c-war { display: none; }
+  td.c-name { grid-column: 1; grid-row: 1 / span 2; }
+  td.c-price { grid-column: 2; grid-row: 1; }
+  td.c-ptb { grid-column: 2; grid-row: 2; }
+  td.c-status { grid-column: 1 / -1; }
+  td.c-status:empty { display: none; }
+  .mmeta { display: block; margin-top: 3px; }
+  .ptb { min-width: 84px; }
+  .ptb .v::before { content: "每 TB "; font-size: 11px; font-weight: 400; color: var(--muted); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar i { transition: width 0.2s ease; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>硬碟比價</h1>
+    <p class="sub">原價屋 {{DATE}} 的傳統內接硬碟報價，共 <span id="total"></span> 筆。</p>
+  </header>
+
+  <section class="panel filters" aria-label="篩選條件">
+    <div class="frow">
+      <div class="search">
+        <input id="q" type="search" placeholder="搜尋型號、系列或品牌，例如 IronWolf、那嘶狼、ST8000" aria-label="搜尋型號、系列或品牌" autocomplete="off">
+      </div>
+      <div class="sortbox">
+        <label for="sort">排序</label>
+        <select id="sort">
+          <option value="ptb:1">每 TB 單價：低到高</option>
+          <option value="name:1">名稱：A 到 Z</option>
+          <option value="name:-1">名稱：Z 到 A</option>
+          <option value="ptb:-1">每 TB 單價：高到低</option>
+          <option value="price:1">價格：低到高</option>
+          <option value="price:-1">價格：高到低</option>
+          <option value="cap:-1">容量：大到小</option>
+          <option value="cap:1">容量：小到大</option>
+          <option value="rpm:-1">轉速：高到低</option>
+          <option value="rpm:1">轉速：低到高</option>
+          <option value="war:-1">保固：長到短</option>
+          <option value="war:1">保固：短到長</option>
+        </select>
+      </div>
+    </div>
+    <div class="frow"><span class="flabel">用途</span><div class="chips" id="f-usage"></div></div>
+    <div class="frow"><span class="flabel">品牌</span><div class="chips" id="f-brand"></div></div>
+    <div class="frow"><span class="flabel">容量</span><div class="chips" id="f-cap"></div></div>
+    <div class="frow"><span class="flabel">記錄</span><div class="chips" id="f-rec"></div></div>
+    <div class="frow"><span class="flabel">轉速</span><div class="chips" id="f-rpm"></div>
+      <label class="toggle" for="solo" style="margin-left:auto"><input id="solo" type="checkbox">只看可單買</label>
+    </div>
+    <div class="frow"><span class="flabel">快取</span><div class="chips" id="f-cache"></div></div>
+    <div class="frow"><span class="flabel">保固</span><div class="chips" id="f-war"></div></div>
+    <div class="frow more">
+      <div class="sortbox"><label for="f-series">系列</label><select id="f-series"></select></div>
+      <div class="sortbox"><label for="pmin">價格 NT$</label><input id="pmin" type="number" min="0" step="500" inputmode="numeric" placeholder="最低" aria-label="最低價格"><span aria-hidden="true">–</span><input id="pmax" type="number" min="0" step="500" inputmode="numeric" placeholder="最高" aria-label="最高價格"></div>
+    </div>
+  </section>
+
+  <div class="summary" id="summary" aria-live="polite"></div>
+
+  <section class="panel">
+    <div class="tablewrap">
+      <table id="table">
+        <thead>
+          <tr>
+            <th scope="col" data-sort="name"><button type="button">硬碟<span class="arrow"></span></button></th>
+            <th scope="col">用途</th>
+            <th scope="col" class="num" data-sort="cap"><button type="button">容量<span class="arrow"></span></button></th>
+            <th scope="col" data-sort="rpm"><button type="button">轉速 · 快取<span class="arrow"></span></button></th>
+            <th scope="col" data-sort="war"><button type="button">保固<span class="arrow"></span></button></th>
+            <th scope="col" class="num" data-sort="price"><button type="button">價格<span class="arrow"></span></button></th>
+            <th scope="col" class="num" data-sort="ptb"><button type="button">每 TB 單價<span class="arrow"></span></button></th>
+            <th scope="col">狀態</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="empty" hidden>
+      <p>沒有符合條件的硬碟。試著放寬容量或用途。</p>
+      <button type="button" class="btn" id="reset">清除篩選</button>
+    </div>
+  </section>
+
+  <footer>
+    <p>資料來源：<a href="https://www.coolpc.com.tw/evaluate.php">原價屋線上估價</a>，{{DATE}} 的報價，每天更新一次。價格以原價屋現場為準。</p>
+    <p>CMR／SMR 取自原廠資料，由 AI 整理，尚未逐筆人工確認。</p>
+  </footer>
+</div>
+
+<script>
+const DATA = /*DATA*/[];
+
+const USAGE = { desktop: "桌上型", nas: "NAS", surveillance: "監控", enterprise: "企業級", laptop: "2.5吋筆記型" };
+const FLAG = { low_stock: "少量到貨", bundle_only: "限搭機", oem: "裝機版", hot: "熱賣" };
+
+const GROUPS = {
+  usage: [["all", "全部"], ["desktop", "桌上型"], ["nas", "NAS"], ["surveillance", "監控"], ["enterprise", "企業級"], ["laptop", "2.5吋筆記型"]],
+  cap: [["all", "全部"], ["s", "4TB 以下"], ["m", "6–10TB"], ["l", "12–18TB"], ["xl", "20TB 以上"]],
+  rpm: [["all", "全部"], ["slow", "5400 級"], ["fast", "7200 轉"]],
+  rec: [["all", "全部"], ["CMR", "CMR"], ["SMR", "SMR"]],
+};
+const CAP_TEST = {
+  all: () => true,
+  s: c => c <= 4,
+  m: c => c >= 6 && c <= 10,
+  l: c => c >= 12 && c <= 18,
+  xl: c => c >= 20,
+};
+// 名稱排序：品牌、系列相同時依容量由小到大
+const byName = (a, b) => a.name.localeCompare(b.name) || a.c - b.c;
+const SORT_KEY = { ptb: d => d.ptb, price: d => d.p, cap: d => d.c, rpm: d => d.r, war: d => d.w };
+const DEFAULT_DIR = { name: 1, ptb: 1, price: 1, cap: -1, rpm: -1, war: -1 };
+
+DATA.forEach(d => {
+  d.ptb = Math.round(d.p / d.c);
+  d.name = [d.b, d.s || d.sr].filter(Boolean).join(" ").toLowerCase();
+  d.hay = [d.b, d.m, d.s, d.sr, USAGE[d.u]].filter(Boolean).join(" ").toLowerCase();
+  d.sk = d.b + "|" + seriesLabel(d);
+});
+const MAX_PTB = Math.max(...DATA.map(d => d.ptb));
+
+const fresh = () => ({ q: "", usage: "all", brand: "all", cap: "all", rpm: "all", rec: "all", series: "all", cache: "all", war: "all", pmin: "", pmax: "", solo: false, sort: "ptb", dir: 1 });
+let state = fresh();
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+const money = n => n.toLocaleString("zh-TW");
+const capText = c => (c < 1 ? c * 1000 + "GB" : c + "TB");
+
+function buildChips() {
+  for (const [group, options] of Object.entries(GROUPS)) {
+    $("f-" + group).innerHTML = options
+      .map(([value, label]) => `<button type="button" class="chip" data-group="${group}" data-value="${esc(value)}" aria-pressed="false">${esc(label)}</button>`)
+      .join("");
+  }
+}
+
+function buildSelects() {
+  const option = (value, label) => `<option value="${esc(value)}">${esc(label)}</option>`;
+  const all = option("all", "全部");
+  $("f-series").innerHTML = all + [...new Set(DATA.map(d => d.sk))].sort((a, b) => a.localeCompare(b))
+    .map(key => option(key, key.replace("|", " ").trim() + (key.endsWith("|") ? " （未標示）" : ""))).join("");
+}
+
+function matches(d) {
+  if (state.usage !== "all" && d.u !== state.usage) return false;
+  if (state.brand !== "all" && d.b !== state.brand) return false;
+  if (!CAP_TEST[state.cap](d.c)) return false;
+  if (state.rec !== "all" && d.rec !== state.rec) return false;
+  if (state.rpm === "slow" && !(d.r < 7200)) return false;
+  if (state.rpm === "fast" && d.r !== 7200) return false;
+  if (state.solo && (d.v === "bundle" || d.f.includes("bundle_only"))) return false;
+  if (state.series !== "all" && d.sk !== state.series) return false;
+  if (state.cache !== "all" && d.ca !== Number(state.cache)) return false;
+  if (state.war !== "all" && d.w !== Number(state.war)) return false;
+  if (state.pmin !== "" && d.p < Number(state.pmin)) return false;
+  if (state.pmax !== "" && d.p > Number(state.pmax)) return false;
+  if (state.q) {
+    const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.every(word => d.hay.includes(word))) return false;
+  }
+  return true;
+}
+
+function seriesLabel(d) {
+  const series = d.s || d.sr || "";
+  // 「WD」+「WD Blue」會重複品牌，顯示時去掉系列名開頭的品牌
+  return series.startsWith(d.b + " ") ? series.slice(d.b.length + 1) : series;
+}
+
+function rowHtml(d, isLowest) {
+  const series = seriesLabel(d);
+  const nick = d.s && d.sr && d.sr.toLowerCase() !== d.s.toLowerCase() ? `<span class="nick">${esc(d.sr)}</span>` : "";
+  const warranty = `保固 ${d.w} 年`;
+  const meta = [USAGE[d.u], capText(d.c), d.r + " 轉", d.ca + "MB", warranty].join(" · ");
+
+  let was = "";
+  if (d.lp > d.p) was = `<span class="was"><s>${money(d.lp)}</s><span class="down">↓ ${money(d.lp - d.p)}</span></span>`;
+  else if (d.lp < d.p) was = `<span class="was"><s>${money(d.lp)}</s><span class="up">↑ ${money(d.p - d.lp)}</span></span>`;
+
+  const pills = [];
+  if (d.v === "bundle") pills.push(`<span class="pill bundle">搭機價</span>`);
+  for (const flag of d.f) pills.push(`<span class="pill ${FLAG[flag] ? flag : ""}">${esc(FLAG[flag] || flag)}</span>`);
+
+  const width = Math.max(2, Math.round((d.ptb / MAX_PTB) * 100));
+
+  return `<tr>
+<td class="c-name"><div class="name">
+  <span class="l1"><span class="brand">${esc(d.b)}</span>${series ? `<span>${esc(series)}</span>` : ""}${nick}</span>
+  <span class="model">${esc(d.m)}${d.rec ? `<span class="rec ${d.rec}">${d.rec}</span>` : ""}</span>
+  <span class="mmeta">${esc(meta)}</span>
+</div></td>
+<td class="c-use"><span class="use">${esc(USAGE[d.u] || d.u)}</span></td>
+<td class="c-cap num"><span class="cap">${d.c < 1 ? d.c * 1000 : d.c}<small>${d.c < 1 ? "GB" : "TB"}</small></span></td>
+<td class="c-spec num" style="text-align:left">${d.r} 轉<span class="small">快取 ${d.ca}MB</span></td>
+<td class="c-war num" style="text-align:left">${d.w} 年${d.re ? `<span class="small">救援 ${d.re} 年</span>` : ""}</td>
+<td class="c-price num price"><span class="now"><span class="cur">NT$</span>${money(d.p)}</span>${was}</td>
+<td class="c-ptb num"><div class="ptb"><span class="v">${isLowest ? `<span class="low">最低</span>` : ""}${money(d.ptb)}</span><div class="bar" aria-hidden="true"><i style="width:${width}%"></i></div></div></td>
+<td class="c-status"><div class="pills">${pills.join("")}</div></td>
+</tr>`;
+}
+
+function render() {
+  const key = SORT_KEY[state.sort];
+  const order = state.sort === "name" ? byName : (a, b) => key(a) - key(b);
+  const list = DATA.filter(matches).sort((a, b) => order(a, b) * state.dir || a.ptb - b.ptb || a.p - b.p);
+  const lowest = list.reduce((best, d) => (best === null || d.ptb < best.ptb ? d : best), null);
+
+  $("rows").innerHTML = list.map(d => rowHtml(d, d === lowest)).join("");
+  $("table").hidden = list.length === 0;
+  $("empty").hidden = list.length !== 0;
+
+  if (lowest) {
+    const name = [lowest.b, capText(lowest.c), seriesLabel(lowest)].filter(Boolean).join(" ");
+    $("summary").innerHTML = `<span>符合 <strong>${list.length}</strong> 筆</span><span>每 TB 最低：<strong>NT$ ${money(lowest.ptb)}</strong>，${esc(name)}（${esc(lowest.m)}，NT$ ${money(lowest.p)}）</span>`;
+  } else {
+    $("summary").innerHTML = `<span>符合 <strong>0</strong> 筆</span>`;
+  }
+
+  document.querySelectorAll(".chip").forEach(chip => {
+    chip.setAttribute("aria-pressed", String(state[chip.dataset.group] === chip.dataset.value));
+  });
+  document.querySelectorAll("th[data-sort]").forEach(th => {
+    const active = th.dataset.sort === state.sort;
+    if (active) th.setAttribute("aria-sort", state.dir === 1 ? "ascending" : "descending");
+    else th.removeAttribute("aria-sort");
+    th.querySelector(".arrow").textContent = active ? (state.dir === 1 ? "▲" : "▼") : "";
+  });
+  $("sort").value = state.sort + ":" + state.dir;
+  $("q").value = state.q;
+  $("solo").checked = state.solo;
+  $("f-series").value = state.series;
+  // 正在輸入的價格欄不要覆寫，游標才不會跳掉
+  for (const id of ["pmin", "pmax"]) if (document.activeElement !== $(id)) $(id).value = state[id];
+}
+
+// 品牌、快取、保固的選項由當天的資料決定，出現新的值時不用改網頁
+const uniq = key => [...new Set(DATA.map(d => d[key]))].sort((a, b) => (a > b) - (a < b));
+GROUPS.brand = [["all", "全部"], ...uniq("b").map(b => [b, b])];
+GROUPS.cache = [["all", "全部"], ...uniq("ca").map(n => [String(n), n + "MB"])];
+GROUPS.war = [["all", "全部"], ...uniq("w").map(n => [String(n), n + " 年"])];
+buildChips();
+buildSelects();
+$("total").textContent = DATA.length;
+
+document.querySelector(".filters").addEventListener("click", event => {
+  const chip = event.target.closest(".chip");
+  if (!chip) return;
+  state[chip.dataset.group] = chip.dataset.value;
+  render();
+});
+$("q").addEventListener("input", event => {
+  state.q = event.target.value;
+  const position = event.target.selectionStart;
+  render();
+  event.target.setSelectionRange(position, position);
+});
+$("solo").addEventListener("change", event => { state.solo = event.target.checked; render(); });
+for (const [id, key] of [["f-series", "series"]]) {
+  $(id).addEventListener("change", event => { state[key] = event.target.value; render(); });
+}
+for (const id of ["pmin", "pmax"]) {
+  $(id).addEventListener("input", event => { state[id] = event.target.value; render(); });
+}
+$("sort").addEventListener("change", event => {
+  const [sort, dir] = event.target.value.split(":");
+  state.sort = sort;
+  state.dir = Number(dir);
+  render();
+});
+document.querySelectorAll("th[data-sort] button").forEach(button => {
+  button.addEventListener("click", () => {
+    const sort = button.closest("th").dataset.sort;
+    if (state.sort === sort) state.dir = -state.dir;
+    else { state.sort = sort; state.dir = DEFAULT_DIR[sort]; }
+    render();
+  });
+});
+$("reset").addEventListener("click", () => { state = fresh(); render(); });
+
+render();
+</script>
+</body>
+</html>
