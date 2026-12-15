@@ -1,0 +1,46 @@
+name: 每日快照
+
+on:
+  schedule:
+    # 每天台灣時間 14:17（UTC 06:17）。GitHub 的排程可能延後幾十分鐘，屬正常現象。
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: snapshot
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 抓估價頁
+        run: python -m scraper fetch
+
+      # 先把原始快照存進 repo，再檢查解析。
+      # 就算解析器因為原價屋改版而失敗，當天的原始資料也不會漏掉。
+      - name: 提交快照
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add snapshots
+          if git diff --cached --quiet; then
+            echo "快照內容沒有變動"
+          else
+            git commit -m "snapshot: $(TZ=Asia/Taipei date +%F)"
+            git push
+          fi
+
+      # 有品項解析失敗時讓這次執行顯示為失敗，GitHub 會寄信通知。
+      - name: 檢查硬碟解析
+        run: python -m scraper parse --strict
