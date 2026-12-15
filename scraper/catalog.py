@@ -119,7 +119,7 @@ def lookup(offer: HddOffer) -> dict:
         % (offer.model, spec["official_series"], spec["recording"], searches, usage.get("input_tokens"), usage.get("output_tokens"))
     )
     del spec["found"]
-    return dict(spec, brand=offer.brand, model=offer.model, checked=date.today().isoformat())
+    return dict(spec, brand=offer.brand, model=offer.model, checked=date.today().isoformat(), by=MODEL)
 
 
 def update(offers: Iterable[HddOffer], path: Path = PATH, limit: Optional[int] = None) -> int:
