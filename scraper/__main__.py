@@ -1,13 +1,13 @@
 """命令列入口。
 
     python -m scraper fetch                 抓今天的估價頁，存成快照
-    python -m scraper parse [快照路徑]      解析快照裡的硬碟（預設用最新的快照）
+    python -m scraper parse [快照路徑]      解析快照裡的硬碟和 SSD（預設用最新的快照）
         -o 檔名                             把結果寫成 JSON
         --strict                            有任何一筆解析失敗就回傳非 0（給排程用）
     python -m scraper catalog [快照路徑]    幫沒見過的型號上網查規格，寫進 data/products.json
         --limit N                           這次最多查 N 個新型號
                                             需要環境變數 OPENAI_API_KEY；任何一筆查詢失敗就整次中止
-    python -m scraper site -o 檔名 [快照路徑]  用快照的報價和規格表產生比價網頁
+    python -m scraper site -o 資料夾 [快照路徑]  產生比價網頁：硬碟頁 index.html、SSD 頁 ssd.html
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import catalog, extract, fetch, hdd, site
+from . import catalog, extract, fetch, hdd, site, ssd
 
 
 def cmd_fetch(args: argparse.Namespace) -> int:
@@ -28,10 +28,18 @@ def cmd_fetch(args: argparse.Namespace) -> int:
     return 0
 
 
-def _load_offers(args: argparse.Namespace):
+def _load_page(args: argparse.Namespace):
     path = Path(args.snapshot) if args.snapshot else fetch.latest_snapshot(Path(args.dir))
-    page = fetch.load_snapshot(path)
+    return path, fetch.load_snapshot(path)
+
+
+def _load_offers(args: argparse.Namespace):
+    path, page = _load_page(args)
     return path, [hdd.parse_line(o.group, o.text) for o in extract.hdd_products(page)]
+
+
+def _ssd_offers(page: str):
+    return [ssd.parse_line(o.group, o.text) for o in extract.ssd_products(page)]
 
 
 def cmd_catalog(args: argparse.Namespace) -> int:
@@ -45,25 +53,32 @@ def cmd_catalog(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_parse(args: argparse.Namespace) -> int:
-    path, offers = _load_offers(args)
+def _report(label: str, offers: list) -> list:
     failed = [offer for offer in offers if not offer.ok]
-
-    print("快照：%s" % path)
-    print("硬碟品項：%d 筆，解析成功 %d 筆，需要處理 %d 筆" % (len(offers), len(offers) - len(failed), len(failed)))
+    print("%s：%d 筆，解析成功 %d 筆，需要處理 %d 筆" % (label, len(offers), len(offers) - len(failed), len(failed)))
     for offer in failed:
         codes = ", ".join("%s:%s" % (i["field"], i["code"]) for i in offer.issues if i["level"] == "error")
         print("  [失敗] %s  ← %s" % (offer.raw_text, codes))
-    warnings = [(offer, i) for offer in offers for i in offer.issues if i["level"] == "warning"]
-    for offer, issue in warnings:
-        print("  [提醒] %s:%s  %s" % (issue["field"], issue["code"], offer.raw_text))
+    for offer in offers:
+        for issue in offer.issues:
+            if issue["level"] == "warning":
+                print("  [提醒] %s:%s  %s" % (issue["field"], issue["code"], offer.raw_text))
+    return failed
+
+
+def cmd_parse(args: argparse.Namespace) -> int:
+    path, page = _load_page(args)
+    hdd_offers = [hdd.parse_line(o.group, o.text) for o in extract.hdd_products(page)]
+    ssd_offers = _ssd_offers(page)
+
+    print("快照：%s" % path)
+    failed = _report("硬碟品項", hdd_offers) + _report("SSD 品項", ssd_offers)
 
     if args.output:
         result = {
             "snapshot": path.name,
-            "count": len(offers),
-            "failed": len(failed),
-            "items": [offer.to_dict() for offer in offers],
+            "hdd": [offer.to_dict() for offer in hdd_offers],
+            "ssd": [offer.to_dict() for offer in ssd_offers],
         }
         output = Path(args.output)
         output.parent.mkdir(parents=True, exist_ok=True)
@@ -74,24 +89,27 @@ def cmd_parse(args: argparse.Namespace) -> int:
 
 
 def cmd_site(args: argparse.Namespace) -> int:
-    path, offers = _load_offers(args)
+    path, page = _load_page(args)
+    hdd_offers = [hdd.parse_line(o.group, o.text) for o in extract.hdd_products(page)]
+    ssd_offers = _ssd_offers(page)
     products = json.loads(catalog.PATH.read_text(encoding="utf-8")) if catalog.PATH.exists() else {}
     day = path.name[:10]  # 快照檔名開頭就是台灣時間的日期
-    output = Path(args.output)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(site.build(offers, products, day), encoding="utf-8")
-    print("已產生網頁：%s（%s，%d 筆）" % (output, day, len(offers)))
+    folder = Path(args.output)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "index.html").write_text(site.hdd_page(hdd_offers, products, day), encoding="utf-8")
+    (folder / "ssd.html").write_text(site.ssd_page(ssd_offers, day), encoding="utf-8")
+    print("已產生網頁：%s（%s，硬碟 %d 筆、SSD %d 筆）" % (folder, day, len(hdd_offers), len(ssd_offers)))
     return 0
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="scraper", description="原價屋硬碟價格爬蟲")
+    parser = argparse.ArgumentParser(prog="scraper", description="原價屋硬碟與 SSD 價格爬蟲")
     parser.add_argument("--dir", default=str(fetch.SNAPSHOT_DIR), help="快照資料夾（預設 snapshots）")
     commands = parser.add_subparsers(dest="command", required=True)
 
     commands.add_parser("fetch", help="抓今天的估價頁，存成快照").set_defaults(run=cmd_fetch)
 
-    parse = commands.add_parser("parse", help="解析快照裡的硬碟")
+    parse = commands.add_parser("parse", help="解析快照裡的硬碟和 SSD")
     parse.add_argument("snapshot", nargs="?", help="快照路徑；省略時用最新的")
     parse.add_argument("-o", "--output", help="把結果寫成 JSON")
     parse.add_argument("--strict", action="store_true", help="有解析失敗就回傳非 0")
@@ -104,7 +122,7 @@ def main() -> int:
 
     page = commands.add_parser("site", help="產生比價網頁")
     page.add_argument("snapshot", nargs="?", help="快照路徑；省略時用最新的")
-    page.add_argument("-o", "--output", required=True, help="網頁要寫到哪個檔案")
+    page.add_argument("-o", "--output", required=True, help="網頁要寫到哪個資料夾")
     page.set_defaults(run=cmd_site)
 
     args = parser.parse_args()

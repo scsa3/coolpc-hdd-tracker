@@ -14,6 +14,7 @@ from typing import Dict, List
 ENCODING = "cp950"
 
 HDD_CATEGORY_KEYWORD = "傳統內接硬碟"
+SSD_CATEGORY_KEYWORD = "固態硬碟"
 
 
 class PageStructureError(Exception):
@@ -90,4 +91,12 @@ def hdd_products(page: str) -> List[Option]:
     products = [o for o in category_options(page, HDD_CATEGORY_KEYWORD) if o.is_product]
     if not products:
         raise PageStructureError("硬碟分類裡找不到任何有標價的品項")
+    return products
+
+
+def ssd_products(page: str) -> List[Option]:
+    """SSD 分類裡有標價的品項。"""
+    products = [o for o in category_options(page, SSD_CATEGORY_KEYWORD) if o.is_product]
+    if not products:
+        raise PageStructureError("SSD 分類裡找不到任何有標價的品項")
     return products
