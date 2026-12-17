@@ -1,0 +1,43 @@
+{
+  "ADATA|Ultimate SU650|240": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "ADATA specifies 3D NAND but does not state TLC or DRAM status on its product page or datasheet. TLC and DRAM-less status are reported by third-party sources; the 240GB review specifically describes the drive as lacking DRAM. ADATA's datasheet rates the 240GB version at 140 TBW.",
+    "official_name": "ADATA Ultimate SU650 240GB 2.5-inch SATA SSD",
+    "sources": [
+      "https://www.adata.com/us/consumer/category/ssds/503/",
+      "https://assets.adata.com/storage/downloadfile/datasheet_ultimate_su650_25_inch_sata_ssd_20240129.pdf",
+      "https://tuxlin.com/adata-su650-240gb-ssd-review/",
+      "https://www.hardware-corner.net/ssd-database/ADATA-SU650-SU655/"
+    ],
+    "tbw": 140
+  },
+  "ADATA|Ultimate SU650|480": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "ADATA’s datasheet specifies 3D NAND, but not TLC versus QLC; the review identifies this 480GB model as TLC, while noting that identification is an inference. The review reports no DRAM cache. ADATA datasheets from different revisions vary in the stated maximum TBW for the product line, but list 280TB for the 480GB capacity.",
+    "official_name": "ADATA Ultimate SU650 480GB 2.5-inch SATA SSD",
+    "sources": [
+      "https://www.adata.com/storage/downloadfile/datasheet_ultimate_su650_25_inch_sata_ssd_20240129.pdf",
+      "https://goughlui.com/2018/12/19/review-adata-ultimate-su650-480gb-3d-nand-ssd-asu650ss-480gt-r/"
+    ],
+    "tbw": 280
+  },
+  "UMAX|S330|480": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": null,
+    "nand": "TLC",
+    "notes": "The manufacturer/distributor product page specifies 3D TLC NAND, 480GB, SATA 6Gb/s, 2.5-inch form factor, and up to 560/450 MB/s sequential read/write. DRAM cache and TBW are not stated in the sources.",
+    "official_name": "UMAX S330 (UM-SSD25S330-480)",
+    "sources": [
+      "https://www.aiuto-jp.co.jp/products/product_2642.php",
+      "https://www.ark-pc.co.jp/i/13511985/"
+    ],
+    "tbw": null
+  }
+}
