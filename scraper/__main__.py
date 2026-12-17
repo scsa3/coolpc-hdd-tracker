@@ -4,8 +4,9 @@
     python -m scraper parse [快照路徑]      解析快照裡的硬碟和 SSD（預設用最新的快照）
         -o 檔名                             把結果寫成 JSON
         --strict                            有任何一筆解析失敗就回傳非 0（給排程用）
-    python -m scraper catalog [快照路徑]    幫沒見過的型號上網查規格，寫進 data/products.json
-        --limit N                           這次最多查 N 個新型號
+    python -m scraper catalog [快照路徑]    幫沒見過的硬碟型號、SSD 產品上網查規格，
+                                            寫進 data/products.json、data/ssd_products.json
+        --limit N                           硬碟、SSD 這次各最多查 N 個
                                             需要環境變數 OPENAI_API_KEY；任何一筆查詢失敗就整次中止
     python -m scraper site -o 資料夾 [快照路徑]  產生比價網頁：硬碟頁 index.html、SSD 頁 ssd.html
 """
@@ -46,10 +47,12 @@ def cmd_catalog(args: argparse.Namespace) -> int:
     if not os.environ.get("OPENAI_API_KEY"):
         print("錯誤：沒有設定環境變數 OPENAI_API_KEY，無法上網查規格", file=sys.stderr)
         return 2
-    path, offers = _load_offers(args)
+    path, page = _load_page(args)
     print("快照：%s" % path)
-    added = catalog.update(offers, limit=args.limit)
+    added = catalog.update([hdd.parse_line(o.group, o.text) for o in extract.hdd_products(page)], limit=args.limit)
     print("規格表新增 %d 個型號：%s" % (added, catalog.PATH))
+    added = catalog.update_ssd(_ssd_offers(page), limit=args.limit)
+    print("SSD 規格表新增 %d 筆：%s" % (added, catalog.SSD_PATH))
     return 0
 
 
@@ -97,7 +100,8 @@ def cmd_site(args: argparse.Namespace) -> int:
     folder = Path(args.output)
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "index.html").write_text(site.hdd_page(hdd_offers, products, day), encoding="utf-8")
-    (folder / "ssd.html").write_text(site.ssd_page(ssd_offers, day), encoding="utf-8")
+    ssd_specs = json.loads(catalog.SSD_PATH.read_text(encoding="utf-8")) if catalog.SSD_PATH.exists() else {}
+    (folder / "ssd.html").write_text(site.ssd_page(ssd_offers, ssd_specs, day), encoding="utf-8")
     print("已產生網頁：%s（%s，硬碟 %d 筆、SSD %d 筆）" % (folder, day, len(hdd_offers), len(ssd_offers)))
     return 0
 
@@ -115,9 +119,9 @@ def main() -> int:
     parse.add_argument("--strict", action="store_true", help="有解析失敗就回傳非 0")
     parse.set_defaults(run=cmd_parse)
 
-    lookup = commands.add_parser("catalog", help="幫沒見過的型號上網查規格")
+    lookup = commands.add_parser("catalog", help="幫沒見過的硬碟型號、SSD 產品上網查規格")
     lookup.add_argument("snapshot", nargs="?", help="快照路徑；省略時用最新的")
-    lookup.add_argument("--limit", type=int, help="這次最多查幾個新型號（預設不限）")
+    lookup.add_argument("--limit", type=int, help="硬碟、SSD 這次各最多查幾個（預設不限）")
     lookup.set_defaults(run=cmd_catalog)
 
     page = commands.add_parser("site", help="產生比價網頁")
