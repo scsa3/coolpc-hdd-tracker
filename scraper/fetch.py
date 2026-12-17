@@ -12,10 +12,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 
-from . import extract
+from . import __version__, extract
 
 URL = "https://www.coolpc.com.tw/evaluate.php"
-USER_AGENT = "hdd-price-tracker/0.1"
+USER_AGENT = f"hdd-price-tracker/{__version__}"
 TAIPEI = timezone(timedelta(hours=8))
 SNAPSHOT_DIR = Path("snapshots")
 
