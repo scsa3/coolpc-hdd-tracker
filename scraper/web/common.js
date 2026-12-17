@@ -1,0 +1,127 @@
+// 兩個比價頁共用的篩選、排序與表格繪製。
+// 每頁自己的 <script> 要定義：DATA、GROUPS（按鈕篩選）、PICK（每組按鈕對應的欄位）、
+// TEST（用範圍判斷的按鈕組，例如容量）、SORT_KEY、DEFAULT_DIR、prepare(d)、rowHtml(d, isLowest)、
+// summaryName(d)，最後呼叫 start()。
+// 按鈕篩選可以多選：每組存一個 Set，空的代表「全部」；同一組內是「或」，不同組之間是「且」。
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+const money = n => n.toLocaleString("zh-TW");
+// 當天資料裡出現過的值，排序後當按鈕選項；出現新的值時不用改網頁
+const uniq = key => [...new Set(DATA.map(d => d[key]))].sort((a, b) => (a > b) - (a < b));
+// 名稱排序：名稱相同時依容量由小到大
+const byName = (a, b) => a.name.localeCompare(b.name) || a.c - b.c;
+
+let MAX_PTB = 1;
+let state;
+const fresh = () => ({
+  q: "", series: "all", pmin: "", pmax: "", solo: false, sort: "ptb", dir: 1,
+  ...Object.fromEntries(Object.keys(GROUPS).map(group => [group, new Set()])),
+});
+
+function buildChips() {
+  for (const [group, options] of Object.entries(GROUPS)) {
+    $("f-" + group).innerHTML = [["all", "全部"], ...options]
+      .map(([value, label]) => `<button type="button" class="chip" data-group="${group}" data-value="${esc(value)}" aria-pressed="false">${esc(label)}</button>`)
+      .join("");
+  }
+}
+
+function buildSeries() {
+  const option = (value, label) => `<option value="${esc(value)}">${esc(label)}</option>`;
+  $("f-series").innerHTML = option("all", "全部") + [...new Set(DATA.map(d => d.sk))].sort((a, b) => a.localeCompare(b))
+    .map(key => option(key, key.replace("|", " ").trim() + (key.endsWith("|") ? " （未標示）" : ""))).join("");
+}
+
+function matches(d) {
+  for (const group in PICK) if (state[group].size && !state[group].has(PICK[group](d))) return false;
+  for (const group in TEST) if (state[group].size && ![...state[group]].some(key => TEST[group][key](d))) return false;
+  if (state.solo && (d.v === "bundle" || d.f.includes("bundle_only"))) return false;
+  if (state.series !== "all" && d.sk !== state.series) return false;
+  if (state.pmin !== "" && d.p < Number(state.pmin)) return false;
+  if (state.pmax !== "" && d.p > Number(state.pmax)) return false;
+  if (state.q) {
+    const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.every(word => d.hay.includes(word))) return false;
+  }
+  return true;
+}
+
+function render() {
+  const key = SORT_KEY[state.sort];
+  const order = state.sort === "name" ? byName : (a, b) => key(a) - key(b);
+  const list = DATA.filter(matches).sort((a, b) => order(a, b) * state.dir || a.ptb - b.ptb || a.p - b.p);
+  const lowest = list.reduce((best, d) => (best === null || d.ptb < best.ptb ? d : best), null);
+
+  $("rows").innerHTML = list.map(d => rowHtml(d, d === lowest)).join("");
+  $("table").hidden = list.length === 0;
+  $("empty").hidden = list.length !== 0;
+
+  $("summary").innerHTML = lowest
+    ? `<span>符合 <strong>${list.length}</strong> 筆</span><span>每 TB 最低：<strong>NT$ ${money(lowest.ptb)}</strong>，${esc(summaryName(lowest))}</span>`
+    : `<span>符合 <strong>0</strong> 筆</span>`;
+
+  document.querySelectorAll(".chip").forEach(chip => {
+    const picked = state[chip.dataset.group];
+    chip.setAttribute("aria-pressed", String(chip.dataset.value === "all" ? picked.size === 0 : picked.has(chip.dataset.value)));
+  });
+  document.querySelectorAll("th[data-sort]").forEach(th => {
+    const active = th.dataset.sort === state.sort;
+    if (active) th.setAttribute("aria-sort", state.dir === 1 ? "ascending" : "descending");
+    else th.removeAttribute("aria-sort");
+    th.querySelector(".arrow").textContent = active ? (state.dir === 1 ? "▲" : "▼") : "";
+  });
+  $("sort").value = state.sort + ":" + state.dir;
+  $("q").value = state.q;
+  $("solo").checked = state.solo;
+  $("f-series").value = state.series;
+  // 正在輸入的價格欄不要覆寫，游標才不會跳掉
+  for (const id of ["pmin", "pmax"]) if (document.activeElement !== $(id)) $(id).value = state[id];
+}
+
+function start() {
+  DATA.forEach(prepare);
+  MAX_PTB = Math.max(1, ...DATA.map(d => d.ptb));
+  state = fresh();
+  buildChips();
+  buildSeries();
+  $("total").textContent = DATA.length;
+
+  document.querySelector(".filters").addEventListener("click", event => {
+    const chip = event.target.closest(".chip");
+    if (!chip) return;
+    const picked = state[chip.dataset.group], value = chip.dataset.value;
+    if (value === "all") picked.clear();
+    else if (picked.has(value)) picked.delete(value);
+    else picked.add(value);
+    render();
+  });
+  $("q").addEventListener("input", event => {
+    state.q = event.target.value;
+    const position = event.target.selectionStart;
+    render();
+    event.target.setSelectionRange(position, position);
+  });
+  $("solo").addEventListener("change", event => { state.solo = event.target.checked; render(); });
+  $("f-series").addEventListener("change", event => { state.series = event.target.value; render(); });
+  for (const id of ["pmin", "pmax"]) {
+    $(id).addEventListener("input", event => { state[id] = event.target.value; render(); });
+  }
+  $("sort").addEventListener("change", event => {
+    const [sort, dir] = event.target.value.split(":");
+    state.sort = sort;
+    state.dir = Number(dir);
+    render();
+  });
+  document.querySelectorAll("th[data-sort] button").forEach(button => {
+    button.addEventListener("click", () => {
+      const sort = button.closest("th").dataset.sort;
+      if (state.sort === sort) state.dir = -state.dir;
+      else { state.sort = sort; state.dir = DEFAULT_DIR[sort]; }
+      render();
+    });
+  });
+  $("reset").addEventListener("click", () => { state = fresh(); render(); });
+
+  render();
+}

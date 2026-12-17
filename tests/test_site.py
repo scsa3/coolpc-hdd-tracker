@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 import scraper
-from scraper import extract, fetch, hdd, site
+from scraper import extract, fetch, hdd, site, ssd
 
 FIXTURE = Path(__file__).parent / "fixtures" / "coolpc-2026-12-15.html.gz"
 
@@ -15,7 +15,7 @@ FIXTURE = Path(__file__).parent / "fixtures" / "coolpc-2026-12-15.html.gz"
 class SiteTest(unittest.TestCase):
     def test_page_embeds_every_offer_with_its_recording_type(self) -> None:
         offers = [hdd.parse_line(o.group, o.text) for o in extract.hdd_products(fetch.load_snapshot(FIXTURE))]
-        html = site.build(offers, {"ST8000DM004": {"recording": "SMR"}}, "2026-12-15")
+        html = site.hdd_page(offers, {"ST8000DM004": {"recording": "SMR"}}, "2026-12-15")
 
         data = json.loads(re.search(r"const DATA = (\[.*?\]);\n", html, re.S).group(1))
         self.assertEqual(len(data), 81)
@@ -28,6 +28,19 @@ class SiteTest(unittest.TestCase):
         self.assertNotIn("{{VERSION}}", html)
         self.assertIn(">v" + scraper.__version__ + "<", html)
         self.assertNotIn("/*DATA*/", html)
+        self.assertNotIn("/*STYLE*/", html)
+        self.assertNotIn("/*COMMON*/", html)
+
+    def test_ssd_page(self) -> None:
+        page = fetch.load_snapshot(FIXTURE)
+        offers = [ssd.parse_line(o.group, o.text) for o in extract.ssd_products(page)]
+        html = site.ssd_page(offers, "2026-12-15")
+
+        data = json.loads(re.search(r"const DATA = (\[.*?\]);\n", html, re.S).group(1))
+        self.assertEqual(len(data), 146)
+        self.assertIn("function start()", html)  # 共用程式有內嵌進去
+        for placeholder in ("{{DATE}}", "{{VERSION}}", "/*DATA*/", "/*STYLE*/", "/*COMMON*/"):
+            self.assertNotIn(placeholder, html)
 
 
 if __name__ == "__main__":

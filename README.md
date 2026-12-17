@@ -1,8 +1,8 @@
 # 原價屋硬碟價格追蹤
 
-每天抓一次原價屋估價頁，把「傳統內接硬碟」分類的品項拆成結構化資料。
+每天抓一次原價屋估價頁，把「傳統內接硬碟」和「固態硬碟」分類的品項拆成結構化資料，產生比價網頁。
 
-目前完成的是：每日原始快照、硬碟的規則解析器，以及新型號的規格查詢。
+目前完成的是：每日原始快照、硬碟與 SSD 的規則解析器、硬碟新型號的規格查詢，以及比價網頁。
 只用 Python 標準函式庫，不需要安裝任何套件（Python 3.9 以上）。
 
 ## 用法
@@ -14,10 +14,10 @@ python3 -m scraper fetch
 抓今天的估價頁，存成 `snapshots/YYYY/YYYY-MM-DD.html.gz`（日期用台灣時間）。
 
 ```bash
-python3 -m scraper parse -o out/hdd.json
+python3 -m scraper parse -o out/parsed.json
 ```
 
-解析最新的快照，列出解析失敗與需要留意的品項，並把結果寫成 JSON。
+解析最新快照裡的硬碟和 SSD，列出解析失敗與需要留意的品項，並把結果寫成 JSON。
 也可以指定某一天的快照：`python3 -m scraper parse snapshots/2026/2026-12-15.html.gz`。
 
 ```bash
@@ -31,12 +31,12 @@ python3 -m scraper catalog --limit 3
 就印出完整紀錄並整次中止。中止前查到的型號已經存檔，修好後重跑會從中斷的地方繼續。
 
 ```bash
-python3 -m scraper site -o out/site/index.html
+python3 -m scraper site -o out/site
 ```
 
-用最新快照的報價和 `data/products.json` 的規格產生比價網頁（單一檔案，資料內嵌）。
-每日排程會把網頁產生到 `docs/index.html`，由 GitHub Pages 公開在 https://scsa3.github.io/coolpc-hdd-tracker/ 。
-網頁的版面在 `scraper/template.html`。
+產生兩個比價網頁：硬碟頁 `index.html`（加上 `data/products.json` 的規格）和 SSD 頁 `ssd.html`。每頁都是單一檔案，資料內嵌。
+每日排程會把網頁產生到 `docs/`，由 GitHub Pages 公開在 https://scsa3.github.io/coolpc-hdd-tracker/ 。
+網頁的版面在 `scraper/web/`：`hdd.html`、`ssd.html` 是各頁的欄位與篩選，`style.css`、`common.js` 是兩頁共用的樣式和程式。
 
 ```bash
 python3 -m unittest discover -s tests
@@ -51,7 +51,8 @@ python3 -m unittest discover -s tests
 | `scraper/fetch.py` | 抓取估價頁、存取快照 |
 | `scraper/extract.py` | 從頁面抽出某個分類的品項 |
 | `scraper/hdd.py` | 把一行硬碟品項拆成欄位，並檢查是否合理 |
-| `scraper/site.py`、`scraper/template.html` | 產生比價網頁 |
+| `scraper/ssd.py` | 把一行 SSD 品項拆成欄位 |
+| `scraper/site.py`、`scraper/web/` | 產生比價網頁 |
 | `scraper/series.py` | 店家叫法 → 原廠系列名的對照表 |
 | `scraper/catalog.py` | 新型號上網查規格（OpenAI API 加網路搜尋） |
 | `data/products.json` | 產品規格表，以型號為鍵 |
@@ -75,11 +76,14 @@ python3 -m unittest discover -s tests
 | `flags` | `low_stock`（少量到貨）、`bundle_only`（限搭機）、`oem`（裝機版）、`hot`（熱賣） |
 | `issues` | 解析時發現的問題；有 `error` 等級的代表這筆需要 AI 或人工處理 |
 
+上表是硬碟的欄位；SSD 的欄位（介面、尺寸、讀寫速度、顆粒等）見 `scraper/ssd.py` 的 `SsdOffer`。
+
 ## 原價屋改版時
 
-- 找不到硬碟分類，或有品項解析失敗：每日排程會顯示失敗，但當天的原始快照還是會存進 repo。
+- 找不到硬碟或 SSD 分類，或有品項解析失敗：每日排程會顯示失敗，但當天的原始快照還是會存進 repo。
 - 出現新的系列叫法：在 `scraper/series.py` 加一行。
 - 出現新的販售狀態（例如【預購】）：在 `scraper/hdd.py` 的 `STATUS_FLAGS` 加一行。
+- SSD 出現新品牌：在 `scraper/ssd.py` 的 `BRANDS` 加一行（沒加也不會失敗，只會用條目的第一個字當品牌並提醒）。
 - 改完規則後，可以對舊快照重新解析。
 
 ## 維護

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原價屋 SSD 比價</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/*STYLE*/</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <nav class="tabs" aria-label="商品分類"><a href="./">傳統硬碟</a><a href="ssd.html" aria-current="page">SSD</a></nav>
+    <h1>SSD 比價</h1>
+    <p class="sub">原價屋 {{DATE}} 的固態硬碟報價，共 <span id="total"></span> 筆。</p>
+  </header>
+
+  <section class="panel filters" aria-label="篩選條件">
+    <div class="frow">
+      <div class="search">
+        <input id="q" type="search" placeholder="搜尋產品名或品牌，例如 990 PRO、金士頓、SN850X" aria-label="搜尋產品名或品牌" autocomplete="off">
+      </div>
+      <div class="sortbox">
+        <label for="sort">排序</label>
+        <select id="sort">
+          <option value="ptb:1">每 TB 單價：低到高</option>
+          <option value="name:1">名稱：A 到 Z</option>
+          <option value="name:-1">名稱：Z 到 A</option>
+          <option value="ptb:-1">每 TB 單價：高到低</option>
+          <option value="price:1">價格：低到高</option>
+          <option value="price:-1">價格：高到低</option>
+          <option value="cap:-1">容量：大到小</option>
+          <option value="cap:1">容量：小到大</option>
+          <option value="read:-1">讀取速度：快到慢</option>
+          <option value="write:-1">寫入速度：快到慢</option>
+          <option value="war:-1">保固：長到短</option>
+        </select>
+      </div>
+    </div>
+    <div class="frow"><span class="flabel">介面</span><div class="chips" id="f-iface"></div></div>
+    <div class="frow"><span class="flabel">尺寸</span><div class="chips" id="f-ff"></div></div>
+    <div class="frow"><span class="flabel">品牌</span><div class="chips" id="f-brand"></div></div>
+    <div class="frow"><span class="flabel">容量</span><div class="chips" id="f-cap"></div></div>
+    <div class="frow"><span class="flabel">顆粒</span><div class="chips" id="f-nand"></div>
+      <label class="toggle" for="solo" style="margin-left:auto"><input id="solo" type="checkbox">只看可單買</label>
+    </div>
+    <div class="frow"><span class="flabel">散熱片</span><div class="chips" id="f-hs"></div></div>
+    <div class="frow"><span class="flabel">保固</span><div class="chips" id="f-war"></div></div>
+    <div class="frow more">
+      <div class="sortbox"><label for="f-series">產品</label><select id="f-series"></select></div>
+      <div class="sortbox"><label for="pmin">價格 NT$</label><input id="pmin" type="number" min="0" step="500" inputmode="numeric" placeholder="最低" aria-label="最低價格"><span aria-hidden="true">–</span><input id="pmax" type="number" min="0" step="500" inputmode="numeric" placeholder="最高" aria-label="最高價格"></div>
+    </div>
+  </section>
+
+  <div class="summary" id="summary" aria-live="polite"></div>
+
+  <section class="panel">
+    <div class="tablewrap">
+      <table id="table">
+        <thead>
+          <tr>
+            <th scope="col" data-sort="name"><button type="button">SSD<span class="arrow"></span></button></th>
+            <th scope="col">介面</th>
+            <th scope="col" class="num" data-sort="cap"><button type="button">容量<span class="arrow"></span></button></th>
+            <th scope="col" data-sort="read"><button type="button">讀 · 寫 MB/s<span class="arrow"></span></button></th>
+            <th scope="col" data-sort="war"><button type="button">保固<span class="arrow"></span></button></th>
+            <th scope="col" class="num" data-sort="price"><button type="button">價格<span class="arrow"></span></button></th>
+            <th scope="col" class="num" data-sort="ptb"><button type="button">每 TB 單價<span class="arrow"></span></button></th>
+            <th scope="col">狀態</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="empty" hidden>
+      <p>沒有符合條件的 SSD。試著放寬容量或介面。</p>
+      <button type="button" class="btn" id="reset">清除篩選</button>
+    </div>
+  </section>
+
+  <footer>
+    <p>資料來源：<a href="https://www.coolpc.com.tw/evaluate.php">原價屋線上估價</a>，{{DATE}} 的報價，每天更新一次。價格以原價屋現場為準。</p>
+    <p>顆粒（TLC／QLC）和 DRAM 只在原價屋有寫的時候顯示；沒標示不代表沒有。</p>
+    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v{{VERSION}}">v{{VERSION}}</a>。</p>
+  </footer>
+</div>
+
+<script>
+/*COMMON*/
+</script>
+<script>
+const DATA = /*DATA*/[];
+
+const IFACE = { gen5: "Gen5", gen4: "Gen4", gen3: "Gen3", sata: "SATA" };
+const FLAG = { bundle_only: "限組裝", gift: "有贈品", low_stock: "少量到貨", hot: "熱賣" };
+const formText = ff => (ff === "2.5" ? "2.5 吋" : "M.2 " + ff);
+
+const GROUPS = {
+  iface: Object.entries(IFACE).filter(([key]) => DATA.some(d => d.i === key)),
+  ff: ["2280", "2230", "2242", "2.5"].filter(ff => DATA.some(d => d.ff === ff)).map(ff => [ff, formText(ff)]),
+  brand: uniq("b").map(b => [b, b]),
+  cap: [["s", "1TB 以下"], ["1", "1TB"], ["2", "2TB"], ["4", "4TB"], ["8", "8TB 以上"]],
+  nand: [["TLC", "TLC"], ["QLC", "QLC"], ["none", "未標示"]],
+  hs: [["yes", "附散熱片"], ["no", "不附"]],
+  war: uniq("w").filter(w => w !== null).map(w => [String(w), w + " 年"]).concat([["none", "未標示"]]),
+};
+const PICK = {
+  iface: d => d.i, ff: d => d.ff, brand: d => d.b,
+  nand: d => d.nd || "none", hs: d => (d.hs ? "yes" : "no"), war: d => (d.w === null ? "none" : String(d.w)),
+};
+const TEST = {
+  cap: { s: d => d.c < 1000, 1: d => d.c === 1000, 2: d => d.c === 2000, 4: d => d.c === 4000, 8: d => d.c >= 8000 },
+};
+const SORT_KEY = { ptb: d => d.ptb, price: d => d.p, cap: d => d.c, read: d => d.rd || 0, write: d => d.wr || 0, war: d => d.w || 0 };
+const DEFAULT_DIR = { name: 1, ptb: 1, price: 1, cap: -1, read: -1, write: -1, war: -1 };
+
+const capText = c => (c < 1000 ? c + "GB" : c / 1000 + "TB");
+
+function prepare(d) {
+  d.ptb = Math.round(d.p / (d.c / 1000));
+  d.name = (d.b + " " + d.n).toLowerCase();
+  d.hay = [d.b, d.n, d.x].join(" ").toLowerCase();
+  d.sk = d.b + "|" + d.n;
+}
+
+function summaryName(d) {
+  return `${d.b} ${d.n} ${capText(d.c)}（NT$ ${money(d.p)}）`;
+}
+
+function rowHtml(d, isLowest) {
+  const tags = [d.nd, d.dr ? "DRAM" : ""].filter(Boolean).map(t => `<span class="rec">${t}</span>`).join("");
+  const speed = d.rd ? `${money(d.rd)} / ${money(d.wr)}` : "未標示";
+  const warranty = d.w ? `保固 ${d.w} 年` : "保固未標示";
+  const meta = [IFACE[d.i], capText(d.c), d.rd ? "讀 " + money(d.rd) : "", warranty].filter(Boolean).join(" · ");
+
+  let was = "";
+  if (d.lp > d.p) was = `<span class="was"><s>${money(d.lp)}</s><span class="down">↓ ${money(d.lp - d.p)}</span></span>`;
+  else if (d.lp < d.p) was = `<span class="was"><s>${money(d.lp)}</s><span class="up">↑ ${money(d.p - d.lp)}</span></span>`;
+
+  const pills = [];
+  if (d.v === "bundle") pills.push(`<span class="pill bundle">搭機價</span>`);
+  if (d.hs) pills.push(`<span class="pill">附散熱片</span>`);
+  for (const flag of d.f) pills.push(`<span class="pill ${flag}">${esc(FLAG[flag] || flag)}</span>`);
+
+  const width = Math.max(2, Math.round((d.ptb / MAX_PTB) * 100));
+
+  return `<tr>
+<td class="c-name"><div class="name">
+  <span class="l1"><span class="brand">${esc(d.b)}</span><span>${esc(d.n)}</span></span>
+  <span class="model">${esc(formText(d.ff))}${tags}</span>
+  <span class="mmeta">${esc(meta)}</span>
+</div></td>
+<td class="c-use"><span class="use">${IFACE[d.i]}</span></td>
+<td class="c-cap num"><span class="cap">${d.c < 1000 ? d.c : d.c / 1000}<small>${d.c < 1000 ? "GB" : "TB"}</small></span></td>
+<td class="c-spec num" style="text-align:left">${speed}</td>
+<td class="c-war num" style="text-align:left">${d.w ? d.w + " 年" : `<span class="small">未標示</span>`}</td>
+<td class="c-price num price"><span class="now"><span class="cur">NT$</span>${money(d.p)}</span>${was}</td>
+<td class="c-ptb num"><div class="ptb"><span class="v">${isLowest ? `<span class="low">最低</span>` : ""}${money(d.ptb)}</span><div class="bar" aria-hidden="true"><i style="width:${width}%"></i></div></div></td>
+<td class="c-status"><div class="pills">${pills.join("")}</div></td>
+</tr>`;
+}
+
+start();
+</script>
+</body>
+</html>

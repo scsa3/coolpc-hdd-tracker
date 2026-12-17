@@ -1,4 +1,8 @@
-"""把當天的報價和產品規格表合起來，產生單一檔案的比價網頁。"""
+"""把當天的報價（和硬碟的產品規格表）合起來，產生單一檔案的比價網頁。
+
+網頁的檔案在 scraper/web/：hdd.html、ssd.html 是各頁的版面與欄位，
+style.css、common.js 是兩頁共用的樣式和篩選程式，產生時直接內嵌進每一頁。
+"""
 from __future__ import annotations
 
 import json
@@ -7,12 +11,13 @@ from typing import Iterable
 
 from . import __version__
 from .hdd import HddOffer
+from .ssd import SsdOffer
 
-TEMPLATE = Path(__file__).with_name("template.html")
+WEB = Path(__file__).with_name("web")
 
 
-def build(offers: Iterable[HddOffer], products: dict, day: str) -> str:
-    """回傳網頁內容。day 是報價日期（YYYY-MM-DD）；products 是 data/products.json 的內容。"""
+def hdd_page(offers: Iterable[HddOffer], products: dict, day: str) -> str:
+    """硬碟頁。day 是報價日期（YYYY-MM-DD）；products 是 data/products.json 的內容。"""
     data = [
         {
             "b": o.brand, "m": o.model, "c": o.capacity_tb,
@@ -23,8 +28,35 @@ def build(offers: Iterable[HddOffer], products: dict, day: str) -> str:
         }
         for o in offers
     ]
+    return _fill("hdd.html", data, day)
+
+
+def ssd_page(offers: Iterable[SsdOffer], day: str) -> str:
+    """SSD 頁。"""
+    data = [
+        {
+            "b": o.brand, "n": o.name, "c": o.capacity_gb, "i": o.interface, "ff": o.form_factor,
+            "rd": o.read_mb, "wr": o.write_mb, "nd": o.nand, "dr": o.dram, "hs": o.heatsink,
+            "w": o.warranty_years, "p": o.price, "lp": o.list_price, "v": o.variant, "f": o.flags,
+            "x": o.raw_text.rsplit(", $", 1)[0],  # 搜尋用：條目原文（含中文品牌名）
+        }
+        for o in offers
+    ]
+    return _fill("ssd.html", data, day)
+
+
+def _fill(page: str, data: list, day: str) -> str:
     # "</" 換成 "<\/"，避免資料裡出現 </script> 時把網頁的 script 區塊截斷
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    html = TEMPLATE.read_text(encoding="utf-8")
-    assert html.count("/*DATA*/[]") == 1 and "{{DATE}}" in html and "{{VERSION}}" in html, "template.html 的佔位字串不見了"
-    return html.replace("/*DATA*/[]", payload).replace("{{DATE}}", day).replace("{{VERSION}}", __version__)
+    html = (WEB / page).read_text(encoding="utf-8")
+    parts = {
+        "/*STYLE*/": (WEB / "style.css").read_text(encoding="utf-8"),
+        "/*COMMON*/": (WEB / "common.js").read_text(encoding="utf-8"),
+        "{{DATE}}": day,
+        "{{VERSION}}": __version__,
+        "/*DATA*/[]": payload,  # 最後換，資料裡就算有上面的佔位字串也不會被動到
+    }
+    for placeholder, value in parts.items():
+        assert placeholder in html, "%s 的佔位字串 %s 不見了" % (page, placeholder)
+        html = html.replace(placeholder, value)
+    return html
