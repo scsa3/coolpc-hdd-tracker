@@ -15,12 +15,13 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Dict, List, Optional
 
-# 正式品牌名 → 條目裡可能出現的寫法（會從產品名裡拿掉）。Crucial 要排在 Micron 前面。
+# 正式品牌名 → 條目裡可能出現的寫法（會從產品名裡拿掉）。
 BRANDS = [
     ("Samsung", ["三星", "Samsung"]),
     ("WD", ["WD Blue", "WD", "藍標", "黑標"]),
+    # Crucial 是美光（Micron）的消費性品牌；原價屋有時只寫「美光 Micron」（例如 E100），一律算 Crucial。
+    # ponytail: 之後若出現美光的企業級 SSD（沒有 Crucial 品牌），要再分開。
     ("Crucial", ["美光", "Micron", "Crucial"]),
-    ("Micron", ["美光", "Micron"]),
     ("Kingston", ["金士頓", "Kingston"]),
     ("ADATA", ["威剛", "ADATA"]),
     ("Kioxia", ["鎧俠", "KIOXIA"]),
@@ -33,7 +34,7 @@ BRANDS = [
     ("KLEVV", ["KLEVV"]),
     ("UMAX", ["UMAX"]),
 ]
-_KEYWORD = {"Crucial": "Crucial", "Micron": "Micron", "WD": "WD"}  # 這幾個要看到英文名才算
+_KEYWORD = {"WD": "WD"}  # WD 要看到英文名才算，避免「藍標」「黑標」誤判成其他品牌
 
 _PRICE_RE = re.compile(r"^(?P<head>.*),\s*\$(?P<first>\d+)(?:\s*[↘↗]\s*\$(?P<second>\d+))?(?P<tail>[^$]*)$")
 _CAPACITY_RE = re.compile(r"(?<![A-Za-z0-9.])(\d+(?:\.\d+)?)\s*(TB|T|GB|G)(?![A-Za-z])")

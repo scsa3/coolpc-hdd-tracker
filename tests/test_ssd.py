@@ -32,7 +32,7 @@ class SsdTest(unittest.TestCase):
             ("Ti600s 2048G", "ZhiTai", "Ti600s", 2000, "gen4", "2280", 7400, 6800, "QLC", None),  # 2048G、沒寫保固
             ("NV3SM 500G", "Kingston", "NV3SM", 500, "gen4", "2230", 5000, 3000, None, 5),  # Cen4 錯字，尺寸看群組
             ("FA200 4TB", "Acer", "FA200", 4000, "gen4", "2280", 7100, 6100, "QLC", 5),  # 寫入沒寫「寫」
-            ("｛E100 2TB｝", "Micron", "E100", 2000, "gen4", "2280", 5000, 4500, "QLC", 5),
+            ("｛E100 2TB｝", "Crucial", "E100", 2000, "gen4", "2280", 5000, 4500, "QLC", 5),
             ("870 QVO 8TB", "Samsung", "870 QVO", 8000, "sata", "2.5", 560, 530, "QLC", 3),  # 讀:560
         ]
         for text, brand, name, gb, iface, form, read, write, nand, warranty in cases:
