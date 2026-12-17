@@ -34,10 +34,15 @@ class SiteTest(unittest.TestCase):
     def test_ssd_page(self) -> None:
         page = fetch.load_snapshot(FIXTURE)
         offers = [ssd.parse_line(o.group, o.text) for o in extract.ssd_products(page)]
-        html = site.ssd_page(offers, "2026-12-15")
+        key = next(o.key for o in offers if o.name == "990 PRO")
+        html = site.ssd_page(offers, {key: {"nand": "TLC", "dram": True, "tbw": 600, "sources": ["https://example.com"], "by": "test"}}, "2026-12-15")
 
         data = json.loads(re.search(r"const DATA = (\[.*?\]);\n", html, re.S).group(1))
         self.assertEqual(len(data), 146)
+        with_ai = [d for d in data if d["ai"]]
+        self.assertTrue(with_ai)
+        self.assertEqual(with_ai[0]["ai"]["tbw"], 600)
+        self.assertIsNone(next(d for d in data if d["n"] == "NV3")["ai"])  # 還沒查的就是 None
         self.assertIn("function start()", html)  # 共用程式有內嵌進去
         for placeholder in ("{{DATE}}", "{{VERSION}}", "/*DATA*/", "/*STYLE*/", "/*COMMON*/"):
             self.assertNotIn(placeholder, html)

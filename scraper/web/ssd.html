@@ -37,6 +37,7 @@
           <option value="read:-1">讀取速度：快到慢</option>
           <option value="write:-1">寫入速度：快到慢</option>
           <option value="war:-1">保固：長到短</option>
+          <option value="tbw:-1">寫入壽命（AI 查詢）：高到低</option>
         </select>
       </div>
     </div>
@@ -44,9 +45,11 @@
     <div class="frow"><span class="flabel">尺寸</span><div class="chips" id="f-ff"></div></div>
     <div class="frow"><span class="flabel">品牌</span><div class="chips" id="f-brand"></div></div>
     <div class="frow"><span class="flabel">容量</span><div class="chips" id="f-cap"></div></div>
-    <div class="frow"><span class="flabel">顆粒</span><div class="chips" id="f-nand"></div>
+    <div class="frow"><span class="flabel">顆粒<small>原價屋</small></span><div class="chips" id="f-nand"></div>
       <label class="toggle" for="solo" style="margin-left:auto"><input id="solo" type="checkbox">只看可單買</label>
     </div>
+    <div class="frow"><span class="flabel">顆粒<small>AI 查詢</small></span><div class="chips" id="f-aind"></div></div>
+    <div class="frow"><span class="flabel">DRAM<small>AI 查詢</small></span><div class="chips" id="f-aidr"></div></div>
     <div class="frow"><span class="flabel">散熱片</span><div class="chips" id="f-hs"></div></div>
     <div class="frow"><span class="flabel">保固</span><div class="chips" id="f-war"></div></div>
     <div class="frow more">
@@ -67,6 +70,7 @@
             <th scope="col" class="num" data-sort="cap"><button type="button">容量<span class="arrow"></span></button></th>
             <th scope="col" data-sort="read"><button type="button">讀 · 寫 MB/s<span class="arrow"></span></button></th>
             <th scope="col" data-sort="war"><button type="button">保固<span class="arrow"></span></button></th>
+            <th scope="col" data-sort="tbw"><button type="button">AI 查詢的規格<span class="arrow"></span></button></th>
             <th scope="col" class="num" data-sort="price"><button type="button">價格<span class="arrow"></span></button></th>
             <th scope="col" class="num" data-sort="ptb"><button type="button">每 TB 單價<span class="arrow"></span></button></th>
             <th scope="col">狀態</th>
@@ -83,7 +87,8 @@
 
   <footer>
     <p>資料來源：<a href="https://www.coolpc.com.tw/evaluate.php">原價屋線上估價</a>，{{DATE}} 的報價，每天更新一次。價格以原價屋現場為準。</p>
-    <p>顆粒（TLC／QLC）和 DRAM 只在原價屋有寫的時候顯示；沒標示不代表沒有。</p>
+    <p>價格、介面、容量、讀寫速度、保固，以及名稱旁實線框的顆粒、DRAM，都是原價屋條目上寫的；原價屋沒寫的就不顯示，沒標示不代表沒有。</p>
+    <p>虛線框、標「AI」的顆粒、DRAM、寫入壽命（TBW）是 AI 依原廠網站與評測資料整理的，跟原價屋無關，可能有誤，請以原廠資料為準；可以點「來源」查看。兩者不一致時會標出來。</p>
     <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v{{VERSION}}">v{{VERSION}}</a>。</p>
   </footer>
 </div>
@@ -104,18 +109,22 @@ const GROUPS = {
   brand: uniq("b").map(b => [b, b]),
   cap: [["s", "1TB 以下"], ["1", "1TB"], ["2", "2TB"], ["4", "4TB"], ["8", "8TB 以上"]],
   nand: [["TLC", "TLC"], ["QLC", "QLC"], ["none", "未標示"]],
+  aind: [["TLC", "TLC"], ["QLC", "QLC"], ["none", "沒查到"]],
+  aidr: [["yes", "有 DRAM"], ["no", "無 DRAM"], ["none", "沒查到"]],
   hs: [["yes", "附散熱片"], ["no", "不附"]],
   war: uniq("w").filter(w => w !== null).map(w => [String(w), w + " 年"]).concat([["none", "未標示"]]),
 };
 const PICK = {
   iface: d => d.i, ff: d => d.ff, brand: d => d.b,
   nand: d => d.nd || "none", hs: d => (d.hs ? "yes" : "no"), war: d => (d.w === null ? "none" : String(d.w)),
+  aind: d => (d.ai && d.ai.nd) || "none",
+  aidr: d => (!d.ai || d.ai.dr === null ? "none" : d.ai.dr ? "yes" : "no"),
 };
 const TEST = {
   cap: { s: d => d.c < 1000, 1: d => d.c === 1000, 2: d => d.c === 2000, 4: d => d.c === 4000, 8: d => d.c >= 8000 },
 };
-const SORT_KEY = { ptb: d => d.ptb, price: d => d.p, cap: d => d.c, read: d => d.rd || 0, write: d => d.wr || 0, war: d => d.w || 0 };
-const DEFAULT_DIR = { name: 1, ptb: 1, price: 1, cap: -1, read: -1, write: -1, war: -1 };
+const SORT_KEY = { ptb: d => d.ptb, price: d => d.p, cap: d => d.c, read: d => d.rd || 0, write: d => d.wr || 0, war: d => d.w || 0, tbw: d => (d.ai && d.ai.tbw) || 0 };
+const DEFAULT_DIR = { name: 1, ptb: 1, price: 1, cap: -1, read: -1, write: -1, war: -1, tbw: -1 };
 
 const capText = c => (c < 1000 ? c + "GB" : c / 1000 + "TB");
 
@@ -130,8 +139,21 @@ function summaryName(d) {
   return `${d.b} ${d.n} ${capText(d.c)}（NT$ ${money(d.p)}）`;
 }
 
+// AI 查到的規格：跟原價屋的資料分開，用虛線框顯示，不一致時標出來
+function aiHtml(d) {
+  const ai = d.ai;
+  if (!ai) return "";
+  const parts = [];
+  if (ai.nd) parts.push(d.nd && d.nd !== ai.nd ? `<span class="diff" title="原價屋標示 ${d.nd}">${ai.nd}（原價屋標 ${d.nd}）</span>` : `<span>${ai.nd}</span>`);
+  if (ai.dr !== null) parts.push(d.dr && !ai.dr ? `<span class="diff" title="原價屋標示有 DRAM">無 DRAM（原價屋標有）</span>` : `<span>${ai.dr ? "有 DRAM" : "無 DRAM"}</span>`);
+  if (ai.tbw) parts.push(`<span>${money(ai.tbw)} TBW</span>`);
+  if (!parts.length) parts.push(`<span>沒查到</span>`);
+  const src = ai.src && /^https?:\/\//.test(ai.src) ? `<a href="${esc(ai.src)}" target="_blank" rel="noopener nofollow">來源</a>` : "";
+  return `<div class="ai"><b title="AI 依原廠資料整理，可能有誤">AI</b>${parts.join("")}${src}</div>`;
+}
+
 function rowHtml(d, isLowest) {
-  const tags = [d.nd, d.dr ? "DRAM" : ""].filter(Boolean).map(t => `<span class="rec">${t}</span>`).join("");
+  const tags = [d.nd, d.dr ? "DRAM" : ""].filter(Boolean).map(t => `<span class="rec" title="原價屋條目標示">${t}</span>`).join("");
   const speed = d.rd ? `${money(d.rd)} / ${money(d.wr)}` : "未標示";
   const warranty = d.w ? `保固 ${d.w} 年` : "保固未標示";
   const meta = [IFACE[d.i], capText(d.c), d.rd ? "讀 " + money(d.rd) : "", warranty].filter(Boolean).join(" · ");
@@ -157,6 +179,7 @@ function rowHtml(d, isLowest) {
 <td class="c-cap num"><span class="cap">${d.c < 1000 ? d.c : d.c / 1000}<small>${d.c < 1000 ? "GB" : "TB"}</small></span></td>
 <td class="c-spec num" style="text-align:left">${speed}</td>
 <td class="c-war num" style="text-align:left">${d.w ? d.w + " 年" : `<span class="small">未標示</span>`}</td>
+<td class="c-ai">${aiHtml(d)}</td>
 <td class="c-price num price"><span class="now"><span class="cur">NT$</span>${money(d.p)}</span>${was}</td>
 <td class="c-ptb num"><div class="ptb"><span class="v">${isLowest ? `<span class="low">最低</span>` : ""}${money(d.ptb)}</span><div class="bar" aria-hidden="true"><i style="width:${width}%"></i></div></div></td>
 <td class="c-status"><div class="pills">${pills.join("")}</div></td>

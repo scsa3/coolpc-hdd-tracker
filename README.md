@@ -24,11 +24,16 @@ python3 -m scraper parse -o out/parsed.json
 python3 -m scraper catalog --limit 3
 ```
 
-幫還不在 `data/products.json` 裡的型號上網查原廠規格（CMR／SMR、原廠系列名等），最多查 3 個；不加 `--limit` 就全部查。
-需要環境變數 `OPENAI_API_KEY`，每查一個型號都會花 OpenAI 的費用。
+幫還不在規格表裡的產品上網查規格，硬碟、SSD 各最多查 3 個；不加 `--limit` 就全部查。
+- 硬碟：查原廠規格（CMR／SMR、原廠系列名等），存在 `data/products.json`，以型號為鍵。
+- SSD：查顆粒（TLC／QLC）、有沒有 DRAM、寫入壽命（TBW），存在 `data/ssd_products.json`，以「品牌|產品名|容量GB」為鍵。
+  這份只放 AI 查到的資料，跟原價屋條目上寫的分開；網頁上也分開顯示，兩者不一致時會標出來。
+
+需要環境變數 `OPENAI_API_KEY`，每查一筆都會花 OpenAI 的費用。
 
 查到的容量、轉速、快取會跟原價屋條目比對。任何一筆找不到、對不上或 API 出錯，
 就印出完整紀錄並整次中止。中止前查到的型號已經存檔，修好後重跑會從中斷的地方繼續。
+某個 SSD 一直查不到時，可以在 `data/ssd_products.json` 手動加一筆（`"by": "manual"`，欄位照其他筆，查不到的填 `null`），之後就不會再查它。
 
 ```bash
 python3 -m scraper site -o out/site
@@ -54,8 +59,9 @@ python3 -m unittest discover -s tests
 | `scraper/ssd.py` | 把一行 SSD 品項拆成欄位 |
 | `scraper/site.py`、`scraper/web/` | 產生比價網頁 |
 | `scraper/series.py` | 店家叫法 → 原廠系列名的對照表 |
-| `scraper/catalog.py` | 新型號上網查規格（OpenAI API 加網路搜尋） |
-| `data/products.json` | 產品規格表，以型號為鍵 |
+| `scraper/catalog.py` | 新產品上網查規格（OpenAI API 加網路搜尋） |
+| `data/products.json` | 硬碟規格表，以型號為鍵 |
+| `data/ssd_products.json` | SSD 規格表（只有 AI 查到的資料），以「品牌\|產品名\|容量GB」為鍵 |
 | `snapshots/` | 每日原始快照（原始位元組，gzip 壓縮） |
 | `tests/golden_hdd.json` | 人工標註的正確答案 |
 | `.github/workflows/snapshot.yml` | 每天自動抓快照、查新型號規格的排程 |

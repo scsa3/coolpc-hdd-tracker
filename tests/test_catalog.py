@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scraper import catalog, hdd
+from scraper import catalog, hdd, ssd
 
 NAS = "3.5吋 SATA3 NAS碟"
 IRONWOLF = hdd.parse_line(NAS, "Seagate 4TB【那嘶狼 PRO】256M/7200轉/5年保/3年 Rescue｛ST4000NT001｝, $8950 ◆ ★")
@@ -123,6 +123,51 @@ class UpdateTest(unittest.TestCase):
             with self.assertRaises(catalog.CatalogError):
                 catalog.update([broken], self.path)
         self.assertEqual(post.call_count, 0)
+
+
+GEN4 = "M.2 PCIe 4.0 (Gen4) SSD固態硬碟"
+P310 = ssd.parse_line(GEN4, "美光 Micron Crucial｛P310 2TB｝/Gen4 PCIe 4.0/讀7100/寫6000/3D QLC【五年保】, $8250 ◆ ★")
+P310_HEATSINK = ssd.parse_line(GEN4, "美光 Micron Crucial｛P310 2TB｝含散熱片/Gen4/讀7100/寫6000/3D QLC【五年保】, $8550 ◆ ★")
+SSD_GOOD = {"found": True, "official_name": "Crucial P310", "nand": "TLC", "dram": False, "tbw": 440,
+            "sources": ["https://www.crucial.com/ssd/p310/ct2000p310ssd8"], "notes": ""}
+
+
+def ssd_response(**changes) -> dict:
+    answer = response()
+    answer["output"][1]["content"][0]["text"] = json.dumps(dict(SSD_GOOD, **changes))
+    return answer
+
+
+class SsdCatalogTest(unittest.TestCase):
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / "data" / "ssd_products.json"
+
+    def test_heatsink_variant_is_looked_up_once_and_listing_is_left_alone(self) -> None:
+        # AI 說 TLC、原價屋寫 QLC：照樣收下，原價屋解析出的欄位不被改動
+        with mock.patch.object(catalog, "_post", return_value=ssd_response()) as post:
+            self.assertEqual(catalog.update_ssd([P310, P310_HEATSINK], self.path), 1)
+        self.assertEqual(post.call_count, 1)
+        saved = json.loads(self.path.read_text(encoding="utf-8"))
+        self.assertEqual(saved["Crucial|P310|2000"]["nand"], "TLC")
+        self.assertEqual(saved["Crucial|P310|2000"]["tbw"], 440)
+        self.assertEqual(P310.nand, "QLC")
+
+    def test_manual_entry_is_not_looked_up(self) -> None:
+        self.path.parent.mkdir(parents=True)
+        self.path.write_text(json.dumps({"Crucial|P310|2000": {"by": "manual", "nand": None}}), encoding="utf-8")
+        with mock.patch.object(catalog, "_post") as post:
+            self.assertEqual(catalog.update_ssd([P310], self.path), 0)
+        self.assertEqual(post.call_count, 0)
+
+    def test_not_found_or_no_sources_fails(self) -> None:
+        for bad in (ssd_response(found=False), ssd_response(sources=[])):
+            with mock.patch.object(catalog, "_post", return_value=bad):
+                with self.assertRaises(catalog.CatalogError) as caught:
+                    catalog.update_ssd([P310], self.path)
+            self.assertIn("Crucial|P310|2000", str(caught.exception))
+        self.assertFalse(self.path.exists())
 
 
 if __name__ == "__main__":

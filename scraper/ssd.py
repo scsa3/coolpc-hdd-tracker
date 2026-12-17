@@ -70,6 +70,11 @@ class SsdOffer:
     def ok(self) -> bool:
         return not any(issue["level"] == "error" for issue in self.issues)
 
+    @property
+    def key(self) -> str:
+        """SSD 規格表的鍵。有無散熱片、搭機價都是同一個產品，共用一筆。"""
+        return "%s|%s|%s" % (self.brand, self.name, self.capacity_gb)
+
     def to_dict(self) -> dict:
         data = asdict(self)
         data["ok"] = self.ok

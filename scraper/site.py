@@ -31,18 +31,26 @@ def hdd_page(offers: Iterable[HddOffer], products: dict, day: str) -> str:
     return _fill("hdd.html", data, day)
 
 
-def ssd_page(offers: Iterable[SsdOffer], day: str) -> str:
-    """SSD 頁。"""
+def ssd_page(offers: Iterable[SsdOffer], specs: dict, day: str) -> str:
+    """SSD 頁。specs 是 data/ssd_products.json 的內容（AI 查到的規格），
+    放在每筆的 "ai" 欄，跟原價屋條目解析出的欄位分開。"""
     data = [
         {
             "b": o.brand, "n": o.name, "c": o.capacity_gb, "i": o.interface, "ff": o.form_factor,
             "rd": o.read_mb, "wr": o.write_mb, "nd": o.nand, "dr": o.dram, "hs": o.heatsink,
             "w": o.warranty_years, "p": o.price, "lp": o.list_price, "v": o.variant, "f": o.flags,
             "x": o.raw_text.rsplit(", $", 1)[0],  # 搜尋用：條目原文（含中文品牌名）
+            "ai": _ai(specs.get(o.key)),
         }
         for o in offers
     ]
     return _fill("ssd.html", data, day)
+
+
+def _ai(spec):
+    if spec is None:
+        return None
+    return {"nd": spec.get("nand"), "dr": spec.get("dram"), "tbw": spec.get("tbw"), "by": spec.get("by"), "src": (spec.get("sources") or [None])[0]}
 
 
 def _fill(page: str, data: list, day: str) -> str:
