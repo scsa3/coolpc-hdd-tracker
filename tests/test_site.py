@@ -6,6 +6,7 @@ import re
 import unittest
 from pathlib import Path
 
+import scraper
 from scraper import extract, fetch, hdd, site
 
 FIXTURE = Path(__file__).parent / "fixtures" / "coolpc-2026-12-15.html.gz"
@@ -24,6 +25,8 @@ class SiteTest(unittest.TestCase):
         self.assertEqual(by_model["ST8000DM004"]["p"], 10890)
         self.assertIn("原價屋 2026-12-15 的傳統內接硬碟報價", html)
         self.assertNotIn("{{DATE}}", html)
+        self.assertNotIn("{{VERSION}}", html)
+        self.assertIn(">v" + scraper.__version__ + "<", html)
         self.assertNotIn("/*DATA*/", html)
 
 

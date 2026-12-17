@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from typing import Iterable
 
+from . import __version__
 from .hdd import HddOffer
 
 TEMPLATE = Path(__file__).with_name("template.html")
@@ -25,5 +26,5 @@ def build(offers: Iterable[HddOffer], products: dict, day: str) -> str:
     # "</" 換成 "<\/"，避免資料裡出現 </script> 時把網頁的 script 區塊截斷
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     html = TEMPLATE.read_text(encoding="utf-8")
-    assert html.count("/*DATA*/[]") == 1 and "{{DATE}}" in html, "template.html 的佔位字串不見了"
-    return html.replace("/*DATA*/[]", payload).replace("{{DATE}}", day)
+    assert html.count("/*DATA*/[]") == 1 and "{{DATE}}" in html and "{{VERSION}}" in html, "template.html 的佔位字串不見了"
+    return html.replace("/*DATA*/[]", payload).replace("{{DATE}}", day).replace("{{VERSION}}", __version__)
