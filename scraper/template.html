@@ -277,7 +277,6 @@ const GROUPS = {
   rec: [["all", "全部"], ["CMR", "CMR"], ["SMR", "SMR"]],
 };
 const CAP_TEST = {
-  all: () => true,
   s: c => c <= 4,
   m: c => c >= 6 && c <= 10,
   l: c => c >= 12 && c <= 18,
@@ -296,7 +295,9 @@ DATA.forEach(d => {
 });
 const MAX_PTB = Math.max(...DATA.map(d => d.ptb));
 
-const fresh = () => ({ q: "", usage: "all", brand: "all", cap: "all", rpm: "all", rec: "all", series: "all", cache: "all", war: "all", pmin: "", pmax: "", solo: false, sort: "ptb", dir: 1 });
+// 按鈕篩選可以多選：每組存一個 Set，空的代表「全部」；同一組內是「或」，不同組之間是「且」
+const PICK = { usage: d => d.u, brand: d => d.b, rec: d => d.rec, rpm: d => (d.r < 7200 ? "slow" : d.r === 7200 ? "fast" : ""), cache: d => String(d.ca), war: d => String(d.w) };
+const fresh = () => ({ q: "", usage: new Set(), brand: new Set(), cap: new Set(), rpm: new Set(), rec: new Set(), series: "all", cache: new Set(), war: new Set(), pmin: "", pmax: "", solo: false, sort: "ptb", dir: 1 });
 let state = fresh();
 
 const $ = id => document.getElementById(id);
@@ -320,16 +321,10 @@ function buildSelects() {
 }
 
 function matches(d) {
-  if (state.usage !== "all" && d.u !== state.usage) return false;
-  if (state.brand !== "all" && d.b !== state.brand) return false;
-  if (!CAP_TEST[state.cap](d.c)) return false;
-  if (state.rec !== "all" && d.rec !== state.rec) return false;
-  if (state.rpm === "slow" && !(d.r < 7200)) return false;
-  if (state.rpm === "fast" && d.r !== 7200) return false;
+  for (const group in PICK) if (state[group].size && !state[group].has(PICK[group](d))) return false;
+  if (state.cap.size && ![...state.cap].some(key => CAP_TEST[key](d.c))) return false;
   if (state.solo && (d.v === "bundle" || d.f.includes("bundle_only"))) return false;
   if (state.series !== "all" && d.sk !== state.series) return false;
-  if (state.cache !== "all" && d.ca !== Number(state.cache)) return false;
-  if (state.war !== "all" && d.w !== Number(state.war)) return false;
   if (state.pmin !== "" && d.p < Number(state.pmin)) return false;
   if (state.pmax !== "" && d.p > Number(state.pmax)) return false;
   if (state.q) {
@@ -395,7 +390,8 @@ function render() {
   }
 
   document.querySelectorAll(".chip").forEach(chip => {
-    chip.setAttribute("aria-pressed", String(state[chip.dataset.group] === chip.dataset.value));
+    const picked = state[chip.dataset.group];
+    chip.setAttribute("aria-pressed", String(chip.dataset.value === "all" ? picked.size === 0 : picked.has(chip.dataset.value)));
   });
   document.querySelectorAll("th[data-sort]").forEach(th => {
     const active = th.dataset.sort === state.sort;
@@ -423,7 +419,10 @@ $("total").textContent = DATA.length;
 document.querySelector(".filters").addEventListener("click", event => {
   const chip = event.target.closest(".chip");
   if (!chip) return;
-  state[chip.dataset.group] = chip.dataset.value;
+  const picked = state[chip.dataset.group], value = chip.dataset.value;
+  if (value === "all") picked.clear();
+  else if (picked.has(value)) picked.delete(value);
+  else picked.add(value);
   render();
 });
 $("q").addEventListener("input", event => {
