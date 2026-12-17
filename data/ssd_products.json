@@ -1,4 +1,98 @@
 {
+  "ADATA|LEGEND 710|512": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "ADATA’s official page confirms HMB technology; the review database explicitly says there is no DRAM and identifies TLC NAND. NAND reports conflict: the Taiwanese retailer listing says QLC, while the cited review database reports TLC, so TLC is reported from the non-retailer review source. TBW is 130 TB per ADATA’s capacity-specific endurance table; a separate older official datasheet gives 260 TB as the maximum-capacity figure, not the 512GB rating. Manufacturer specifications list up to 2,400/1,800 MB/s read/write; the retailer’s 1,000 MB/s write figure is not used.",
+    "official_name": "ADATA LEGEND 710 512GB (ALEG-710-512GCS)",
+    "sources": [
+      "https://www.adata.com/storage/downloadfile/datasheet_legend_710_pcie_gen3_x4_m2_2280_ssd.pdf",
+      "https://webapi3.adata.com/storage/downloadfile/adata_ssd_tbw_tw_new.pdf",
+      "https://ssd-tester.com/adata_legend_710_512gb.html",
+      "https://us-shop.adata.com/products/legend-710-pcie-gen3-x4-m-2-2280-solid-state-drive"
+    ],
+    "tbw": 130
+  },
+  "ADATA|LEGEND 860|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": null,
+    "notes": "ADATA’s datasheet specifies 3D NAND but does not identify it as TLC, QLC, MLC, or SLC, so nand is null. The review identifies the drive as DRAM-less with HMB. A different review page states 640 TBW for the 1TB model, conflicting with ADATA’s datasheet, which specifies 320 TBW for 1TB; used the manufacturer’s rating.",
+    "official_name": "ADATA LEGEND 860 PCIe Gen4 x4 M.2 2280 SSD (1TB)",
+    "sources": [
+      "https://webapi3.adata.com/storage/downloadfile/datasheet_legend_860_pcie_gen4_x4_m2_2280_ssd_20250630.pdf",
+      "https://pokde.net/review/adata-legend-860-1tb-review"
+    ],
+    "tbw": 320
+  },
+  "ADATA|LEGEND 860|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": null,
+    "nand": "TLC",
+    "notes": "ADATA specifies 3D NAND, M.2 2280, PCIe Gen4 x4, and 640 TBW for the 2TB model. The independent test report identifies the NAND as TLC, but its summary says the drive has DRAM while its captured diagnostic output reports HMB enabled; these conflict, so DRAM is null rather than guessed.",
+    "official_name": "ADATA LEGEND 860 2TB (SLEG-860-2000GCS)",
+    "sources": [
+      "https://webapi3.adata.com/storage/downloadfile/datasheet_legend_860_pcie_gen4_x4_m2_2280_ssd_20250630.pdf",
+      "https://www.ssd-tester.com/adata_legend_860_2tb.html"
+    ],
+    "tbw": 640
+  },
+  "ADATA|LEGEND 860|500": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "ADATA's datasheet specifies 500GB, M.2 2280, PCIe Gen4 x4, and 160TB TBW. SSD Tester reports TLC NAND and HMB enabled, indicating no onboard DRAM; however, its summary table inconsistently says “DRAM cache: Yes.” The tested drive's hardware details show HMB enabled and Micron TLC NAND, so the summary entry conflicts with that evidence. The Taiwanese listing's 5000/3000 MB/s figures match the manufacturer's 500GB specifications.",
+    "official_name": "ADATA LEGEND 860 500GB (SLEG-860-500GCS)",
+    "sources": [
+      "https://webapi3.adata.com/storage/downloadfile/datasheet_legend_860_pcie_gen4_x4_m2_2280_ssd_20241029.pdf",
+      "https://ssd-tester.com/adata_legend_860_500gb.html"
+    ],
+    "tbw": 160
+  },
+  "ADATA|LEGEND 900|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "ADATA's datasheet specifies 3D NAND but not the cell type or a separate DRAM cache; it does list HMB. The review identifies the tested 1TB model as TLC and DRAM-less. ADATA's datasheet and TBW table both rate 1TB at 600 TBW. No conflicting sources found.",
+    "official_name": "ADATA LEGEND 900 1TB (SLEG-900-1TCS)",
+    "sources": [
+      "https://webapi3.adata.com/storage/downloadfile/datasheet_legend_900_pcie_gen4_x4_m2_2280_solid_state_drive_20240304.pdf",
+      "https://webapi3.adata.com/storage/downloadfile/ADATA_SSD_TBW_EN_20241021.pdf",
+      "https://i2hard.ru/publications/33978/"
+    ],
+    "tbw": 600
+  },
+  "ADATA|LEGEND 900|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "ADATA's 2025 datasheet lists 1,200 TBW for the 2TB model in its capacity table. Its summary also says “TBW (Max. capacity): 2,000,” which conflicts with that table; used the capacity-specific figure. The datasheet specifies 3D NAND, but not TLC, and identifies HMB; TLC and no onboard DRAM are reported by SSD Tester.",
+    "official_name": "ADATA LEGEND 900 2TB (SLEG-900-2TCS)",
+    "sources": [
+      "https://webapi3.adata.com/storage/downloadfile/datasheet_legend_900_pcie_gen4_x4_m2_2280_solid_state_drive_20250620.pdf",
+      "https://ssd-tester.com/adata_legend_900_2tb.html"
+    ],
+    "tbw": 1200
+  },
+  "ADATA|LEGEND 900|512": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "ADATA's datasheet confirms the 512GB model, M.2 2280 form factor, PCIe Gen4 x4 interface, and 300 TBW. It describes the NAND only as 3D NAND; SSD Tester identifies it as QLC and reports no DRAM cache. No conflicting NAND/DRAM details were found in the sources used.",
+    "official_name": "ADATA LEGEND 900 PCIe Gen4 x4 M.2 2280 SSD 512GB (SLEG-900-512GCS)",
+    "sources": [
+      "https://webapi3.adata.com/storage/downloadfile/datasheet_legend_900_pcie_gen4_x4_m2_2280_solid_state_drive_20250620.pdf",
+      "https://ssd-tester.com/adata_legend_900_512gb.html"
+    ],
+    "tbw": 300
+  },
   "ADATA|Ultimate SU650|240": {
     "by": "gpt-6-luna",
     "checked": "2026-12-17",
@@ -27,6 +121,1243 @@
     ],
     "tbw": 280
   },
+  "ADATA|XPG MARS 980Blade|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "ADATA's datasheet specifies 740 TBW for 1TB and lists the NAND only as 3D NAND. Pokde's review identifies the reviewed 1TB drive as TLC NAND with onboard DRAM. The retailer listing's 14,000/10,000 MB/s figures match the manufacturer's 1TB specifications.",
+    "official_name": "ADATA XPG MARS 980 BLADE 1TB (SMAR-980B-1TCS)",
+    "sources": [
+      "https://webapi3.adata.com/storage/downloadfile/datasheet_xpg_mars_980_blade_pcie_gen5_x4_m2_ssd_20260318.pdf",
+      "https://pokde.net/review/adata-xpg-mars-980-blade-review"
+    ],
+    "tbw": 740
+  },
+  "ADATA|XPG MARS 980Blade|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "ADATA’s datasheet specifies 1,480 TBW for the 2TB model and states that it has a DRAM cache. APH Networks identifies the NAND as TLC, but reports endurance of 1,200 TBW, conflicting with the manufacturer’s 1,480 TBW rating; the TBW field uses the manufacturer’s figure. The manufacturer specifies 3D NAND but does not state its TLC type.",
+    "official_name": "ADATA XPG MARS 980 BLADE PCIe Gen5 x4 M.2 2280 SSD (2TB; model SMAR-980B-2TCI)",
+    "sources": [
+      "https://webapi3.adata.com/storage/downloadfile/datasheet_xpg_mars_980_blade_pcie_gen5_x4_m2_ssd_20250321.pdf",
+      "https://aphnetworks.com/reviews/xpg-mars-980-blade-2tb/2"
+    ],
+    "tbw": 1480
+  },
+  "ADATA|XPG MARS 980Blade|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "ADATA’s datasheet confirms the 4TB model, PCIe Gen5 x4 interface, M.2 2280 form factor, and 2,960 TBW, but identifies NAND only as 3D NAND and does not state whether it has DRAM. Pokde’s review reports TLC NAND and onboard DRAM for the drive, based on its reviewed 1TB sample; it lists the 4TB model’s endurance as 2,960 TBW. No conflicting sources found.",
+    "official_name": "XPG MARS 980 BLADE PCIe Gen5 x4 M.2 SSD (SMAR-980B-4TCS)",
+    "sources": [
+      "https://webapi3.adata.com/storage/downloadfile/datasheet_xpg_mars_980_blade_pcie_gen5_x4_m2_ssd_20250630.pdf",
+      "https://pokde.net/review/adata-xpg-mars-980-blade-review"
+    ],
+    "tbw": 2960
+  },
+  "ADATA|XPG S70 BLADE|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "ADATA’s datasheet lists the 1TB model as AGAMMIXS70B-1T-CS, with 740TB TBW, PCIe Gen4 x4, and M.2 2280 form factor; it states 3D NAND and DRAM cache but does not specify NAND cell type. PCWorld’s review identifies TLC NAND and 1GB DRAM per terabyte. The manufacturer datasheet lists the 1TB maximum sequential speeds as 7,400/5,500 MB/s.",
+    "official_name": "ADATA XPG GAMMIX S70 BLADE PCIe Gen4x4 M.2 2280 Solid State Drive",
+    "sources": [
+      "https://www.adata.com/storage/downloadfile/datasheet_xpg_gammix_s70_blade_pcie_gen4_x4_m2_ssd.pdf",
+      "https://www.pcworld.com/article/395086/adata-xpg-gammix-s70-blade-ssd-review.html"
+    ],
+    "tbw": 740
+  },
+  "ADATA|XPG S70 BLADE|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "ADATA’s datasheet confirms the 2TB model and 1,480 TBW; it specifies 3D NAND and DRAM cache but not the NAND cell type. PCWorld identifies the Blade as TLC with DRAM. The supplied retailer listing says 6,400 MB/s write, while ADATA’s current datasheet rates the 2TB model up to 6,800 MB/s; the cited SSD database also lists 6,400 MB/s. This appears to be a specification discrepancy.",
+    "official_name": "ADATA XPG GAMMIX S70 BLADE 2TB (AGAMMIXS70B-2T-CS)",
+    "sources": [
+      "https://webapi3.adata.com/storage/downloadfile/datasheet_xpg_gammix_s70_blade_pcie_gen4_x4_m2_ssd_20250630.pdf",
+      "https://www.pcworld.com/article/395086/adata-xpg-gammix-s70-blade-ssd-review.html",
+      "https://ssd-tester.com/adata_xpg_gammix_s70_blade_2tb.html"
+    ],
+    "tbw": 1480
+  },
+  "ADATA|XPG S70 BLADE|512": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "ADATA’s datasheet confirms 512GB, PCIe Gen4 x4, M.2 2280, and 370 TBW; it describes the NAND only as 3D NAND and does not state whether it has DRAM. SSD Tester identifies the 512GB model as TLC with DRAM, and PCWorld and HotHardware reviews also report TLC NAND and DRAM cache. No conflicting NAND-type or DRAM claims found in the sources used.",
+    "official_name": "ADATA XPG GAMMIX S70 BLADE PCIe Gen4 x4 M.2 2280 SSD",
+    "sources": [
+      "https://www.adata.com/storage/downloadfile/datasheet_xpg_gammix_s70_blade_pcie_gen4_x4_m2_ssd.pdf",
+      "https://ssd-tester.com/adata_xpg_gammix_s70_blade_512gb.html",
+      "https://www.pcworld.com/article/395086/adata-xpg-gammix-s70-blade-ssd-review.html",
+      "https://hothardware.com/reviews/adata-xpg-s70-blade-ssd-review"
+    ],
+    "tbw": 370
+  },
+  "Acer|FA200|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "The manufacturer lists the 2TB model as PCIe Gen 4 x4 / NVMe 2.0, M.2 2280, up to 7200 MB/s read and 6200 MB/s write, with 5-year/1000 TBW endurance. Acer's product page describes the FA200 as DRAM-less; Tom's Hardware identifies QLC NAND and HMB for the series. SSD Tester independently lists the 2TB model as QLC and without DRAM. No conflicting NAND, DRAM, or TBW information found among these sources.",
+    "official_name": "Acer FA200 M.2 SSD 2TB",
+    "sources": [
+      "https://www.acerstorage.com/products/pcie-m2-ssd/acer-ssd-fa200/",
+      "https://www.acerstorage.com/wp-content/uploads/2024/12/Acer-FA200-Specifications.pdf",
+      "https://www.tomshardware.com/pc-components/ssds/acer-fa200-4tb-ssd-review",
+      "https://ssd-tester.com/acer_fa200_2tb.html"
+    ],
+    "tbw": 1000
+  },
+  "Acer|FA200|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "廠商規格確認 4TB、M.2 2280、PCIe Gen4 x4 / NVMe 2.0，並列明 4TB 耐久度 2,000 TBW。NAND 類型與 DRAM 狀態由 Tom’s Hardware 評測確認：QLC、DRAM-less（使用 HMB）。",
+    "official_name": "Acer FA200 M.2 SSD 4TB",
+    "sources": [
+      "https://www.acerstorage.com/products/pcie-m2-ssd/acer-ssd-fa200/",
+      "https://www.acerstorage.com/wp-content/uploads/2024/12/Acer-FA200-Specifications.pdf",
+      "https://www.tomshardware.com/pc-components/ssds/acer-fa200-4tb-ssd-review"
+    ],
+    "tbw": 2000
+  },
+  "Acer|Predator GM7|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "The manufacturer lists 600 TBW for the 1TB model and specifies M.2 2280, PCIe Gen 4.0 x4 / NVMe 2.0, up to 7200 MB/s read and 6300 MB/s write. Tom’s Hardware identifies its reviewed 1TB sample as TLC and DRAM-less/HMB. NAND identification has varied between samples and sources; TLC is reported for the reviewed sample, but the manufacturer’s specifications do not state the NAND type.",
+    "official_name": "Predator GM7 PCIe 4.0 SSD 1TB",
+    "sources": [
+      "https://www.predatorstorage.com/products/pcie-m-2-ssd/predator-gm7-ps5-gaming-ssd/",
+      "https://www.tomshardware.com/reviews/acer-predator-gm7-ssd-review"
+    ],
+    "tbw": 600
+  },
+  "Acer|Predator GM7|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "Manufacturer specification lists 4TB endurance as 2400 TBW, PCIe Gen 4.0 x4/NVMe 2.0, M.2 2280, and up to 7400/6500 MB/s sequential read/write. The manufacturer describes HMB rather than an onboard DRAM cache; reviews confirm the drive is DRAM-less. TLC is supported by reviews of GM7 drives; a 4TB-specific review identifies YMTC 232-layer TLC. NAND components may vary between samples/revisions.",
+    "official_name": "Acer Predator GM7 4TB",
+    "sources": [
+      "https://www.predatorstorage.com/u_file/fileUpload/2024-06/26/Predator%20GM7%20Specifications.pdf",
+      "https://www.tomshardware.com/reviews/acer-predator-gm7-ssd-review",
+      "https://www.nikktech.com/main/articles/pc-hardware/storage/solid-state-drives/14937-acer-predator-gm7-4tb-m-2-nvme-ssd-review?showall=1"
+    ],
+    "tbw": 2400
+  },
+  "Acer|Predator GM7|512": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "The manufacturer's specification sheet lists the 512 GB model as PCIe Gen 4.0 x4, M.2 2280, with 7,200 MB/s maximum sequential read, 3,800 MB/s maximum sequential write, and 300 TBW. Tom's Hardware identifies the GM7's flash as YMTC TLC and the drive as DRAM-less/HMB. The retailer's quoted speed and TLC details agree with these sources; no conflicting source found.",
+    "official_name": "Acer Predator GM7 PCIe 4.0 SSD 512 GB",
+    "sources": [
+      "https://www.predatorstorage.com/u_file/fileUpload/2024-06/26/Predator%20GM7%20Specifications.pdf",
+      "https://www.tomshardware.com/reviews/acer-predator-gm7-ssd-review"
+    ],
+    "tbw": 300
+  },
+  "Acer|Predator GM9000|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "The manufacturer lists a 1 GB DRAM cache and 800 TBW for the 1 TB model. Tom’s Hardware identifies the GM9000’s NAND as TLC; its review tested the 2 TB capacity, not the 1 TB model. The manufacturer’s current product page gives the 1 TB write speed as 10,500 MB/s, consistent with the retailer text, while its 2026 quick-start guide lists 13,000 MB/s for all capacities; this conflicts with the capacity-specific specifications page and datasheet, so the 1 TB write speed is not included as a requested field.",
+    "official_name": "Predator GM9000 1TB",
+    "sources": [
+      "https://www.predatorstorage.com/products/pcie-m-2-ssd/gm9000-gen5-ssd/",
+      "https://www.predatorstorage.com/u_file/fileUpload/2025-02/12/Predator%20GM9000%20Specifications.pdf",
+      "https://www.tomshardware.com/pc-components/ssds/acer-predator-gm9000-2tb-ssd-review"
+    ],
+    "tbw": 800
+  },
+  "Acer|Predator GM9|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "The manufacturer lists 600 TBW for the 1 TB capacity and specifies that the GM9 is DRAM-less. TLC is reported by a review of the GM9’s 2 TB model; the review identifies Micron TLC NAND, but does not separately verify the 1 TB version.",
+    "official_name": "Acer Predator GM9 1TB",
+    "sources": [
+      "https://www.predatorstorage.com/products/pcie-m-2-ssd/predator-gm9-pcie-5-ssd/",
+      "https://basic-tutorials.com/reviews/hardware-reviews/acer-predator-gm9/"
+    ],
+    "tbw": 600
+  },
+  "Acer|Predator GM9|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "",
+    "official_name": "Predator GM9",
+    "sources": [
+      "https://www.predatorstorage.com/products/pcie-m-2-ssd/predator-gm9-pcie-5-ssd/",
+      "https://basic-tutorials.com/reviews/hardware-reviews/acer-predator-gm9/"
+    ],
+    "tbw": 1200
+  },
+  "Acer|RE100|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": null,
+    "nand": "TLC",
+    "notes": "Acer's specifications give 560 TBW for the 1 TB 2.5-inch model. Kakaku identifies the flash as 3D TLC NAND. I found no suitable source establishing whether this model has its own DRAM cache, so that field is null.",
+    "official_name": "Acer RE100 2.5\" SATA III SSD (1 TB)",
+    "sources": [
+      "https://www.acerstorage.com/products/sata-25-ssd/acer-ssd-re100/",
+      "https://review.kakaku.com/review/K0001456037/"
+    ],
+    "tbw": 560
+  },
+  "Acer|RE100|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": null,
+    "nand": "TLC",
+    "notes": "The manufacturer lists the 2 TB model at 558 MB/s maximum sequential read and 503 MB/s maximum sequential write, with 1,120 TBW. The manufacturer's Chinese specifications identify the RE100 2.5-inch drive as 3D TLC NAND; Kakaku also identifies the 2 TB model as 3D TLC NAND. I found no source establishing whether this capacity has a DRAM cache, so dram is null. The retailer text's stated speeds differ from the manufacturer's 2 TB specifications.",
+    "official_name": "Acer RE100 2.5\" SATA III SSD (RE100-25-2TB)",
+    "sources": [
+      "https://www.acerstorage.com/products/sata-25-ssd/acer-ssd-re100/",
+      "https://www.acerstorage.com/wp-content/uploads/2025/11/Acer-RE100-2.5-Specifications.pdf",
+      "https://www.acerstorage.cn/u_file/fileUpload/2022-05/12/Acer-RE100-2.5-Specifications.pdf",
+      "https://kakaku.com/item/K0001541589/spec/"
+    ],
+    "tbw": 1120
+  },
+  "Acer|RE100|256": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": null,
+    "nand": "TLC",
+    "notes": "Acer’s September 2025 datasheet identifies the NAND as 3D TLC; its November 2025 datasheet describes it only as 3D NAND. Both list 140 TBW for 256 GB. I found no source establishing whether this capacity has a DRAM cache, so dram is null.",
+    "official_name": "Acer RE100 2.5\" SATA III SSD (RE100-25-256GB)",
+    "sources": [
+      "https://www.acerstorage.com/products/sata-25-ssd/acer-ssd-re100/",
+      "https://www.acerstorage.com/wp-content/uploads/2025/09/Acer-RE100-2.5-Specifications.pdf",
+      "https://www.acerstorage.com/wp-content/uploads/2025/11/Acer-RE100-2.5-Specifications.pdf"
+    ],
+    "tbw": 140
+  },
+  "Acer|RE100|512": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": null,
+    "nand": "TLC",
+    "notes": "Acer’s product page confirms the model, capacity, interface, 2.5-inch form factor, and rated maximum sequential speeds of 562 MB/s read and 529 MB/s write. Its warranty table specifies 280 TBW for the 512 GB 2.5-inch model. TLC is reported by a third-party test database for the 512 GB drive. I found no source stating whether this model has onboard DRAM, so that field is null.",
+    "official_name": "Acer RE100 2.5\" SATA III SSD (512 GB)",
+    "sources": [
+      "https://www.acerstorage.com/products/sata-25-ssd/acer-ssd-re100/",
+      "https://www.acerstorage.com/warranty-policy/",
+      "https://ssd-tester.com/acer_re100_512gb.html"
+    ],
+    "tbw": 280
+  },
+  "Biwin|M350|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "Biwin’s official product page and datasheet specify M.2 2280, PCIe Gen4×4/NVMe, DRAM-less, and 400 TBW for the 1 TB model. SSD Tester identifies the NAND as QLC; Ark’s listing gives a conflicting TLC description, so the NAND type is not consistent across sources.",
+    "official_name": "Biwin M350",
+    "sources": [
+      "https://tw.biwintech.com/product/biwin-m350-pcie-4-0-ssd/",
+      "https://tw.biwintech.com/wp-content/uploads/2025/02/Biwin-M350-%E8%A6%8F%E6%A0%BC%E6%9B%B8.pdf",
+      "https://ssd-tester.com/biwin_m350_1tb.html",
+      "https://www.ark-pc.co.jp/i/13512991/"
+    ],
+    "tbw": 400
+  },
+  "Biwin|M350|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "Biwin’s official product page specifies the M.2 2280 form factor, PCIe Gen4×4/NVMe interface, DRAM-less design, and 4TB endurance rating of 1,600 TBW. Tom’s Hardware identifies the M350’s NAND as Micron 232-layer QLC; its review tested the 2TB version, while its specification table lists QLC across capacities. No conflicting sources found.",
+    "official_name": "Biwin M350",
+    "sources": [
+      "https://www.biwintech.com/product/biwin-m350-pcie-4-0-ssd/",
+      "https://www.tomshardware.com/pc-components/ssds/biwin-m350-2tb-ssd-review"
+    ],
+    "tbw": 1600
+  },
+  "Biwin|NV3500|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "The manufacturer’s specifications identify the drive as TLC and DRAM-less, and rate the 1TB version at 600 TBW. The retailer listing says write speed is 2500 MB/s; Biwin’s specifications list 3000 MB/s for 1TB and 2500 MB/s for 512GB.",
+    "official_name": "Biwin Black Opal NV3500 1TB",
+    "sources": [
+      "https://tw.biwintech.com/product/nv3500-gen-3-ssd/",
+      "https://en.biwintech.com/wp-content/uploads/2025/06/Black-Opal-NV3500-Specifications.pdf"
+    ],
+    "tbw": 600
+  },
+  "Biwin|NV3500|512": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "The manufacturer’s product page and datasheet specify TLC NAND, DRAM-less design, and 300 TBW for 512 GB. The datasheet lists PCIe Gen3×4 / NVMe 1.4, M.2 2280, up to 3500 MB/s sequential read and 2500 MB/s sequential write. No conflicting sources found.",
+    "official_name": "Biwin Black Opal NV3500",
+    "sources": [
+      "https://www.biwintech.com/product/nv3500-gen-3-ssd/",
+      "https://www.biwintech.com/wp-content/uploads/2024/10/Black-Opal-NV3500-Specifications-1.pdf"
+    ],
+    "tbw": 300
+  },
+  "Biwin|NV7400|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "The manufacturer’s datasheet specifies M.2 2280, PCIe Gen4×4 / NVMe 2.0, 1 TB sequential read up to 7400 MB/s, sequential write up to 6500 MB/s, DRAM-less, and 5-year / 1000 TBW. The manufacturer identifies the NAND as 3D TLC; SSD Tester also lists TLC and no DRAM. No conflicting NAND or DRAM information found.",
+    "official_name": "Biwin Black Opal NV7400",
+    "sources": [
+      "https://tw.biwintech.com/wp-content/uploads/2026/10/Black-Opal-NV7400-%E8%A6%8F%E6%A0%BC%E6%9B%B8.pdf",
+      "https://ssd-tester.com.au/biwin_black_opal_nv7400_1tb.html"
+    ],
+    "tbw": 1000
+  },
+  "Biwin|NV7400|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "Biwin's official specifications identify the 2 TB model as DRAM-less and rate it for 2,000 TBW. Tom's Hardware identifies TLC NAND in its reviewed 2 TB sample. NAND type is not stated in the manufacturer's specifications.",
+    "official_name": "Biwin Black Opal NV7400",
+    "sources": [
+      "https://www.biwintech.com/product/nv7400-ssd/",
+      "https://www.tomshardware.com/pc-components/ssds/biwin-black-opal-nv7400-2tb-ssd-review"
+    ],
+    "tbw": 2000
+  },
+  "Biwin|NV7400|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "The manufacturer lists the 4 TB model as DRAM-less and rates it at 4,000 TBW. Review sources identify TLC NAND; however, The SSD Review reports Biwin said early samples used YMTC NAND while the final product used Micron B58R, so the NAND vendor may vary between samples.",
+    "official_name": "Biwin Black Opal NV7400",
+    "sources": [
+      "https://www.biwintech.com/product/nv7400-ssd/",
+      "https://en.biwintech.com/wp-content/uploads/2025/06/Black-Opal-NV7400-Specifications.pdf",
+      "https://www.thessdreview.com/our-reviews/nvme/biwin-black-opal-4tb-nv7400-gen4-ssd-review/",
+      "https://www.igorslab.de/en/biwin-black-opal-nv7400-4tb-nvme-ssd-in-the-test-up-to-the-half-really-good-but-the-devil-is-in-the-user-profile-and-the-amount-of-data/"
+    ],
+    "tbw": 4000
+  },
+  "Biwin|X570 PRO|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "",
+    "official_name": "Biwin Black Opal X570 PRO",
+    "sources": [
+      "https://www.biwintech.com/wp-content/uploads/2025/06/Black-Opal-X570-PRO-Specifications.pdf",
+      "https://cn.biwintech.com/wp-content/uploads/2025/06/BLACK-OPAL%E9%BB%91%E8%80%80%E7%B3%BB%E5%88%97-X570-PRO%E5%A4%A9%E5%90%AF%E5%9B%BA%E6%80%81%E7%A1%AC%E7%9B%98%E8%A7%84%E6%A0%BC%E4%B9%A6.pdf"
+    ],
+    "tbw": 750
+  },
+  "Biwin|X570 PRO|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "The manufacturer’s specification lists 2 GB of DRAM cache and a 5-year / 1500 TBW rating for the 2 TB model. KitGuru identifies the NAND as 232-layer TLC. The Taiwanese retail listing’s stated speeds are consistent with the manufacturer’s specifications.",
+    "official_name": "Biwin Black Opal X570 PRO",
+    "sources": [
+      "https://www.biwintech.com/wp-content/uploads/2025/06/Black-Opal-X570-PRO-Specifications.pdf",
+      "https://www.kitguru.net/components/ssd-drives/simon-crisp/biwin-black-opal-x570-pro-2tb-review/"
+    ],
+    "tbw": 1500
+  },
+  "Biwin|X570|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "The manufacturer page lists the 1 TB model as PCIe Gen5×4, M.2 2280, DRAM-less, with up to 14,000 MB/s read, 7,300 MB/s write, and 600 TBW. Tom’s Hardware identifies its NAND as YMTC 232-layer TLC. No conflicting specifications found.",
+    "official_name": "Biwin Black Opal X570 1TB",
+    "sources": [
+      "https://www.biwintech.com/product/black-opal-x570-ssd/",
+      "https://www.tomshardware.com/pc-components/ssds/biwin-black-opal-x570-2tb-ssd-review"
+    ],
+    "tbw": 600
+  },
+  "Biwin|X570|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "Biwin’s product page specifies DRAM-less and rates the 2TB model at 1,200 TBW. TLC is reported by reviews; the official product page does not identify the NAND type. Sources differ on the NAND manufacturer: Tom’s Hardware identifies YMTC, while ComputerBase reports Micron. This difference does not change the TLC classification.",
+    "official_name": "Biwin Black Opal X570 2TB",
+    "sources": [
+      "https://www.biwintech.com/product/black-opal-x570-ssd/",
+      "https://www.tomshardware.com/pc-components/ssds/biwin-black-opal-x570-2tb-ssd-review",
+      "https://www.computerbase.de/artikel/storage/biwin-x570-ssd-2-tb-test.92847/"
+    ],
+    "tbw": 1200
+  },
+  "Biwin|X570|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "The manufacturer’s datasheet identifies the 4 TB model as DRAM-less and rates it at 2,400 TBW. Tom’s Hardware identifies the X570’s flash as TLC. The listing’s read/write figures match the manufacturer’s 4 TB specifications. This is the X570, not the X570 PRO.",
+    "official_name": "Biwin Black Opal X570",
+    "sources": [
+      "https://www.biwintech.com/wp-content/uploads/2025/06/Black-Opal-X570-Specifications.pdf",
+      "https://www.tomshardware.com/pc-components/ssds/biwin-black-opal-x570-2tb-ssd-review"
+    ],
+    "tbw": 2400
+  },
+  "Corsair|MP600 MICRO|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "Corsair specifies 3D TLC NAND and 600 TBW. The product datasheet lists DRAM cache as “-”, indicating no dedicated DRAM cache. The retailer’s listed read/write figures match Corsair’s stated maximums; no conflicting source was found.",
+    "official_name": "Corsair MP600 MICRO 1TB PCIe 4.0 (Gen4) x4 NVMe M.2 2242 SSD",
+    "sources": [
+      "https://www.corsair.com/ww/en/p/data-storage/cssd-f1000gbmp600mcr2/mp600-micro-1tb-pcie-4-0-gen4-x4-nvme-m-2-2242-ssd-cssd-f1000gbmp600mcr2",
+      "https://www.littlebit.de/media/productattach/c/s/cssd-f1000gbmp600mcr2_1.pdf"
+    ],
+    "tbw": 600
+  },
+  "Corsair|MP600 MINI|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "The retailer's listed read/write speeds (7,000/6,200 MB/s) differ from the original 1TB MP600 MINI reviewed by Tom's Hardware, which lists 4,800/4,800 MB/s. The matching SKU is CSSD-F1000GBMP600MN; avoid confusing it with the MP600 CORE MINI or newer/revised variants.",
+    "official_name": "CORSAIR MP600 MINI 1TB (Gen4) PCIe x4 NVMe M.2 2230 SSD",
+    "sources": [
+      "https://www.corsair.com/ww/sv/p/data-storage/cssd-f1000gbmp600mn/mp600-mini-1tb-gen4-pcie-x4-nvme-m-2-2230-ssd-cssd-f1000gbmp600mn",
+      "https://www.tomshardware.com/reviews/corsair-mp600-mini-ssd-review",
+      "https://help.corsair.com/hc/en-us/articles/360060189152-SSD-What-are-the-endurance-ratings-for-Corsair-SSDs"
+    ],
+    "tbw": 600
+  },
+  "Corsair|MP600 MINI|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "Manufacturer specifies 3D TLC NAND and lists 1,200 TBW for this 2TB SKU. KitGuru identifies it as DRAM-less, using HMB. Older MP600 MINI variants have different specifications; the reviewed 2TB model is the CSSD-F2000GBMP600MNR2.",
+    "official_name": "CORSAIR MP600 MINI 2TB (Gen4) PCIe x4 NVMe M.2 2230 SSD (CSSD-F2000GBMP600MNR2)",
+    "sources": [
+      "https://www.corsair.com/ww/en/p/data-storage/cssd-f2000gbmp600mnr2/mp600-mini-2tb-gen4-pcie-x4-nvme-m-2-2230-ssd-cssd-f2000gbmp600mnr2",
+      "https://help.corsair.com/hc/en-us/articles/360060189152-SSD-What-are-the-endurance-ratings-for-Corsair-SSDs",
+      "https://www.kitguru.net/components/ssd-drives/simon-crisp/corsair-mp600-mini-2tb-ssd-review/"
+    ],
+    "tbw": 1200
+  },
+  "Crucial|BX500|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": null,
+    "notes": "NAND is left null because sources conflict across BX500 production revisions: Tom’s Hardware identifies the 1TB model it documented as TLC, while SSD Wiki reports that later production can use QLC. The manufacturer datasheet does not specify NAND type. DRAM-less design is reported by Tom’s Hardware and SSD Wiki. Manufacturer datasheet specifies 360 TBW for this capacity.",
+    "official_name": "Crucial BX500 1TB (CT1000BX500SSD1)",
+    "sources": [
+      "https://uk.crucial.com/content/dam/crucial/ssd-products/bx500/flyer/b2c/crucial-bx500-b2c-product-flyer-en.pdf",
+      "https://www.tomshardware.com/reviews/crucial-bx500-ssd,5377.html",
+      "https://www.ssdwiki.com/2-5-inch/crucial-bx500/"
+    ],
+    "tbw": 360
+  },
+  "Crucial|BX500|240": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "The manufacturer flyer lists the 240GB model as SATA 6Gb/s, 2.5-inch, with 540MB/s sequential read, 500MB/s sequential write, and 80TB TBW. The review identifies the 240GB version as TLC and DRAM-less. BX500 revisions and capacities may use different NAND; these NAND and DRAM findings are for the reviewed 240GB version.",
+    "official_name": "Crucial BX500 240GB (CT240BX500SSD1)",
+    "sources": [
+      "https://uk.crucial.com/content/dam/crucial/ssd-products/bx500/flyer/b2c/crucial-bx500-b2c-product-flyer-en.pdf",
+      "https://www.nikktech.com/main/articles/pc-hardware/storage/solid-state-drives/9451-crucial-bx500-240gb-ssd-review?showall=1"
+    ],
+    "tbw": 80
+  },
+  "Crucial|BX500|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "Crucial’s datasheet specifies 4TB capacity, 540 MB/s sequential read, 500 MB/s sequential write, and 1,000 TBW; it does not specify NAND type or DRAM. QLC is reported for this 4TB model by the cited product database. PCWorld describes the BX500 as having no onboard DRAM, though its review tested a 2TB model. NAND reports vary across BX500 capacities and revisions; older reviews of other capacities describe TLC, so those reports should not be assumed to describe this 4TB model.",
+    "official_name": "Crucial BX500 4TB (CT4000BX500SSD1)",
+    "sources": [
+      "https://www.crucial.com/content/dam/crucial/ssd-products/bx500/flyer/b2c/crucial-bx500-b2c-product-flyer-en.pdf",
+      "https://eshop.mmtechhk.com/p/crucial-ct4000bx500ssd1/",
+      "https://www.pcworld.com/article/394337/crucial-bx500-sata-ssd-review.html"
+    ],
+    "tbw": 1000
+  },
+  "Crucial|E100|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": null,
+    "notes": "NAND is null because Crucial has stated that E100 production may use either TLC or QLC, so the type can vary. The manufacturer datasheet lists 100 TBW for the 2TB capacity. The cited review reports a DRAM-less design.",
+    "official_name": "Crucial E100 2TB PCIe 4.0 NVMe SSD",
+    "sources": [
+      "https://www.simms.co.uk/Images/campaign/crucial-evaluation-samples/crucial-e100-datasheet.pdf",
+      "https://www.computerbase.de/news/storage/weitere-infos-zur-crucial-e100-eine-echte-ssd-wundertuete-wie-die-kingston-nv3.91256/",
+      "https://www.tomshardware.com/pc-components/crucials-2tb-pcie-4-0-ssd-is-the-least-expensive-2tb-gen4-ssd-available-right-now-expand-update-your-pc-storage-with-the-e100-for-only-usd249-during-cyber-monday-deals"
+    ],
+    "tbw": 100
+  },
+  "Crucial|P310|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "The manufacturer's datasheet confirms the 2280 model, 2TB SKU, and up to 7,100/6,000 MB/s sequential read/write; it does not state NAND type, DRAM status, or the 2TB TBW in the cited product flyer. Tom's Hardware identifies the drive as QLC, DRAM-less (HMB), and rates the 2TB version at 440 TBW. No conflicting specifications found.",
+    "official_name": "Crucial P310 2TB M.2 2280 PCIe 4.0 NVMe SSD (CT2000P310SSD8)",
+    "sources": [
+      "https://www.crucial.com/content/dam/crucial/ssd-products/p310/2280/press-release/Crucial-2280-Release_9.9_FINAL.pdf",
+      "https://www.tomshardware.com/pc-components/ssds/crucial-p310-2280-ssd-review"
+    ],
+    "tbw": 440
+  },
+  "Crucial|P310|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "Manufacturer material identifies the P310 2280 product family; the 4TB capacity’s 800 TBW rating is stated in the linked SSD database, which attributes its specification source to the manufacturer’s datasheet. Tom’s Hardware identifies the P310 2280 family as QLC and DRAM-less; its review covers up to 2TB, not the 4TB SKU specifically. No conflicting specifications found.",
+    "official_name": "Crucial P310 4TB M.2 2280 Gen4 NVMe SSD (CT4000P310SSD8)",
+    "sources": [
+      "https://www.crucial.com/content/dam/crucial/ssd-products/p310/2280/press-release/Crucial-2280-Release_9.9_FINAL.pdf",
+      "https://www.tomshardware.com/pc-components/ssds/crucial-p310-2280-ssd-review",
+      "https://www.maxmybuild.com/storage/nvme-ssds/crucial-p310/4tb"
+    ],
+    "tbw": 800
+  },
+  "Crucial|P510|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "Crucial's flyer specifies 2TB endurance as 1,200 TBW and lists the drive's sequential speeds as 10,000 MB/s read and 8,700 MB/s write. Tom's Hardware identifies Micron TLC NAND and no DRAM (HMB). The retailer listing's 9,500 MB/s write figure conflicts with the manufacturer's 2TB specification; the 9,500 MB/s figure matches the manufacturer's 1TB write rating.",
+    "official_name": "Crucial P510 2TB PCIe Gen5 NVMe M.2 2280 SSD",
+    "sources": [
+      "https://www.crucial.com/content/dam/crucial/ssd-products/p510/flyers/crucial-P510-b2c-product-flyer.pdf",
+      "https://www.tomshardware.com/pc-components/ssds/the-crucial-p510-2tb-ssd-review"
+    ],
+    "tbw": 1200
+  },
+  "Crucial|T500|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "The manufacturer datasheet identifies the 1TB heatsink model as CT1000T500SSD5 and rates it at 600 TBW. PCWorld identifies the T500 as TLC NAND with 1GB of DRAM per terabyte. The listing’s stated read/write speeds match the manufacturer’s specifications for this heatsink model.",
+    "official_name": "Crucial T500 1TB with heatsink (CT1000T500SSD5)",
+    "sources": [
+      "https://assets.micron.com/adobe/assets/urn%3Aaaid%3Aaem%3A6b046d5a-4382-4018-b81e-28421f19b2cc/renditions/original/as/crucial-T500-b2c-product-flyer-en-combination.pdf",
+      "https://www.pcworld.com/article/2105564/crucial-t500-nvme-ssd-review.html"
+    ],
+    "tbw": 600
+  },
+  "Crucial|T500|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "",
+    "official_name": "Crucial T500 4TB with heatsink (CT4000T500SSD5)",
+    "sources": [
+      "https://www.crucial.tw/content/dam/crucial/ssd-products/t500/flyers/b2c/crucial-T500-b2c-product-flyer-en_combination-zh-TW.pdf",
+      "https://www.tomshardware.com/pc-components/ssds/crucial-t500-4tb-ssd-review"
+    ],
+    "tbw": 2400
+  },
+  "Crucial|T705|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Manufacturer datasheet lists 600 TBW and identifies CT1000T705SSD5 as the 1TB heatsink model. PC Gamer’s review states it has TLC NAND and a DRAM cache. The retailer’s 13,000 MB/s read figure differs from Crucial’s rated 13,600 MB/s; Crucial’s 10,200 MB/s write figure matches. The listing does not provide a model number, so the heatsink model identification is based on its description.",
+    "official_name": "Crucial T705 1TB PCIe Gen5 NVMe M.2 SSD with Heatsink (CT1000T705SSD5)",
+    "sources": [
+      "https://www.crucial.com/content/dam/crucial/ssd-products/t705/flyers/b2c/crucial-t705-b2c-product-flyer-en.pdf",
+      "https://www.pcgamer.com/hardware/ssds/crucial-t705-1-tb-review/"
+    ],
+    "tbw": 600
+  },
+  "Crucial|T705|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "The manufacturer datasheet gives the 2TB no-heatsink model number, PCIe 5.0 NVMe interface, up to 14,500/12,700 MB/s sequential read/write, and 1,200 TBW; it also specifies 232-layer TLC NAND. Tom's Hardware confirms the T705 uses DRAM. The retailer text does not identify whether its listing is the no-heatsink or heatsink SKU, so the official name above uses the no-heatsink SKU as a reference; both 2TB variants have the same rated TBW and listed performance. StorageReview states a 3-year warranty, conflicting with the manufacturer's 5-year limited warranty; the manufacturer's warranty specification is used.",
+    "official_name": "Crucial T705 2TB Gen5 NVMe M.2 SSD (CT2000T705SSD3, no heatsink)",
+    "sources": [
+      "https://www.crucial.com/content/dam/crucial/ssd-products/t705/flyers/b2c/crucial-t705-b2c-product-flyer-en.pdf",
+      "https://www.tomshardware.com/pc-components/ssds/crucial-t705-2tb-ssd-review",
+      "https://www.storagereview.com/review/crucial-t705-review"
+    ],
+    "tbw": 1200
+  },
+  "Crucial|T705|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "The manufacturer datasheet lists 4TB model CT4000T705SSD3 at 2,400 TBW and identifies the T705 series as using 232-layer TLC NAND. Linuxlookup's 4TB review confirms TLC NAND and LPDDR4 DRAM (1GB per 1TB of NAND), so DRAM is present. The datasheet also lists a heatsink version, CT4000T705SSD5, with the same capacity and endurance; the retailer text does not specify which SKU.",
+    "official_name": "Crucial T705 Gen5 NVMe M.2 SSD 4TB (CT4000T705SSD3, without heatsink)",
+    "sources": [
+      "https://www.crucial.tw/content/dam/crucial/ssd-products/t705/flyers/b2c/crucial-t705-b2c-product-flyer_zhTW.pdf",
+      "https://www.linuxlookup.com/review/crucial_t705_4tb_ssd_review"
+    ],
+    "tbw": 2400
+  },
+  "Crucial|T710|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "The manufacturer datasheet lists 600 TBW for 1000GB and identifies Micron G9 TLC NAND; StorageReview reports LPDDR4 DRAM. The two part numbers indicate versions with and without heatsink. Datasheet performance for 1TB is up to 14,900 MB/s read and 13,700 MB/s write.",
+    "official_name": "Crucial T710 1TB PCIe Gen5 NVMe M.2 SSD (CT1000T710SSD8 / CT1000T710SSD5)",
+    "sources": [
+      "https://www.crucial.com/content/dam/crucial/ssd-products/t710/flyer/crucial-t710-b2c-product-flyer-en.pdf",
+      "https://www.storagereview.com/review/crucial-t710-gen5-ssd-review-competitive-in-a-crowded-field"
+    ],
+    "tbw": 600
+  },
+  "Crucial|T710|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Crucial’s flyer specifies 2,000GB capacity and 1,200 TBW, and identifies the T710 as Micron G9 TLC NAND. Tom’s Hardware reports LPDDR4 DRAM cache for the 2TB model. The T710 has reports with differing NAND layer counts (232-layer vs. 276-layer), but both identify it as TLC; that discrepancy does not change the requested NAND type. The heatsink is an option, and the Taiwanese listing identifies the heatsink version.",
+    "official_name": "Crucial T710 2TB PCIe Gen5 NVMe M.2 SSD with heatsink",
+    "sources": [
+      "https://www.crucial.com/content/dam/crucial/ssd-products/t710/flyer/crucial-t710-b2c-product-flyer-en.pdf",
+      "https://www.tomshardware.com/pc-components/ssds/crucial-t710-2tb-ssd-review"
+    ],
+    "tbw": 1200
+  },
+  "Crucial|T710|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Crucial’s flyer specifies the 4TB model, M.2 2280 form factor, and 2,400 TBW, and identifies Micron G9 TLC NAND. StorageReview confirms the T710 has LPDDR4 DRAM. PCWorld specifically reports 4GB SDRAM for the 4TB capacity. NAND layer-count descriptions conflict: Crucial’s flyer names Micron G9 TLC without a layer count, while reviews variously describe 232-layer and 276-layer NAND; this does not change the TLC classification.",
+    "official_name": "Crucial T710 4TB (CT4000T710SSD8 / CT4000T710SSD5)",
+    "sources": [
+      "https://www.crucial.com/content/dam/crucial/ssd-products/t710/flyer/crucial-t710-b2c-product-flyer-en.pdf",
+      "https://www.storagereview.com/review/crucial-t710-gen5-ssd-review-competitive-in-a-crowded-field",
+      "https://www.pcworld.com/article/2822302/crucial-t710-review.html"
+    ],
+    "tbw": 2400
+  },
+  "KLEVV|CRAS C930|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Manufacturer datasheet specifies 3D TLC NAND and 1,500 TBW for the 2TB model. KLEVV's product page confirms DRAM cache; Tom's Hardware identifies LPDDR4 DRAM. No conflicting sources found.",
+    "official_name": "KLEVV CRAS C930 2TB",
+    "sources": [
+      "https://www.klevv.com/HyAdmin/upload/goodFile/KLEVV_Product%20Sheet_SSD_CRAS%20C930_v2_EN.pdf",
+      "https://www.klevv.com/ken/products_details/ssd/Klevv_Cras_C930",
+      "https://www.tomshardware.com/pc-components/ssds/klevv-cras-c930-2tb-ssd-review"
+    ],
+    "tbw": 1500
+  },
+  "Kingston|A400|480": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "Kingston specifies 3D NAND but does not state the cell type or whether the drive has DRAM. SSD Wiki identifies the A400 as 3D TLC and DRAM-less; Digital Citizen also reports TLC. Kingston rates the 480GB version at 160 TBW. Kingston lists up to 500 MB/s read and 450 MB/s write, SATA Rev. 3.0, and a 2.5-inch form factor. NAND/controller components may vary between production runs, so TLC identification may not apply to every individual unit.",
+    "official_name": "Kingston A400 SATA SSD 480GB (SA400S37/480G)",
+    "sources": [
+      "https://www.kingston.com/unitedkingdom/en/ssd/a400-solid-state-drive?partnum=SA400S37/480G",
+      "https://www.kingston.com/datasheets/SA400_en.pdf",
+      "https://www.ssdwiki.com/2-5-inch/kingston-a400/",
+      "https://www.digitalcitizen.life/reviewing-kingston-a400-ssd/"
+    ],
+    "tbw": 160
+  },
+  "Kingston|A400|960": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "Kingston's datasheet specifies 3D NAND but does not state the cell type or DRAM configuration; TLC and DRAM-less are reported by the SSD database. Kingston rates the 960GB model at 300 TBW. No conflicting TBW figure found in the sources used.",
+    "official_name": "Kingston A400 960GB SATA 2.5-inch SSD (SA400S37/960G)",
+    "sources": [
+      "https://www.kingston.com/datasheets/SA400_us.pdf",
+      "https://www.hardware-corner.net/ssd-database/Kingston-A400/"
+    ],
+    "tbw": 300
+  },
+  "Kingston|FURY Renegade G5|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "",
+    "official_name": "Kingston FURY Renegade G5 PCIe 5.0 NVMe M.2 SSD 1TB (SFYR2S/1T0)",
+    "sources": [
+      "https://www.kingston.com/datasheets/SFYR2S_en.pdf",
+      "https://www.storagereview.com/review/kingston-fury-renegade-g5-ssd-review-balanced-gen5-performance"
+    ],
+    "tbw": 1000
+  },
+  "Kingston|FURY Renegade G5|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Kingston’s datasheet identifies the 4,096GB model as 3D TLC with DRAM cache and rates it for 4.0PB (4,000TB) written. No conflicting sources found.",
+    "official_name": "Kingston FURY Renegade G5 PCIe 5.0 NVMe M.2 SSD (SFYR2S/4T0)",
+    "sources": [
+      "https://www.kingston.com/datasheets/sfyr2s_en.pdf",
+      "https://www.kingston.com/en/ssd/gaming/kingston-fury-renegade-g5-nvme-m2-ssd?partnum=sfyr2s%2F4t0"
+    ],
+    "tbw": 4000
+  },
+  "Kingston|KC3000|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Kingston's datasheet lists this capacity as 1024GB and specifies 3D TLC NAND, DRAM cache, and 800TBW. The retailer's 1000GB is the rounded 1TB capacity; there is no conflict in the cited sources.",
+    "official_name": "Kingston KC3000 1024GB (1TB)",
+    "sources": [
+      "https://www.kingston.com/datasheets/KC3000_us.pdf",
+      "https://www.tomshardware.com/reviews/kingston-kc3000-m2-ssd-review"
+    ],
+    "tbw": 800
+  },
+  "Kingston|KC3000|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "",
+    "official_name": "Kingston KC3000 4096GB (SKC3000D/4096G)",
+    "sources": [
+      "https://www.kingston.com/datasheets/KC3000_en.pdf",
+      "https://www.kingston.com/en/ssd/kc3000-nvme-m2-solid-state-drive?capacity=4096g"
+    ],
+    "tbw": 3200
+  },
+  "Kingston|NV3SM|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "Kingston’s datasheet confirms the 1TB M.2 2230 part number, PCIe 4.0 x4 NVMe interface, 6,000/4,000 MB/s sequential read/write, and 320 TBW. Kingston specifies NAND only as “3D”; it does not state TLC or QLC, so QLC is based on PCWorld’s review, which describes it as an assumption and notes NAND may vary. PCWorld identifies the NV3 as DRAM-less with HMB. The retailer’s “NV3SM” appears to refer to this model.",
+    "official_name": "Kingston NV3 PCIe 4.0 NVMe SSD (SNV3SM3/1T0)",
+    "sources": [
+      "https://www.kingston.com/datasheets/SNV3S_us.pdf",
+      "https://www.pcworld.com/article/2424859/kingston-nv3-ssd-review.html"
+    ],
+    "tbw": 320
+  },
+  "Kingston|NV3SM|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "Kingston’s datasheet specifies 3D NAND but does not identify the NAND type or DRAM configuration. Tom’s Hardware’s review of the 2230 2TB model identifies QLC flash and no onboard DRAM (HMB).",
+    "official_name": "Kingston NV3 PCIe 4.0 NVMe SSD, 2TB, M.2 2230 (SNV3SM3/2T0)",
+    "sources": [
+      "https://www.kingston.com/datasheets/SNV3S_us.pdf",
+      "https://www.tomshardware.com/pc-components/ssds/kingston-nv3-2230-2tb-ssd-review"
+    ],
+    "tbw": 640
+  },
+  "Kingston|NV3SM|500": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": null,
+    "notes": "Kingston’s datasheet identifies the 2230 500GB model as SNV3SM3/500G and states 3D NAND, 160TB TBW, PCIe 4.0 x4 NVMe, and 5,000/3,000MB/s sequential read/write. Its “3D” NAND description does not specify TLC or QLC, so nand is null. DRAM-less is reported for the NV3 family in reviews, but the available reviews describe different capacities/configurations; Kingston does not specify DRAM for this exact 500GB SKU. Reviews report varying NAND types across NV3 configurations, so a specific TLC/QLC type for this SKU cannot be established reliably.",
+    "official_name": "Kingston NV3 PCIe 4.0 NVMe SSD, 500GB, M.2 2230 (SNV3SM3/500G)",
+    "sources": [
+      "https://www.kingston.com/datasheets/SNV3S_en.pdf",
+      "https://www.kingston.com/en/memory/search?partid=SNV3SM3%2F500G",
+      "https://www.tomshardware.com/pc-components/ssds/kingston-nv3-2230-2tb-ssd-review"
+    ],
+    "tbw": 160
+  },
+  "Kingston|NV3|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": null,
+    "notes": "Kingston specifies 3D NAND but not its cell type. Reviews report that NV3 hardware can vary, and both TLC and QLC NAND have been seen in 1TB units, so the NAND type cannot be stated reliably for this capacity. Kingston identifies the design as DRAM-less (using HMB).",
+    "official_name": "Kingston NV3 PCIe 4.0 NVMe SSD 1TB (SNV3S/1000G)",
+    "sources": [
+      "https://www.kingston.com/en/ssd/nv3-nvme-pcie-ssd?capacity=1tb",
+      "https://www.tomshardware.com/pc-components/ssds/kingston-nv3-ssd-review",
+      "https://www.pcworld.com/article/2424859/kingston-nv3-ssd-review.html"
+    ],
+    "tbw": 320
+  },
+  "Kingston|NV3|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "Kingston’s datasheet confirms the 2TB M.2 2280 model and rates it at 640 TBW; it specifies NAND only as 3D, not TLC/QLC, and does not state whether it has DRAM. Tom’s Hardware and PCWorld identify QLC NAND and a DRAM-less design. Reviews note the NV3 may use different components across batches, so NAND/controller details may vary.",
+    "official_name": "Kingston NV3 2TB (SNV3S/2000G)",
+    "sources": [
+      "https://www.kingston.com/datasheets/SNV3S_us.pdf",
+      "https://www.tomshardware.com/pc-components/ssds/kingston-nv3-ssd-review",
+      "https://www.pcworld.com/article/2424859/kingston-nv3-ssd-review.html"
+    ],
+    "tbw": 640
+  },
+  "Kingston|NV3|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": null,
+    "notes": "Kingston specifies 3D NAND but not TLC/QLC. Tom's Hardware reports NV3 hardware varies and that both TLC and QLC have been seen; it says QLC is more likely at 4TB, but does not establish the NAND type of every 4TB unit, so nand is null. DRAM is absent (DRAM-less/HMB design). Kingston's datasheet rates the 4TB model at 1280 TBW.",
+    "official_name": "Kingston NV3 PCIe 4.0 NVMe SSD 4TB (SNV3S/4000G)",
+    "sources": [
+      "https://www.kingston.com/datasheets/SNV3S_en.pdf",
+      "https://www.tomshardware.com/pc-components/ssds/kingston-nv3-ssd-review",
+      "https://www.pcworld.com/article/2424859/kingston-nv3-ssd-review.html"
+    ],
+    "tbw": 1280
+  },
+  "Kingston|SKC600|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Kingston lists this capacity as 1024GB (commonly marketed as 1TB). Manufacturer specifications state 3D TLC NAND, DRAM cache: Yes, and 600TBW. The stated sequential read/write speeds are up to 550/520MB/s; the retailer's 550/520 figures agree. No conflicting sources found.",
+    "official_name": "Kingston KC600 2.5\" SATA SSD (SKC600/1024G)",
+    "sources": [
+      "https://www.kingston.com/en/ssd/kc600-sata-solid-state-drive",
+      "https://www.kingston.com/datasheets/KC600_en.pdf",
+      "https://www.pcworld.com/article/398297/kingston-kc600-sata-ssd-review.html"
+    ],
+    "tbw": 600
+  },
+  "Kingston|SKC600|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Kingston’s official product page and datasheet specify 3D TLC NAND, DRAM cache, and 1200 TBW for 2048GB. The datasheet lists SATA Rev. 3.0 (6Gb/s), 2.5-inch form factor, and up to 550/520 MB/s sequential read/write. No conflicting sources found.",
+    "official_name": "Kingston KC600 2TB 2.5-inch SATA SSD (SKC600/2048G)",
+    "sources": [
+      "https://www.kingston.com/en/ssd/kc600-sata-solid-state-drive",
+      "https://www.kingston.com/datasheets/kc600_us.pdf"
+    ],
+    "tbw": 1200
+  },
+  "Kingston|SKC600|256": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "",
+    "official_name": "Kingston KC600 2.5\" SATA SSD (SKC600/256G)",
+    "sources": [
+      "https://www.kingston.com/en/ssd/kc600-sata-solid-state-drive",
+      "https://www.kingston.com/datasheets/kc600_us.pdf?_=v1"
+    ],
+    "tbw": 150
+  },
+  "Kingston|SKC600|512": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "",
+    "official_name": "Kingston KC600 512GB 2.5\" SATA SSD (SKC600/512G)",
+    "sources": [
+      "https://www.kingston.com/en/ssd/kc600-sata-solid-state-drive?capacity=512gb&form+factor=2.5%22",
+      "https://www.kingston.com/datasheets/KC600_en.pdf",
+      "https://www.pcworld.com/article/398297/kingston-kc600-sata-ssd-review.html"
+    ],
+    "tbw": 300
+  },
+  "Kioxia|EXCERIA BASIC|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "KIOXIA’s Taiwan product page specifies QLC NAND and 600 TBW for 2TB. DRAM-less status is reported by a review of the 2TB EXCERIA BASIC model, which also says it supports HMB. No conflicting sources found.",
+    "official_name": "KIOXIA EXCERIA BASIC NVMe SSD 2TB",
+    "sources": [
+      "https://tw.kioxia.com/zh-tw/personal/ssd/exceria-basic.html",
+      "https://jisakuhibi.jp/kioxia-exceria-basic-2tb-ssd-ck20n4bn"
+    ],
+    "tbw": 600
+  },
+  "Kioxia|EXCERIA G3|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "KIOXIA’s product brief specifies 1TB, M.2 2280, PCIe 5.0 x4, QLC flash, 600 TBW, and Host Memory Buffer. A review reports no DRAM cache. The retailer’s listed 10,000/8,900 MB/s speeds agree with KIOXIA’s 1TB specifications.",
+    "official_name": "KIOXIA EXCERIA G3 NVMe SSD 1TB",
+    "sources": [
+      "https://kr.kioxia.com/content/dam/kioxia/shared/personal/support/download/ssd/asset/productbrief/KIOXIA_Exceria_G3_SSD_Product_Brief.pdf",
+      "https://basic-tutorials.com/reviews/hardware-reviews/kioxia-exceria-g3/"
+    ],
+    "tbw": 600
+  },
+  "Kioxia|EXCERIA G3|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "KIOXIA's official specifications identify BiCS FLASH QLC, PCIe 5.0, and M.2 2280; its specifications list 1,200 TBW for 2TB and Host Memory Buffer optimization. A review identifies the drive as DRAM-less. The retailer's quoted sequential speeds match the manufacturer's 2TB specifications.",
+    "official_name": "KIOXIA EXCERIA G3 NVMe™ SSD 2TB",
+    "sources": [
+      "https://apac.kioxia.com/en-apac/personal/ssd/exceria-g3.html",
+      "https://basic-tutorials.com/reviews/hardware-reviews/kioxia-exceria-g3/"
+    ],
+    "tbw": 1200
+  },
+  "Kioxia|EXCERIA PRO G2|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "KIOXIA’s datasheet specifies 1024GB capacity, M.2 Type 2280-S3-M, PCIe 5.0, TLC flash, and 600 TBW. ComputerBase identifies a 1,024 MB LPDDR4X DRAM cache. Retail listing’s QLC claim conflicts with the manufacturer’s TLC specification; treated as incorrect.",
+    "official_name": "KIOXIA EXCERIA PRO G2 NVMe SSD 1024GB",
+    "sources": [
+      "https://europe.kioxia.com/content/dam/kioxia/shared/personal/support/download/ssd/asset/productbrief/KIOXIA_Exceria_Pro_G2_SSD_Product_Brief.pdf",
+      "https://www.computerbase.de/artikel/storage/kioxia-exceria-pro-g2-ssd-test.97066/"
+    ],
+    "tbw": 600
+  },
+  "Kioxia|EXCERIA PRO G2|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "KIOXIA's product brief specifies 2048GB, M.2 Type 2280-S3-M, PCIe 5.0, BiCS FLASH TLC, and 1,200 TBW. Tom's Hardware reports a DRAM package for the 2TB model. The retail listing says QLC, which conflicts with the manufacturer's TLC specification; I used the manufacturer's specification.",
+    "official_name": "KIOXIA EXCERIA PRO G2 NVMe SSD 2048GB",
+    "sources": [
+      "https://europe.kioxia.com/content/dam/kioxia/shared/personal/support/download/ssd/asset/productbrief/KIOXIA_Exceria_Pro_G2_SSD_Product_Brief.pdf",
+      "https://www.tomshardware.com/pc-components/ssds/kioxia-exceria-pro-g2-2tb-ssd-review"
+    ],
+    "tbw": 1200
+  },
+  "MSI|M470PRO|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": null,
+    "nand": null,
+    "notes": "MSI’s specification confirms 1TB capacity, M.2 2280, PCIe Gen4 x4/NVMe 1.4, up to 6000 MB/s read and 4500 MB/s write, and 320 TBW. MSI specifies only “3D NAND,” not TLC/QLC, and does not state whether the drive has a DRAM cache; those fields are null rather than inferred. The provided retailer text says QLC, but I did not use it as evidence.",
+    "official_name": "MSI SPATIUM M470 PRO PCIe 4.0 NVMe M.2 1TB",
+    "sources": [
+      "https://www.msi.com/Storage/SPATIUM-M470-PRO-PCIe-4.0-NVMe-M.2/Specification",
+      "https://storage-asset.msi.com/datasheet/storage/global/SPATIUM-M470-PRO-PCIe-4.0-NVMe-M.2.pdf"
+    ],
+    "tbw": 320
+  },
+  "MSI|M470PRO|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "MSI specifies 640 TBW, PCIe Gen4 x4, M.2 2280, and 6000/5000 MB/s sequential read/write. MSI lists the flash only as “3D NAND” and does not state whether it has a DRAM cache; the QLC and DRAM-less details come from the SSD database. The database states QLC and no DRAM, but notes that controller parts may vary by batch.",
+    "official_name": "MSI SPATIUM M470 PRO PCIe 4.0 NVMe M.2 2TB",
+    "sources": [
+      "https://www.msi.com/Storage/SPATIUM-M470-PRO-PCIe-4.0-NVMe-M.2/Specification",
+      "https://www.pgrid.app/us/ssds/msi-spatium-m470-pro-2000gb"
+    ],
+    "tbw": 640
+  },
+  "MSI|M480PRO|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "MSI specifies 1TB DDR4 DRAM, M.2 2280, PCIe Gen4x4, and 700 TBW for the 1TB M480 PRO. MSI lists flash as 3D NAND without specifying TLC; the TLC classification is supported by a review of the closely related original M480, not a direct M480 PRO review, so there is some model-specific uncertainty. MSI’s specification page lists 7400/6000 MB/s for the 1TB model, matching the retailer text, but the retailer listing was not used as a source.",
+    "official_name": "MSI M480 PRO PCIe 4.0 NVMe M.2 1TB",
+    "sources": [
+      "https://www.msi.com/Storage/M480-PRO-PCIe-4.0-NVMe-M.2/Specification",
+      "https://www.msi.com/Storage/SPATIUM-M480-PRO-PCIe-4.0-NVMe-M.2/Specification",
+      "https://www.hexus.net/tech/reviews/storage/148256-msi-spatium-m480-1tb/?print=1"
+    ],
+    "tbw": 700
+  },
+  "MSI|M480PRO|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "MSI’s specification lists the 4TB model as M.2 2280, PCIe Gen4 x4/NVMe 1.4, with a 2GB DDR4 DRAM cache and 3000 TBW. MSI’s Taiwan store identifies the flash type as TLC. The manufacturer specifications list 3D NAND but do not specify the cell type. The cited datasheet is for the HS variant; MSI lists the same 4TB capacity, DRAM, endurance, and speed specifications for the standard M480 PRO. No conflicting specifications found.",
+    "official_name": "MSI SPATIUM M480 PRO PCIe 4.0 NVMe M.2 4TB",
+    "sources": [
+      "https://www.msi.com/Storage/SPATIUM-M480-PRO-PCIe-4.0-NVMe-M.2/Specification",
+      "https://storage-asset.msi.com/datasheet/storage/global/SPATIUM-M480-PRO-PCIe-4.0-NVMe-M.2-HS.pdf",
+      "https://tw-store.msi.com/collections/solid-state-drive-internal-m2/products/spatium-m480-pro-pcie-4-0-nvme-m-2-4tb"
+    ],
+    "tbw": 3000
+  },
+  "MSI|SPATIUM M560|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "MSI lists the 2TB model at 1,200 TBW, with a 5-year warranty, and specifies its flash as 3D NAND without identifying the NAND cell type. TLC is reported in the cited review. MSI describes the Phison E31T controller used in the M560 as DRAM-less. No conflicting sources found.",
+    "official_name": "MSI SPATIUM M560 PCIe 5.0 NVMe M.2 2TB",
+    "sources": [
+      "https://www.msi.com/Storage/SPATIUM-M560-PCIe-5.0-NVMe-M.2/Specification",
+      "https://club.dns-shop.ru/review/t-477-ssd-nakopiteli-m-2/183413-obzor-dostupnogo-pcie-5-0-ssd-na-tlc-msi-spatium-m560-na-2-tb/",
+      "https://www.msi.com/news/detail/MSI-to-Showcase-AI-Tech-Marvels-at-COMPUTEX-2024-143706"
+    ],
+    "tbw": 1200
+  },
+  "Samsung|870 EVO|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Samsung’s datasheet calls the NAND “V-NAND 3bit MLC”; this is Samsung’s naming for TLC. It specifies 1GB LPDDR4 DRAM and 600TBW for the 1TB capacity.",
+    "official_name": "Samsung SSD 870 EVO 1TB (MZ-77E1T0)",
+    "sources": [
+      "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_870_EVO_Data_Sheet_Rev1.1_230509_10129505074839.pdf",
+      "https://www.tomshardware.com/reviews/samsung-870-evo-sata-ssd-review-the-best-just-got-better"
+    ],
+    "tbw": 600
+  },
+  "Samsung|870 EVO|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Samsung’s datasheet specifies “Samsung V-NAND 3bit MLC” and a 2GB LPDDR4 DRAM cache for the 2TB model; Samsung’s product page also lists “3bit MLC.” Here 3-bit MLC is the manufacturer’s terminology for TLC. The datasheet rates the 2TB capacity at 1,200 TBW.",
+    "official_name": "Samsung SSD 870 EVO 2TB",
+    "sources": [
+      "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_870_EVO_Data_Sheet_Rev1.1_230509_10129500071091.pdf",
+      "https://www.samsung.com/ca/memory-storage/sata-ssd/870-evo-2tb-sata-3-2-5-ssd-mz-77e2t0b-am/"
+    ],
+    "tbw": 1200
+  },
+  "Samsung|870 EVO|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Samsung’s datasheet calls the NAND “V-NAND 3bit MLC,” which is TLC terminology; Tom’s Hardware independently identifies it as TLC. The datasheet lists 4GB LPDDR4 DRAM for the 4TB model and rates its endurance at 2,400 TBW. It also specifies SATA 6 Gb/s, 2.5-inch form factor, and up to 560/530 MB/s sequential read/write.",
+    "official_name": "Samsung SSD 870 EVO 4TB (MZ-77E4T0)",
+    "sources": [
+      "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_870_EVO_Data_Sheet_Rev1.1_230509_10129500053000.pdf",
+      "https://www.tomshardware.com/reviews/samsung-870-evo-sata-ssd-review-the-best-just-got-better"
+    ],
+    "tbw": 2400
+  },
+  "Samsung|870 EVO|500": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Samsung's datasheet rates the 500GB model at 300 TBW. Tom's Hardware identifies the 870 EVO as TLC and confirms the series has onboard DRAM; Samsung's data sheet specifies 512MB LPDDR4 DRAM for the 500GB capacity.",
+    "official_name": "Samsung 870 EVO 500GB SATA 2.5-inch SSD",
+    "sources": [
+      "https://www.samsung.com/us/memory-storage/sata-ssd/870-evo-sata-2-5-ssd-500gb-sku-mz-77e500b-am/",
+      "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_870_EVO_Data_Sheet_Rev1.1_230509_10129500053000.pdf",
+      "https://www.tomshardware.com/reviews/samsung-870-evo-sata-ssd-review-the-best-just-got-better"
+    ],
+    "tbw": 300
+  },
+  "Samsung|870 EVO|8000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Samsung identifies the NAND as 3-bit MLC (TLC) and lists 8GB LPDDR4 DRAM for the 8TB model. An older Samsung 870 EVO datasheet covers only up to 4TB, so it does not specify the 8TB variant; newer Samsung product information confirms the 8TB model's specifications.",
+    "official_name": "Samsung 870 EVO SATA 2.5-inch SSD 8TB (MZ-77E8T0BW)",
+    "sources": [
+      "https://www.samsung.com/tw/memory-storage/sata-ssd/870-evo-8tb-sata-3-2-5-ssd-mz-77e8t0bw/",
+      "https://news.samsung.com/au/samsung-brings-an-8tb-model-to-its-popular-870-evo-sata-iii-line-up",
+      "https://www.samsung.com/us/memory-storage/sata-ssd/870-evo-sata-2-5-ssd-8tb-sku-mz-77e8t0b-am/"
+    ],
+    "tbw": 4800
+  },
+  "Samsung|870 QVO|8000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "QLC",
+    "notes": "Samsung’s datasheet calls the NAND “Samsung 4bit MLC V-NAND”; Samsung’s product announcement identifies it as 4-bit QLC. The datasheet specifies 8GB LPDDR4 DRAM for the 8TB model and SATA 6Gbps in a 2.5-inch form factor; Samsung’s announcement gives the 8TB endurance as 2,880 TBW.",
+    "official_name": "Samsung SSD 870 QVO 8TB (MZ-77Q8T0BW)",
+    "sources": [
+      "https://semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_870_QVO_Data_Sheet_Rev1.1.pdf",
+      "https://news.samsung.com/us/samsung-industry-leading-8tb-consumer-ssd-870-qvo/"
+    ],
+    "tbw": 2880
+  },
+  "Samsung|9100 PRO|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Samsung's datasheet specifies 1TB TLC V-NAND, 1GB LPDDR4X cache, and 600 TBW. The retailer listing gives different sequential speeds; those speeds are not included in this response.",
+    "official_name": "Samsung 9100 PRO 1TB with Heatsink",
+    "sources": [
+      "https://www.samsung.com/tw/memory-storage/nvme-ssd/9100-pro-1tb-nvme-pcie-gen-5-mz-vap1t0cw/",
+      "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_NVMe_SSD_9100_PRO_with_Heatsink_Datasheet_Rev.1.0_10149294092149.pdf",
+      "https://www.tomshardware.com/pc-components/ssds/samsung-9100-pro-ssd-review"
+    ],
+    "tbw": 600
+  },
+  "Samsung|9100 PRO|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Samsung’s datasheet specifies Samsung V-NAND TLC, 2GB LPDDR4X cache, and 1,200 TBW for 2TB. The cache memory is dedicated DRAM, so dram is true. Samsung’s US product page heading says 14,800 MB/s read for the 2TB drive, while the datasheet specifies 14,700 MB/s; this is a speed-spec discrepancy, not a conflict in the requested fields.",
+    "official_name": "Samsung SSD 9100 PRO 2TB (MZ-VAP2T0)",
+    "sources": [
+      "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_NVMe_SSD_9100_PRO_Datasheet_Rev.2.0_10149814992944.pdf",
+      "https://www.samsung.com/us/memory-storage/nvme-ssd/9100-pro-nvme-ssd-sku-mz-vap2t0b-am/"
+    ],
+    "tbw": 1200
+  },
+  "Samsung|9100 PRO|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Samsung's datasheet specifies TLC NAND, 4GB LPDDR4X cache, and 2,400 TBW for the 4TB model. The product matches the stated PCIe 5.0 x4 and M.2 2280 specifications. No conflicting sources found.",
+    "official_name": "Samsung SSD 9100 PRO 4TB",
+    "sources": [
+      "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_NVMe_SSD_9100_PRO_Datasheet_Rev.2.0_10149814992944.pdf",
+      "https://www.pcworld.com/article/2623709/samsung-9100-pcie-5-0-ssd-review.html"
+    ],
+    "tbw": 2400
+  },
+  "Samsung|9100 PRO|8000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Samsung’s Rev. 2.0 datasheet specifies 8TB capacity, PCIe 5.0 x4/NVMe 2.0, M.2 2280, V-NAND TLC, 8GB LPDDR4X cache, up to 14,800/13,400 MB/s sequential read/write, and 4,800 TBW. No conflicting sources found.",
+    "official_name": "Samsung 9100 PRO 8TB (MZ-VAP8T0)",
+    "sources": [
+      "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_NVMe_SSD_9100_PRO_Datasheet_Rev.2.0_10149814992944.pdf",
+      "https://www.storagereview.com/review/samsung-9100-pro-8tb-review-premium-gen5-performance-at-a-massive-scale"
+    ],
+    "tbw": 4800
+  },
+  "Samsung|990 EVO Plus|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "Samsung's datasheet specifies V-NAND TLC, HMB (Host Memory Buffer), and 600 TBW for the 1TB model. Samsung's product announcement confirms the drive does not use a DRAM cache; HMB is not an onboard DRAM cache. No conflicting source found.",
+    "official_name": "Samsung SSD 990 EVO Plus 1TB",
+    "sources": [
+      "https://download.semiconductor.samsung.com/resources/data-sheet/samsung_nvme_ssd_990_evo_plus_datasheet_rev.1.0_10139908982130.pdf",
+      "https://news.samsung.com/global/samsung-launches-990-evo-plus-ssd-with-best-in-class-performance-speeds-supported-by-pcie-4-0"
+    ],
+    "tbw": 600
+  },
+  "Samsung|990 EVO Plus|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "Samsung's datasheet specifies V-NAND TLC, HMB (Host Memory Buffer), and 2,400 TBW for the 4TB model. HMB indicates a DRAM-less design. The datasheet lists PCIe 4.0 x4 / PCIe 5.0 x2 and M.2 2280. No conflicting sources found.",
+    "official_name": "Samsung SSD 990 EVO Plus 4TB",
+    "sources": [
+      "https://download.semiconductor.samsung.com/resources/data-sheet/samsung_nvme_ssd_990_evo_plus_datasheet_rev.1.0_10139908982130.pdf",
+      "https://www.samsung.com/us/memory-storage/nvme-ssd/990-evo-plus-gen4-nvme-ssd-4tb-sku-mz-v9s4t0b-am/"
+    ],
+    "tbw": 2400
+  },
+  "Samsung|990 PRO|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "",
+    "official_name": "Samsung SSD 990 PRO 1TB",
+    "sources": [
+      "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_NVMe_SSD_990_PRO_Datasheet_Rev.1.0_10129514049640.pdf",
+      "https://semiconductor.samsung.com/consumer-storage/support/warranty/"
+    ],
+    "tbw": 600
+  },
+  "Samsung|990 PRO|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Samsung’s datasheet specifies 2TB capacity, PCIe Gen 4.0 x4 / NVMe 2.0, M.2 2280, V-NAND TLC, 2GB LPDDR4 DRAM, and 1,200 TBW. No conflicting sources found.",
+    "official_name": "Samsung SSD 990 PRO 2TB",
+    "sources": [
+      "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_NVMe_SSD_990_PRO_Datasheet_Rev.1.0_10129514072296.pdf?pubDate=20261118#page=3"
+    ],
+    "tbw": 1200
+  },
+  "Samsung|990 PRO|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "",
+    "official_name": "Samsung SSD 990 PRO 4TB",
+    "sources": [
+      "https://download.semiconductor.samsung.com/resources/data-sheet/samsung_nvme_ssd_990_pro_datasheet_rev.2.0.pdf",
+      "https://www.tomshardware.com/reviews/samsung-990-pro-4tb-ssd-review"
+    ],
+    "tbw": 2400
+  },
+  "TeamGroup|T-Force GC PRO|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Manufacturer confirms the 4TB model, DRAM cache, and 2,400 TBW. TLC NAND is reported by the cited hardware review, which inspected the 2TB GC PRO model; the source identifies the series’ NAND as YMTC 232-layer 3D TLC.",
+    "official_name": "TEAMGROUP T-FORCE GC PRO M.2 PCIe 5.0 SSD 4TB (TM8FFL004T0C129)",
+    "sources": [
+      "https://www.teamgroupinc.com/en/product-detail//ssd/T-FORCE/gc-pro/gc-pro-TM8FFL004T0C129/",
+      "https://images.teamgroupinc.com/products/ssd/m2/gc-pro/spec-sheet/gc-pro-en.pdf",
+      "https://3cjohnhardware.wordpress.com/2025/08/21/teamgroup-tforce-gc-pro-pcie-gen5-x4-m2-ssd/"
+    ],
+    "tbw": 2400
+  },
+  "TeamGroup|T-Force Vulcan Z 火神Z|256": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "The manufacturer lists no DRAM cache and rates this 256GB model at 80TBW. TEAMGROUP’s launch information identifies the VULCAN Z series as using 3D TLC flash. An older user-guide copy hosted by a third party lists 200TBW for 256GB, conflicting with TEAMGROUP’s current product page and datasheet; I used the manufacturer’s current 80TBW figure.",
+    "official_name": "TEAMGROUP T-FORCE VULCAN Z SSD 256GB (T253TZ256G0C101)",
+    "sources": [
+      "https://www.teamgroupinc.com/en/product-detail/ssd/T-FORCE/vulcan-z/vulcan-z-T253TZ256G0C101/",
+      "https://images.teamgroupinc.com/products/ssd/internal/vulcan-z/spec-sheet/vulcan-z-en.pdf",
+      "https://www.techpowerup.com/294579/team-group-launches-t-force-vulcan-z-sata-ssd"
+    ],
+    "tbw": 80
+  },
   "UMAX|S330|480": {
     "by": "gpt-6-luna",
     "checked": "2026-12-17",
@@ -39,5 +1370,360 @@
       "https://www.ark-pc.co.jp/i/13511985/"
     ],
     "tbw": null
+  },
+  "WD|SA510|500": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "The current manufacturer datasheet identifies the 500GB model as WDS500G5B0A, specifies TLC NAND, and rates endurance at 300 TBW. SSD Wiki identifies SA510 models up to 1TB as DRAM-less. The older 500GB variant WDS500G3B0A has a different manufacturer-rated endurance of 200 TBW, so confirm the model number on the drive or packaging; the provided listing does not specify a model number.",
+    "official_name": "WD Blue SA510 SATA SSD 500GB (WDS500G5B0A; 2.5-inch)",
+    "sources": [
+      "https://documents.sandisk.com/content/dam/asset-library/en_us/assets/public/sandisk/product/internal-drives/wd-blue-ssd/data-sheet-wd-blue-sa510-sata-ssd.pdf",
+      "https://www.ssdwiki.com/2-5-inch/wd-blue-sa510/",
+      "https://www.sandisk.com/products/ssd/internal-ssd/wd-blue-sa510-sata-2-5-ssd?sku=WDS500G5B0A-00LMP0"
+    ],
+    "tbw": 300
+  },
+  "WD|SN5100|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "The manufacturer datasheet specifies QLC NAND, M.2 2280, PCIe Gen 4.0 x4, 1TB sequential speeds up to 7,100 MB/s read and 6,700 MB/s write, and 600 TBW. PCWorld identifies the SN5100 as DRAM-less (HMB). No conflicting sources found.",
+    "official_name": "WD Blue SN5100 NVMe SSD 1TB (WDS100T5B0E-00CPE0)",
+    "sources": [
+      "https://documents.sandisk.com/content/dam/asset-library/en_us/assets/public/sandisk/product/internal-drives/wd-blue-sn5100-nvme-ssd/data-sheet-wd-blue-sn5100-nvme-ssd.pdf",
+      "https://www.pcworld.com/article/2877246/wd-blue-sn5100-ssd-review.html"
+    ],
+    "tbw": 600
+  },
+  "WD|SN8100|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Manufacturer datasheet confirms the 2TB model, M.2 2280, PCIe Gen 5 x4 NVMe 2.0, TLC 3D CBA NAND, DRAM, and 1,200 TBW. The review identifies the NAND as Kioxia BiCS8 TLC; this is consistent with the manufacturer's TLC specification.",
+    "official_name": "WD_BLACK SN8100 NVMe SSD 2TB (WDS200T1X0M-00CMT0)",
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-black-ssd/data-sheet-wd-black-sn8100-nvme-ssd.pdf",
+      "https://www.tomshardware.com/pc-components/ssds/sandisk-wd-black-sn8100-2tb-ssd-review"
+    ],
+    "tbw": 1200
+  },
+  "WD|SN850X|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "製造商資料表列明 1TB 版本採用 TLC 3D NAND、耐久度 600 TBW，並列出讀取最高 7,300 MB/s、寫入最高 6,300 MB/s。Tom’s Hardware 的 1TB 規格表確認有 DDR4 DRAM、TLC NAND，以及 M.2 2280 外型規格。零售文字與上述來源的速度規格一致；未發現這些欄位的來源衝突。",
+    "official_name": "WD_BLACK SN850X NVMe SSD 1TB (WDS100T2X0E; without heatsink)",
+    "sources": [
+      "https://documents.sandisk.com/content/dam/asset-library/en_us/assets/public/western-digital/product/internal-drives/wd-black-ssd/data-sheet-wd-black-sn850x-nvme-ssd.pdf",
+      "https://www.tomshardware.com/reviews/wd-black-sn850x-ssd-review-back-in-black"
+    ],
+    "tbw": 600
+  },
+  "WD|SN850X|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "The manufacturer's datasheet specifies TLC NAND, 1,200 TBW for 2TB, and the heatsink model number WDS200T2XHE. Tom's Hardware identifies the 2TB model as having DRAM. The datasheet lists sequential read/write up to 7,300/6,600 MB/s; the retailer's 7,300 MB/s read figure matches, though the manufacturer states 7,300 MB/s rather than a different 2TB read speed in other versions of the datasheet.",
+    "official_name": "WD_BLACK SN850X NVMe SSD 2TB with Heatsink",
+    "sources": [
+      "https://documents.sandisk.com/content/dam/asset-library/en_us/assets/public/western-digital/product/internal-drives/wd-black-ssd/data-sheet-wd-black-sn850x-nvme-ssd.pdf",
+      "https://www.tomshardware.com/reviews/wd-black-sn850x-ssd-review-back-in-black"
+    ],
+    "tbw": 1200
+  },
+  "ZhiTai|Ti600s|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "原廠規格列出 1024GB 型號的耐用等級為 600 TBW，並標示 Xtacking 4.0 QLC、無快取、PCIe Gen4 ×4／NVMe 2.0 及 M.2 2280。台灣零售商所列讀取 7400／寫入 6600 MB/s 與原廠 1TB 規格相符；未將零售商文字作為資料來源。",
+    "official_name": "致态 Ti600s 固态硬盘 (ZHITAI Ti600s), 1024GB",
+    "sources": [
+      "https://www.ymtc.com/cn/products/80.html?cat=44"
+    ],
+    "tbw": 600
+  },
+  "ZhiTai|Ti600s|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "Manufacturer specifications identify the 2048GB model as PCIe Gen4 ×4, M.2 2280, with Xtacking 4.0 QLC NAND, no cache, and 900 TBW. The cited review also reports DRAM-less design. The manufacturer's listed sequential speeds for 2048GB are up to 7,400 MB/s read and 6,800 MB/s write.",
+    "official_name": "ZHITAI Ti600s 2048GB",
+    "sources": [
+      "https://www.ymtc.com/cn/products/80.html?cat=44",
+      "https://3cdogs.com/2026/11/25/zhitai-ti600s-2tb-review/"
+    ],
+    "tbw": 900
+  },
+  "ZhiTai|Ti600s|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "",
+    "official_name": "ZHITAI Ti600s",
+    "sources": [
+      "https://www.ymtc.com/cn/products/80.html?cat=44",
+      "https://3cdogs.com/2026/11/25/zhitai-ti600s-2tb-review/"
+    ],
+    "tbw": 1600
+  },
+  "ZhiTai|Ti600|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "Manufacturer specifications list the 1TB drive as M.2 2280, PCIe Gen4 x4 NVMe 2.0, with sequential speeds up to 7,000 MB/s read and 6,000 MB/s write, 400 TBW, and a five-year limited warranty. The manufacturer describes it as DRAM-less; the SSD database specifies HMB. No conflicting sources found.",
+    "official_name": "ZHITAI Ti600 SSD",
+    "sources": [
+      "https://www.ymtc.com/en/products/39.html?cat=41",
+      "https://notanda.net/datasets/consumer-ssd/zhitai-ti600/"
+    ],
+    "tbw": 400
+  },
+  "ZhiTai|Ti600|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "Manufacturer specifications identify the 2TB model as M.2 2280, PCIe Gen4 x4 / NVMe 2.0, with sequential read/write speeds up to 7,000/6,000 MB/s, QLC NAND, DRAM-less design, and 800 TBW. The DRAM-less/HMB detail is corroborated by the SSD database; no conflict found.",
+    "official_name": "ZHITAI Ti600 SSD",
+    "sources": [
+      "https://www.ymtc.com/en/products/39.html?cat=41",
+      "https://notanda.net/datasets/consumer-ssd/zhitai-ti600/"
+    ],
+    "tbw": 800
+  },
+  "ZhiTai|Ti600|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "",
+    "official_name": "ZHITAI Ti600 SSD 4TB",
+    "sources": [
+      "https://www.ymtc.com/en/products/39.html?cat=41"
+    ],
+    "tbw": 1600
+  },
+  "ZhiTai|Ti600|500": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "Manufacturer specifications identify the 500GB model as M.2 2280, PCIe Gen4 x4/NVMe 2.0, QLC, and rated at 200 TBW. The manufacturer describes the drive as DRAM-less; the SSD database lists HMB. The manufacturer's listed maximum read speed for 500GB is 6,000 MB/s, while its general product-page description says up to 7,000 MB/s; the capacity-specific figure is 6,000 MB/s. No conflicting NAND, DRAM, or TBW information found.",
+    "official_name": "ZHITAI Ti600 SSD",
+    "sources": [
+      "https://www.ymtc.com/en/products/39.html?cat=41",
+      "https://www.ymtc.com/cn/products/47.html?cat=35",
+      "https://notanda.net/datasets/consumer-ssd/zhitai-ti600/"
+    ],
+    "tbw": 200
+  },
+  "ZhiTai|TiPlus 9100|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "YMTC's official product page specifies 1024GB, M.2 2280, PCIe Gen5 x4/NVMe 2.0, Xtacking 4.0 TLC NAND, no cache, and 600TBW. No cache is reported as DRAM-less by ZHITAI's press-release specifications; this means dram=false. The review coverage identifies the NAND as TLC. Official 1024GB sequential read/write ratings are 12,000/10,700 MB/s.",
+    "official_name": "ZHITAI TiPlus9100 1024GB SSD",
+    "sources": [
+      "https://www.ymtc.com/cn/products/77.html?cat=36",
+      "https://www.prnewswire.com/apac/news-releases/zhitai-at-computex-targeting-gamers-and-high-performance-creators-with-flagship-ssd-launches-across-the-apac-region-302787639.html",
+      "https://www.techpowerup.com/348312/zhitai-launches-tiplus-9100-pcie-5-0-m-2-nvme-ssd-series",
+      "https://www.dvhardware.net/review/105936"
+    ],
+    "tbw": 600
+  },
+  "ZhiTai|TiPlus 9100|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "製造商規格頁列明 2048GB 版本採用 Xtacking 4.0 TLC、無快取，且耐用等級為 1200 TBW。",
+    "official_name": "致態 TiPlus9100 2048GB",
+    "sources": [
+      "https://www.ymtc.com/cn/products/77.html?cat=36"
+    ],
+    "tbw": 1200
+  },
+  "ZhiTai|TiPlus 9100|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "YMTC's official product page identifies the 4TB model as TLC, lists no cache, and specifies 2400 TBW. “No cache” is reported as DRAM-less (no dedicated DRAM). A Taiwan-market announcement also describes it as DRAM-less and reports the same 4TB endurance; no conflicting specifications found.",
+    "official_name": "ZHITAI TiPlus9100 4TB (ZTSS3CB12D6CMC)",
+    "sources": [
+      "https://www.ymtc.com/cn/products/77.html?cat=36",
+      "https://www.prnewswire.com/apac/zh/news-releases/ssd-302788054.html"
+    ],
+    "tbw": 2400
+  },
+  "ZhiTai|TiPlus7100s|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "The manufacturer’s specifications list the 1TB-class model as 1024 GB, with DRAM-less cache architecture and 600 TBW. TLC is reported by the review; the manufacturer’s specification table does not state the NAND type.",
+    "official_name": "ZHITAI TiPlus7100s",
+    "sources": [
+      "https://www.prnewswire.com/apac/news-releases/zhitai-at-computex-targeting-gamers-and-high-performance-creators-with-flagship-ssd-launches-across-the-apac-region-302787639.html",
+      "https://www.alktech.co/articles/review-zhitai-tiplus7100s-2tb-nvme-ssd"
+    ],
+    "tbw": 600
+  },
+  "ZhiTai|TiPlus7100s|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "Manufacturer-issued specifications in the ZHITAI press release state 1,200 TBW for the 2TB model and describe the cache as DRAM-less. The review identifies TLC NAND. The manufacturer’s release does not specify NAND type.",
+    "official_name": "ZHITAI TiPlus7100s 2TB",
+    "sources": [
+      "https://www.prnewswire.com/apac/news-releases/zhitai-at-computex-targeting-gamers-and-high-performance-creators-with-flagship-ssd-launches-across-the-apac-region-302787639.html",
+      "https://www.alktech.co/articles/review-zhitai-tiplus7100s-2tb-nvme-ssd"
+    ],
+    "tbw": 1200
+  },
+  "ZhiTai|TiPlus7100s|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "Manufacturer specifications list the 4TB model as M.2 2280, PCIe Gen4 x4/NVMe 2.0, with Xtacking 4.0 TLC NAND and 2400 TBW. DRAM-less status is reported by a review of the 2TB TiPlus7100s variant, not a 4TB-specific teardown.",
+    "official_name": "ZHITAI TiPlus7100s 4TB",
+    "sources": [
+      "https://www.arkus-gp.com/cn/products/72.html?cat=44",
+      "https://www.alktech.co/articles/review-zhitai-tiplus7100s-2tb-nvme-ssd"
+    ],
+    "tbw": 2400
+  },
+  "ZhiTai|TiPro9000|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "For the requested 1 TB capacity, the manufacturer lists 1024GB and rates it at 600TBW. The manufacturer’s English product page lists up to 14,000MB/s read and 12,500MB/s write, while its Chinese page lists up to 14,900MB/s read and 13,800MB/s write; those official specifications conflict. Both list M.2 2280, PCIe Gen5 ×4, TLC NAND, and DRAM caching.",
+    "official_name": "ZHITAI TiPro9000 SSD",
+    "sources": [
+      "https://www.ymtc.com/en/products/52.html?cat=41",
+      "https://www.ymtc.com/cn/products/59.html?cat=44%3Fcat%3D40"
+    ],
+    "tbw": 600
+  },
+  "ZhiTai|TiPro9000|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "The manufacturer lists TLC NAND, a DRAM-based design, and 1,200 TBW for the 2,048GB model. The reviewed 2TB drive was also identified as having 2GB of LPDDR4X DRAM. Sources differ on performance figures: the manufacturer’s specification page gives up to 14,000/12,500 MB/s read/write, while a separate launch specification reports 14,900/13,800 MB/s; this does not affect the requested fields.",
+    "official_name": "ZHITAI TiPro9000 SSD 2048GB",
+    "sources": [
+      "https://www.ymtc.com/en/products/52.html?cat=41",
+      "https://www.tomshardware.com/pc-components/ssds/chinese-pcie-5-0-ssd-tested-with-speeds-up-to-14-5-gb-s-zhitai-tipro9000-sports-5th-gen-ymtc-3d-nand-and-smi-sm2508-controller"
+    ],
+    "tbw": 1200
+  },
+  "ZhiTai|TiPro9000|4000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "YMTC’s official English specification lists 4096GB endurance as 2400TBW and identifies the NAND as TLC. Its official Chinese product page states the drive has a DRAM cache. Official product pages show different maximum sequential speeds (14,000/12,500 MB/s on the English page versus 14,900/13,800 MB/s on the Chinese page); this does not change the requested fields.",
+    "official_name": "ZHITAI TiPro9000 SSD 4TB",
+    "sources": [
+      "https://www.ymtc.com/en/products/52.html?cat=41",
+      "https://www.ymtc.com/cn/products/59.html?cat=44%3Fcat%3D40"
+    ],
+    "tbw": 2400
+  },
+  "ZhiTai|TiPro9000吹雪版|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Manufacturer’s TiPro9000 series page specifies TLC NAND, DRAM cache, M.2 2280, and 600 TBW for 1TB. The Fubuki edition’s 1TB specs are reported as 14,900 MB/s read and 13,500 MB/s write; the older manufacturer specification sheet lists the standard series at up to 14,000/12,500 MB/s. These performance figures differ, but the requested fields do not. The manufacturer identifies capacities as 1024GB rather than 1000GB.",
+    "official_name": "ZHITAI TiPro9000 SSD × 吹雪联名版 1TB",
+    "sources": [
+      "https://www.ymtc.com/cn/products/59.html?cat=44",
+      "https://www.ymtc.com/en/products/52.html?cat=41",
+      "https://www.ithome.com/1/015/168.htm"
+    ],
+    "tbw": 600
+  },
+  "ZhiTai|TiPro9000吹雪版|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "The manufacturer-issued press release specifies the TiPro9000 2TB as M.2 2280, PCIe 5.0, with 2GB LPDDR4 DRAM, and rates it at 1,200 TBW. The same release does not identify the NAND type; the launch report identifies it as Xtacking 4.0 TLC NAND. The press release’s general TiPro9000 2TB sequential-write rating is 13,800 MB/s, consistent with the listing. It does not distinguish a separate endurance rating for the Fubuki edition.",
+    "official_name": "ZHITAI TiPro9000 × 吹雪聯名版 2TB",
+    "sources": [
+      "https://jstories.media/partner-press-releases/%E3%80%8C%E8%87%B4%E6%85%8B%E3%80%8D%E9%8E%96%E5%AE%9A%E9%81%8A%E6%88%B2%E7%8E%A9%E5%AE%B6%E8%88%87%E9%AB%98%E6%95%88%E8%83%BD%E5%89%B5%E4%BD%9C%E8%80%85-%E5%8A%9B%E6%8E%A8%E6%97%97%E8%89%A6%E7%B4%9A/",
+      "https://www.ithome.com/1/015/168.htm"
+    ],
+    "tbw": 1200
+  },
+  "ZhiTai|小翼 S001|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": null,
+    "nand": null,
+    "notes": "Manufacturer lists the 1TB model at 300 TBW and says it uses YMTC-manufactured NAND, but does not specify the NAND type (TLC/QLC/MLC/SLC) or whether it has a DRAM cache. A secondary report gives the same endurance rating; no conflicting specifications found.",
+    "official_name": "致態小翼 S001 1TB",
+    "sources": [
+      "https://www.ymtc.com/cn/products/73.html?cat=45",
+      "https://www.ithome.com/0/903/804.htm"
+    ],
+    "tbw": 300
+  },
+  "ZhiTai|小翼 S001|500": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": null,
+    "nand": null,
+    "notes": "メーカー公式ページはSATA III、2.5インチ、500GBモデルの耐久性160 TBW、3年またはTBW上限までの保証を記載しています。NANDは「長江存储原厂颗粒」とのみ記載され、TLC/QLC等の種類は明記されていません。DRAMキャッシュについてもメーカー公式情報は確認できません。DRAM-less（キャッシュなし）とする販売ページもありますが、メーカー資料では裏付けられないためnullとしました。",
+    "official_name": "致態小翼 S001 500GB",
+    "sources": [
+      "https://www.ymtc.com/cn/products/73.html?cat=45",
+      "https://mall.icw.buaa.edu.cn/SzhtShop/detail/jd/100302525772"
+    ],
+    "tbw": 160
+  },
+  "ZhiTai|小翼e7|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": null,
+    "notes": "The manufacturer specifies the 1TB model’s endurance as 400 TBW and identifies the NAND as YMTC original-manufacturer flash, but does not state its TLC/QLC type. NAND type is therefore null: Taiwanese retailer listings conflict, labeling it both TLC and QLC. The ZOL review identifies the drive as DRAM-less.",
+    "official_name": "致态小翼e7 1TB",
+    "sources": [
+      "https://www.ymtc.com/cn/products/71.html?cat=44",
+      "https://diy.zol.com.cn/1071/10718181.html"
+    ],
+    "tbw": 400
+  },
+  "ZhiTai|小翼e7|500": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-17",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "官方資料列出 500GB 型號、M.2 2280、PCIe Gen4 x4/NVMe 2.0、讀取最高 5500 MB/s、寫入最高 4000 MB/s，並稱採用長江存儲原廠 NAND，但未標明 TLC/QLC；官方亦提醒元件可能因批次而異。QLC 依據台灣媒體 4Gamers 對 e7 的報導；另有零售商將小翼e7 500GB 標為 TLC，與 QLC 說法衝突，因此 NAND 類型仍有來源差異。DRAM-less 依據 IT之家報導。官方頁面未明確列出 500GB 的 TBW；200 TB 由 ZOL 規格資料列出。",
+    "official_name": "致態小翼e7 500GB",
+    "sources": [
+      "https://www.ymtc.com/cn/products/71.html?cat=44",
+      "https://www.ithome.com/0/889/855.htm",
+      "https://www.4gamers.com.tw/news/detail/77280/ymtc-launches-zhitai-ssd-in-taiwan",
+      "https://detail.zol.com.cn/2147/2146682/param.shtml"
+    ],
+    "tbw": 200
   }
 }
