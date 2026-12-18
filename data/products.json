@@ -348,6 +348,22 @@
       "https://toshiba.semicon-storage.com/us/storage/product/internal-specialty/pc/articles/mq04ab-series.html"
     ]
   },
+  "MQ04ABF100": {
+    "brand": "Toshiba",
+    "by": "gpt-6-luna",
+    "cache_mb": 128,
+    "capacity_tb": 1,
+    "checked": "2026-12-18",
+    "model": "MQ04ABF100",
+    "notes": "Toshiba specifies a 128 MiB buffer (the field is reported as 128 MB). The official series specifications identify MQ04ABF100 as the 1 TB model and state Drive-Managed SMR recording.",
+    "official_series": "MQ04AB Series",
+    "recording": "SMR",
+    "rpm": 5400,
+    "sources": [
+      "https://storage.toshiba.com/docs/internal-specialty-documents/cHDD-MQ04AB-Product-Overview.pdf",
+      "https://toshiba.semicon-storage.com/eu/storage/product/internal-specialty/pc/articles/mq04ab-series.html"
+    ]
+  },
   "ST10000NM017B": {
     "brand": "Seagate",
     "by": "claude",
@@ -1243,6 +1259,23 @@
     "rpm": 7200,
     "sources": [
       "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/data-center-drives/ultrastar-dc-hc500-series/data-sheet-ultrastar-dc-hc590.pdf"
+    ]
+  },
+  "WUS721212BLE6L4": {
+    "brand": "WD",
+    "by": "gpt-6-luna",
+    "cache_mb": 512,
+    "capacity_tb": 12,
+    "checked": "2026-12-18",
+    "model": "WUS721212BLE6L4",
+    "notes": "The manufacturer’s datasheet and product manual list WUS721212BLE6L4 as a 12TB model; WD’s specifications state 7200 RPM, 512MB cache, and CMR recording.",
+    "official_series": "Ultrastar DC HA340",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/data-center-drives/ultrastar-dc-ha300-series/data-sheet-ultrastar-dc-ha340.pdf",
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/data-center-drives/ultrastar-dc-ha300-series/product-manual-ultrastar-dc-ha340-10tb-12tb.pdf",
+      "https://www.westerndigital.com/nl-nl/products/internal-drives/data-center-drives/ultrastar-dc-ha340-hdd?sku=0B47063"
     ]
   }
 }
