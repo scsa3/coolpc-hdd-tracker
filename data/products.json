@@ -457,6 +457,22 @@
       "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/ironwolf-12tb/ironwolf-16tb-DS1904-23-2509US-en_US.pdf"
     ]
   },
+  "ST16000DM001": {
+    "brand": "Seagate",
+    "by": "gpt-6-luna",
+    "cache_mb": 512,
+    "capacity_tb": 16,
+    "checked": "2026-12-19",
+    "model": "ST16000DM001",
+    "notes": "Seagate's official product page identifies ST16000DM001 as the BarraCuda 3.5-inch 16TB drive. The official datasheet lists 7200 RPM, 512 MB cache, and CMR recording.",
+    "official_series": "BarraCuda 3.5-inch HDD",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/support/internal-hard-drives/desktop-hard-drives/barracuda-3-5/",
+      "https://www.seagate.com/content/dam/seagate/zh_tw/content-fragments/products/datasheets/barracuda-3-5-hdd/barracuda-3-5-hdd-DS17-1-2501US-zh_TW.pdf"
+    ]
+  },
   "ST16000NT001": {
     "brand": "Seagate",
     "by": "claude",
@@ -470,6 +486,22 @@
     "rpm": 7200,
     "sources": [
       "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/ironwolf-pro-12tb/ironwolf-pro-20tb-DS2129-4-2311US-en_US.pdf"
+    ]
+  },
+  "ST20000DM001": {
+    "brand": "Seagate",
+    "by": "gpt-6-luna",
+    "cache_mb": 512,
+    "capacity_tb": 20,
+    "checked": "2026-12-19",
+    "model": "ST20000DM001",
+    "notes": "Seagate's official datasheets list ST20000DM001 as the standard model number for the 20TB BarraCuda and specify 7200 RPM, 512MB cache, and CMR recording. This matches the retailer listing.",
+    "official_series": "BarraCuda 3.5-inch HDD",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/barracuda-3-5-hdd/barracuda-3-5-hddDS2131-3-US2411-en_US.pdf#page=2",
+      "https://www.seagate.com/content/dam/seagate/zh_tw/content-fragments/products/datasheets/barracuda-3-5-hdd/barracuda-3-5-hdd-DS2131-3-US2411-zh_TW.pdf#page=2"
     ]
   },
   "ST20000NM002H": {
@@ -1246,6 +1278,39 @@
       "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-red-plus-hdd/product-brief-western-digital-wd-red-plus-hdd.pdf"
     ]
   },
+  "WUH722016CLE6L4": {
+    "brand": "WD",
+    "by": "gpt-6-luna",
+    "cache_mb": 512,
+    "capacity_tb": 16,
+    "checked": "2026-12-19",
+    "model": "WUH722016CLE6L4",
+    "notes": "WD’s manual identifies WUH722016CLE6L4 as a 16TB SATA 512e model and specifies 7200 RPM and 512 MiB memory. WD’s support matrix lists this model under the 16TB Ultrastar DC HC555 CMR HDD. The retailer’s HC560 family identification does not match the manufacturer’s documentation.",
+    "official_series": "Ultrastar DC HC555",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/data-center-drives/ultrastar-dc-hc500-series/product-manual-ultrastar-dc-hc555-sata.pdf",
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/platforms/ultrastar-data60-hybrid-platform/compatability-matrix-ultrastar-data60-3000-storage-platform.pdf"
+    ]
+  },
+  "WUH722018CLE6L4": {
+    "brand": "WD",
+    "by": "gpt-6-luna",
+    "cache_mb": 512,
+    "capacity_tb": 18,
+    "checked": "2026-12-19",
+    "model": "WUH722018CLE6L4",
+    "notes": "WD’s product manual lists the exact model WUH722018CLE6L4 as an 18TB, SATA 6Gb/s, 512e Base (SE) drive. The HC555 datasheet specifies 512MB buffer and 7200 RPM; WD’s support matrix identifies the 18TB HC555 as CMR.",
+    "official_series": "Ultrastar DC HC555",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/data-center-drives/ultrastar-dc-hc500-series/product-manual-ultrastar-dc-hc555-sata.pdf",
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/data-center-drives/ultrastar-dc-hc500-series/data-sheet-ultrastar-dc-hc555.pdf",
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/platforms/ultrastar-data102-hybrid-platform/compatability-matrix-ultrastar-data102-3000-storage-platform.pdf"
+    ]
+  },
   "WUH722626ALE6L4": {
     "brand": "WD",
     "by": "claude",
@@ -1259,6 +1324,55 @@
     "rpm": 7200,
     "sources": [
       "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/data-center-drives/ultrastar-dc-hc500-series/data-sheet-ultrastar-dc-hc590.pdf"
+    ]
+  },
+  "WUS721204BLE6L4": {
+    "brand": "WD",
+    "by": "gpt-6-luna",
+    "cache_mb": 256,
+    "capacity_tb": 4,
+    "checked": "2026-12-19",
+    "model": "WUS721204BLE6L4",
+    "notes": "WD's official product page matches model WUS721204BLE6L4 and lists 4TB, 7200 RPM, 256MB cache, and CMR. The datasheet maps the exact model number to 4TB and specifies 256MB buffer for 4–8TB models.",
+    "official_series": "Ultrastar DC HA340",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.westerndigital.com/products/internal-drives/data-center-drives/ultrastar-dc-ha340-hdd?sku=0B47076",
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/data-center-drives/ultrastar-dc-ha300-series/data-sheet-ultrastar-dc-ha340.pdf"
+    ]
+  },
+  "WUS721208BLE6L4": {
+    "brand": "WD",
+    "by": "gpt-6-luna",
+    "cache_mb": 256,
+    "capacity_tb": 8,
+    "checked": "2026-12-19",
+    "model": "WUS721208BLE6L4",
+    "notes": "WD lists WUS721208BLE6L4 as an 8 TB HA340 model. The manufacturer product page confirms 256 MB cache, 7200 RPM, and CMR. The model suffix L4 denotes the legacy Pin 3 configuration without Power Disable support.",
+    "official_series": "Ultrastar DC HA340",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.westerndigital.com/products/internal-drives/data-center-drives/ultrastar-dc-ha340-hdd?sku=0B47078",
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/data-center-drives/ultrastar-dc-ha300-series/data-sheet-ultrastar-dc-ha340.pdf",
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/data-center-drives/ultrastar-dc-ha300-series/product-manual-ultrastar-dc-ha340.pdf"
+    ]
+  },
+  "WUS721210BLE6L4": {
+    "brand": "WD",
+    "by": "gpt-6-luna",
+    "cache_mb": 512,
+    "capacity_tb": 10,
+    "checked": "2026-12-19",
+    "model": "WUS721210BLE6L4",
+    "notes": "WD’s datasheet lists WUS721210BLE6L4 as the 10TB HA340 model and gives 512MB buffer and 7200 RPM. WD identifies the HA340 as a CMR drive; its product-family brochure classifies the HA340 line as air-filled CMR. The listing’s 512MB/7200 RPM claims match the manufacturer specifications.",
+    "official_series": "Ultrastar DC HA340",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/data-center-drives/ultrastar-dc-ha300-series/data-sheet-ultrastar-dc-ha340.pdf",
+      "https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/collateral/brochure/brochure-western-digital-data-center-family.pdf"
     ]
   },
   "WUS721212BLE6L4": {
