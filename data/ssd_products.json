@@ -285,6 +285,20 @@
     ],
     "tbw": 800
   },
+  "Acer|Predator GM9000|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-21",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "The manufacturer’s specifications list the 2TB model as M.2 2280, PCIe Gen5×4, with a 2GB DRAM cache and endurance of 1600 TBW. The review identifies the NAND as Micron 232-layer TLC. The manufacturer page and datasheet agree on 1600 TBW for 2TB; no conflicting values found.",
+    "official_name": "Predator GM9000",
+    "sources": [
+      "https://www.predatorstorage.com/products/pcie-m-2-ssd/gm9000-gen5-ssd/",
+      "https://www.predatorstorage.com/u_file/fileUpload/2025-02/12/Predator%20GM9000%20Specifications.pdf",
+      "https://www.thessdreview.com/our-reviews/nvme/predator-gm9000-gen5-2tb-ssd-review/"
+    ],
+    "tbw": 1600
+  },
   "Acer|Predator GM9|1000": {
     "by": "gpt-6-luna",
     "checked": "2026-12-17",
@@ -824,6 +838,18 @@
       "https://www.storagereview.com/review/kingston-fury-renegade-g5-ssd-review-balanced-gen5-performance"
     ],
     "tbw": 1000
+  },
+  "Kingston|FURY Renegade G5|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-21",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Kingston’s datasheet lists the 2,048GB model (commonly marketed as 2TB) as 3D TLC with DRAM cache and 2.0PB endurance. No conflicting sources found.",
+    "official_name": "Kingston FURY Renegade G5 PCIe 5.0 NVMe M.2 SSD (SFYR2S/2T0)",
+    "sources": [
+      "https://www.kingston.com/datasheets/SFYR2S_en.pdf"
+    ],
+    "tbw": 2000
   },
   "Kingston|FURY Renegade G5|4000": {
     "by": "gpt-6-luna",
