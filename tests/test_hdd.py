@@ -141,6 +141,23 @@ class ValidationTest(unittest.TestCase):
         offer = hdd.parse_line(DESKTOP, "WD 4TB【藍標】(128M/5400轉/3年保)｛WD40EZZX｝省$900, $5990")
         self.assertEqual((offer.list_price, offer.price), (5990, 5990))
 
+    def test_wording_used_in_2025(self) -> None:
+        # 2025 年頁面上的原文：保固寫國字、型號中間有空格、搭機價寫在最前面
+        offer = hdd.parse_line(DESKTOP, "Toshiba 2TB【P300系列】 (256M/7200轉/三年保)(HDW D320UZSVA), $1999↘$1990 ◆ ★")
+        self.assertEqual((offer.model, offer.warranty_years, offer.price, offer.issues), ("HDWD320UZSVA", 3, 1990, []))
+        offer = hdd.parse_line("3.5吋 SATA3 NAS碟", "Seagate 12TB【那嘶狼】256M/7200轉/三年保3年 Rescue(ST12000VN0008), $9890 ◆ ★ 熱賣")
+        self.assertEqual((offer.model, offer.warranty_years, offer.rescue_years, offer.issues), ("ST12000VN0008", 3, 3, []))
+        offer = hdd.parse_line(DESKTOP, "[組裝價] Seagate 2TB【新梭魚】(256M/7200轉/三年保)(ST2000DM008), $2049 ◆ ★ 熱賣")
+        self.assertEqual((offer.brand, offer.model, offer.variant, offer.issues), ("Seagate", "ST2000DM008", "bundle", []))
+        offer = hdd.parse_line(DESKTOP, "【限組裝】WD 1TB【藍標】(64M/7200轉/3年保) (WD10EZEX), $1990 ◆ ★")
+        self.assertEqual((offer.brand, offer.series, offer.variant, offer.flags, offer.issues), ("WD", "WD Blue", "standard", ["bundle_only"], []))
+
+    def test_series_names(self) -> None:
+        offer = hdd.parse_line("3.5吋 SATA3 企業碟", "WD 20TB【Ultrastar DC HC560】512MB/7200轉(WUH722020BLE6L4), $17190 ◆ ★")
+        self.assertEqual((offer.series, error_fields(offer)), ("Ultrastar DC HC560", {"warranty_years"}))
+        offer = hdd.parse_line(DESKTOP, "WD 2TB【黑標】(64M/7200轉/雙處理器/五年保)(WD2003FZEX), $4190 ◆ ★")
+        self.assertEqual((offer.series, offer.issues), ("WD Black", []))
+
     def test_old_brackets_parse_the_same_as_new_ones(self) -> None:
         # 2026-07-11 頁面上的原文；8/21 起型號改用｛｝、「限組裝」改叫「限搭機」
         cases = [

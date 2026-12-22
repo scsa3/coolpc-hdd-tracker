@@ -91,6 +91,8 @@ function chartHtml(d) {
   const range = d.low === d.high
     ? `${dayText(fromDay)} 起標價都是 NT$ ${money(price)}` + (isListed(d) ? "" : `，${dayText(last[0])} 下架`)
     : `${dayText(fromDay)} 的 NT$ ${money(fromPrice)} → ${isListed(d) ? "現在" : dayText(last[0]) + " 下架前"} NT$ ${money(price)}（${changeText(d)}），期間最低 ${money(d.low)}、最高 ${money(d.high)}`;
+  // 窄螢幕隔一個顯示一個日期，留下的那一半要包含年份（年份是數字，月份是文字）
+  const dates = dateTicks(), kept = Math.max(0, dates.findIndex(([, label]) => typeof label === "number")) % 2;
   const notes = [];
   if (sales) notes.push("淡色底是下殺期間，實際售價更低，但沒有記到是多少。");
   if (d.view.some(point => point[1] === null)) notes.push("線斷開的地方是沒有上架。");
@@ -100,7 +102,7 @@ function chartHtml(d) {
 <figcaption>${range}</figcaption>
 <div><div class="frame"><div class="plot" data-at="${d.at}" tabindex="0" role="img" aria-label="${esc(d.m || d.n)} 的價格走勢圖，每次變動列在圖的旁邊。左右方向鍵可以逐次查看。">
   ${ticks.map(value => `<div class="y" style="top:${y(value)}%"><span>${money(value)}</span></div>`).join("")}
-  ${dateTicks().map(([x, label], i) => `<span class="x${i % 2 ? " odd" : ""}" style="left:${x}%">${label}</span>`).join("")}
+  ${dates.map(([x, label], i) => `<span class="x${i % 2 === kept ? "" : " odd"}" style="left:${x}%">${label}</span>`).join("")}
   ${sales}<div class="cross"></div>
   ${lineSvg(d, y)}
   ${isListed(d) ? `<span class="dot" style="left:100%;top:${y(price)}%"></span><span class="end" style="top:${y(price)}%">${money(price)}</span>` : ""}

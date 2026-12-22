@@ -28,7 +28,7 @@ BRANDS = [
     ("ADATA", ["威剛", "ADATA"]),
     ("Kioxia", ["鎧俠", "KIOXIA"]),
     ("Acer", ["宏碁", "Acer"]),
-    ("Biwin", ["佰維", "Biwin"]),
+    ("Biwin", ["佰維", "Biwin", "BIWIN"]),
     ("ZhiTai", ["致態", "ZhiTai"]),
     ("TeamGroup", ["十銓"]),
     ("MSI", ["微星", "MSI"]),
@@ -78,8 +78,13 @@ class SsdOffer:
 
     @property
     def model(self) -> str:
-        """價格歷史的鍵。有無散熱片、不同尺寸的價格不一樣，要分開記。"""
-        return "|".join([self.key, str(self.form_factor)] + (["散熱片"] if self.heatsink else []))
+        """價格歷史的鍵。有無散熱片、不同尺寸的價格不一樣，要分開記。
+
+        不看空格和大小寫：同一個產品有時寫「9100PRO」，有時寫「9100 PRO」。
+        FURY Renegade G5 在 2025 年 5 月以前寫成 Gen5。
+        """
+        key = self.key.replace(" ", "").lower().replace("renegadegen5", "renegadeg5")
+        return "|".join([key, str(self.form_factor)] + (["散熱片"] if self.heatsink else []))
 
     def to_dict(self) -> dict:
         data = asdict(self)

@@ -16,19 +16,24 @@ _SERIES: Dict[Tuple[str, str], str] = {
     ("Toshiba", "S300 PRO系列"): "S300 Pro",
     ("Toshiba", "S300 AI系列"): "S300 AI",
     ("Seagate", "新梭魚"): "BarraCuda",
+    ("Seagate", "新梭魚 PRO"): "BarraCuda Pro",
+    ("Seagate", "火梭魚"): "FireCuda",
     ("Seagate", "監控鷹"): "SkyHawk",
     ("Seagate", "監控鷹AI"): "SkyHawk AI",
     ("Seagate", "那嘶狼"): "IronWolf",
     ("Seagate", "那嘶狼 PRO"): "IronWolf Pro",
     ("Seagate", "EXOS企業碟"): "Exos",
     ("WD", "藍標"): "WD Blue",
+    ("WD", "黑標"): "WD Black",
     ("WD", "紫標"): "WD Purple",
     ("WD", "紫標PRO"): "WD Purple Pro",
     ("WD", "紅標PLUS"): "WD Red Plus",
     ("WD", "紅標PRO"): "WD Red Pro",
     ("WD", "金標"): "WD Gold",
-    ("WD", "ULTRASTAR DC HC590"): "Ultrastar DC HC590",
 }
+
+# 店家直接寫原廠系列名的，例如「Ultrastar DC HC590」
+_OFFICIAL_RE = re.compile(r"Ultrastar DC H[AC]\d{3}", re.I)
 
 # 頁面上放在系列位置、但其實只是用途說明的字樣；查不到對照時不算異常
 GENERIC_LABELS = {"NAS碟", "企業級", "監控型"}
@@ -41,4 +46,7 @@ def _normalize(name: str) -> str:
 def official_series(brand: Optional[str], nickname: Optional[str]) -> Optional[str]:
     if not brand or not nickname:
         return None
-    return _SERIES.get((brand, _normalize(nickname)))
+    name = _normalize(nickname)
+    if brand == "WD" and _OFFICIAL_RE.fullmatch(name):
+        return name.replace("ULTRASTAR", "Ultrastar")
+    return _SERIES.get((brand, name))

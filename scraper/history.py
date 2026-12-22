@@ -2,11 +2,12 @@
 
 開始存快照（2026-12-15）以前的報價存在 data/history/，同一天兩邊都有時用自己的快照。舊報價有兩個來源：
 
-- 網路檔案館（web.archive.org）存下的原價屋估價頁：平均五天一份，內容跟自己的快照一樣完整。
-- coolpc-crawler（只用在硬碟）：每天都有，但只記品項的第一個價格，遇到「$5990↘$5700」記的是
+- 網路檔案館（web.archive.org）存下的原價屋估價頁：2025 年 1 月起，平均四天一份，內容跟自己的快照
+  一樣完整。
+- coolpc-crawler（只用在硬碟）：2026-04-05 起幾乎每天都有，但只記品項的第一個價格，遇到「$5990↘$5700」記的是
   調價前的 5990，看不出真正的售價。
 
-硬碟以 coolpc-crawler 為主，再用估價頁上的售價修正，見 _with_sale_prices。SSD 常常有一成以上的
+硬碟在 2026-04-05 以後以 coolpc-crawler 為主，再用估價頁上的售價修正，見 _with_sale_prices。SSD 常常有一成以上的
 品項標成兩個價格，修正不完，所以只用估價頁。
 """
 from __future__ import annotations
@@ -27,6 +28,9 @@ ARCHIVED_HDD = Path("data/history/wayback-hdd.csv.gz")
 ARCHIVED_SSD = Path("data/history/wayback-ssd.csv.gz")
 Offer = Union[HddOffer, SsdOffer]
 
+# coolpc-crawler 的下殺條目，價格是下殺前的。原價屋頁面上只有一個價格的下殺條目不算，那個價格就是特價
+SALE_UNKNOWN = "sale_unknown"
+
 
 @dataclass(frozen=True)
 class Point:
@@ -34,7 +38,7 @@ class Point:
 
     day: str  # YYYY-MM-DD（台灣時間）
     price: Optional[int]  # None 代表那天沒有上架
-    sale_unknown: bool = False  # 條目寫「下殺到 …」卻沒有特價價格，實際售價比 price 低
+    sale_unknown: bool = False  # 下殺中，但只記到下殺前的價格，實際售價比 price 低
 
 
 Key = Tuple[str, str]  # (型號, "standard" 或 "bundle")
@@ -48,7 +52,10 @@ def imported_offers(path: Path = IMPORTED) -> Dict[str, List[HddOffer]]:
             # coolpc-crawler 把「限組裝」和價格從品項文字拆出來，這裡接回去，才能用同一個解析器
             remark = "【%s】" % row["remark"] if row["remark"] else ""
             text = "%s%s, $%s" % (row["name"], remark, row["price"])
-            days.setdefault(row["scraped_at"][:10], []).append(parse_line(row["subcategory"], text))
+            offer = parse_line(row["subcategory"], text)
+            if "下殺" in text:
+                offer.flags.append(SALE_UNKNOWN)
+            days.setdefault(row["scraped_at"][:10], []).append(offer)
     return days
 
 
@@ -84,7 +91,7 @@ def _with_sale_prices(days: Dict[str, List[HddOffer]], pages: Dict[str, List[Hdd
         known: Dict[tuple, int] = {}
         for day in sorted(fixed, reverse=backwards):
             if day in pages:
-                marked = [o for o in pages[day] if o.ok and o.price != o.list_price]
+                marked = [o for o in pages[day] if _has_price(o) and o.price != o.list_price]
                 known = {_listing(o): o.price for o in marked if not backwards or "下殺" in o.raw_text}
             today = {_listing(o) for o in fixed[day]}
             known = {listing: price for listing, price in known.items() if listing in today}
@@ -134,16 +141,25 @@ def latest(days: Dict[str, List[Offer]]) -> Dict[Key, Offer]:
 def _prices(day: str, offers: Iterable[Offer]) -> Dict[Key, Point]:
     points = {}
     for key, offer in _cheapest(offers).items():
-        sale_unknown = "下殺" in offer.raw_text and offer.price == offer.list_price
+        sale_unknown = SALE_UNKNOWN in offer.flags and offer.price == offer.list_price
         points[key] = Point(day, offer.price, sale_unknown)
     return points
+
+
+def _has_price(offer: Offer) -> bool:
+    """解析失敗的多半是廣告列，例如「登錄送電子即享券, $1」，不能當成報價。
+
+    只少了保固的例外：2025 年的 WD Ultrastar 都沒寫保固，型號和價格是完整的。
+    """
+    errors = {(issue["field"], issue["code"]) for issue in offer.issues if issue["level"] == "error"}
+    return errors <= {("warranty_years", "missing")}
 
 
 def _cheapest(offers: Iterable[Offer]) -> Dict[Key, Offer]:
     """同一天同一型號有好幾列時，取最便宜的那一列。"""
     by_key: Dict[Key, List[Offer]] = {}
     for offer in offers:
-        if offer.ok:  # 解析失敗的多半是廣告列，例如「登錄送電子即享券, $1」
+        if _has_price(offer):
             by_key.setdefault((offer.model, offer.variant), []).append(offer)
 
     # 同一型號同時掛兩個價格時，限搭機的那個其實是搭機價（例如 DT02ABA200）

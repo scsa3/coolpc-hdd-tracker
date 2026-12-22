@@ -7,6 +7,7 @@
 
 位置規則：｛型號｝之前的【】是系列或用途說明，之後的【】是販售狀態。
 2026-08-20 以前的頁面，型號寫成半形括號：(ST16000NT001)。
+2025 年的頁面，保固寫成國字：三年保；有些型號中間有空格：(HDW D320UZSVA)。
 
 解析不出來或不合理的欄位會記在 issues 裡：
 - error：必要欄位缺漏或不合理，這筆需要 AI 或人工處理
@@ -39,19 +40,21 @@ STATUS_FLAGS = {
     "限組裝": "bundle_only",  # 2026 年 8 月以前的叫法
 }
 BUNDLE_PRICE_LABEL = "搭機價"
+# 2025 年的寫法，放在品牌前面：[組裝價] Seagate 2TB…、【限組裝】WD 1TB…。沒有「限」字的都是搭機價
+_PREFIX_RE = re.compile(r"^\s*[\[【](組裝價|裝機價|搭購價|限組裝|限搭機)[\]】]\s*")
 
 VALID_RPM = {5400, 5640, 5700, 5900, 7200, 10000, 10500, 15000}
 VALID_CACHE_MB = {8, 16, 32, 64, 128, 256, 512, 1024}
 
 _MODEL_RE = re.compile(r"｛([^｝]*)｝")
 # 舊寫法。規格也用半形括號，例如 (256M/7200轉/3年保)，所以內容要長得像型號才算
-_OLD_MODEL_RE = re.compile(r"\(\s*([A-Z0-9][A-Z0-9\-]{5,24})\s*\)")
+_OLD_MODEL_RE = re.compile(r"\(\s*([A-Z0-9][A-Z0-9\- ]{4,24}[A-Z0-9])\s*\)")
 _BRACKET_RE = re.compile(r"【([^】]*)】")
 _CAPACITY_RE = re.compile(r"(?<![A-Za-z0-9.])(\d+(?:\.\d+)?)\s*(TB|GB)(?![A-Za-z])")
 _CACHE_RE = re.compile(r"(?<![A-Za-z0-9.])(\d+)\s*MB?(?![A-Za-z0-9])")
 _RPM_RE = re.compile(r"(\d{4,5})\s*(?:轉|rpm)", re.I)
 _RESCUE_RE = re.compile(r"(\d+)\s*年\s*Rescue", re.I)
-_WARRANTY_RE = re.compile(r"(\d+)\s*年")
+_WARRANTY_RE = re.compile(r"(\d+|[一二三四五])\s*年")
 _THICKNESS_RE = re.compile(r"(\d+(?:\.\d+)?)\s*mm")
 _FORM_FACTOR_RE = re.compile(r"(2\.5|3\.5)\s*吋")
 _MODEL_SHAPE_RE = re.compile(r"^[A-Z0-9][A-Z0-9\-]{5,24}$")
@@ -117,9 +120,17 @@ def parse_line(group: str, text: str) -> HddOffer:
         head = text
         offer._error("price", "missing")
 
+    prefix = _PREFIX_RE.match(head)
+    if prefix:
+        head = head[prefix.end() :]
+        if prefix.group(1) in STATUS_FLAGS:
+            offer.flags.append(STATUS_FLAGS[prefix.group(1)])
+        else:
+            offer.variant = "bundle"
+
     model_match = _MODEL_RE.search(head) or _OLD_MODEL_RE.search(head)
     if model_match:
-        offer.model = model_match.group(1).strip() or None
+        offer.model = model_match.group(1).replace(" ", "") or None
         before, after = head[: model_match.start()], head[model_match.end() :]
     else:
         before, after = head, ""
@@ -176,7 +187,8 @@ def _parse_description(offer: HddOffer, before: str) -> None:
         offer.rescue_years = int(rescue.group(1))
     warranty = _WARRANTY_RE.search(_RESCUE_RE.sub(" ", specs))
     if warranty:
-        offer.warranty_years = int(warranty.group(1))
+        years = warranty.group(1)
+        offer.warranty_years = int(years) if years.isdigit() else "一二三四五".index(years) + 1
 
     thickness = _THICKNESS_RE.search(specs)
     if thickness:

@@ -40,13 +40,24 @@ class ChangesTest(unittest.TestCase):
         series = history.changes({"2026-04-01": [offer("$6990↘$5990", "▼下殺到 4/2 23:59")]})
         self.assertEqual(series[STANDARD], [Point("2026-04-01", 5990)])
 
-    def test_sale_without_its_price_is_marked(self) -> None:
+    def test_single_price_of_a_sale_on_the_page_is_the_sale_price(self) -> None:
+        # 2025-05-07 的頁面：HDWG51GAZSTA 從 13490 降到 11788，條目上只有 11788
         series = history.changes({
-            "2026-04-01": [offer("$6990")],
-            "2026-04-02": [offer("$6990", "【少量到貨】▼下殺到 4/2 23:59")],
-            "2026-04-03": [offer("$6990")],
+            "2025-04-30": [offer("$13490")],
+            "2025-05-07": [offer("$11788", "▼下殺到 5/21 10:00")],
         })
-        self.assertEqual(series[STANDARD], [Point("2026-04-01", 6990), Point("2026-04-02", 6990, True), Point("2026-04-03", 6990)])
+        self.assertEqual(series[STANDARD], [Point("2025-04-30", 13490), Point("2025-05-07", 11788)])
+
+    def test_sale_recorded_without_its_price_is_marked(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "old.csv.gz"
+            with gzip.open(path, "wt", encoding="utf-8", newline="") as file:
+                rows = csv.writer(file)
+                rows.writerow(["scraped_at", "subcategory", "name", "price", "remark"])
+                for day, sale in (("2026-04-06", ""), ("2026-04-07", "▼下殺到 4/7 23:59"), ("2026-04-08", "")):
+                    rows.writerow([day + " 09:00:00", "3.5吋 SATA3 傳統碟", "WD 4TB【藍標】(128M/5400轉/3年保) (WD40EZZX)" + sale, "6990", ""])
+            series = history.changes(history.imported_offers(path))
+        self.assertEqual(series[STANDARD], [Point("2026-04-06", 6990), Point("2026-04-07", 6990, True), Point("2026-04-08", 6990)])
 
     def test_bundle_only_row_next_to_a_normal_one_is_the_bundle_price(self) -> None:
         series = history.changes({
@@ -59,6 +70,14 @@ class ChangesTest(unittest.TestCase):
     def test_unparsable_rows_are_ignored(self) -> None:
         advert = hdd.parse_line("3.5吋 SATA3 NAS碟", "購買指定硬碟，登錄即可獲得電子即享券。, $1")
         self.assertEqual(history.changes({"2026-04-01": [advert]}), {})
+
+
+    def test_missing_warranty_still_counts_as_a_price(self) -> None:
+        # 2025 年的 WD Ultrastar 都沒寫保固；少了其他欄位的還是不算
+        group = "3.5吋 SATA3 企業碟"
+        drive = hdd.parse_line(group, "WD 20TB【Ultrastar DC HC560】512MB/7200轉(WUH722020BLE6L4), $17190 ◆ ★")
+        gift = hdd.parse_line(group, "【加購價】買Toshiba 20TB【企業級】加購 華芸 AS5402T NAS主機 原價10800 !, $5999 ◆ ★ 熱賣")
+        self.assertEqual(history.changes({"2025-10-07": [drive, gift]}), {("WUH722020BLE6L4", "standard"): [Point("2025-10-07", 17190)]})
 
 
 class SalePricesTest(unittest.TestCase):
@@ -112,6 +131,15 @@ class ImportedDataTest(unittest.TestCase):
         self.assertEqual(points[0], Point("2026-04-05", 15890))
         self.assertEqual(points[-1].price, 24390)
 
+    def test_every_archived_row_parses_except_adverts(self) -> None:
+        days = history._archived_offers(ROOT / history.ARCHIVED_HDD, hdd.parse_line)
+        self.assertEqual((len(days), min(days), max(days)), (169, "2025-01-07", "2026-12-16"))
+        self.assertEqual(sum(map(len, days.values())), 13368)
+        offers = [o for found in days.values() for o in found]
+        failed = {o.raw_text for o in offers if not history._has_price(o)}
+        self.assertEqual({text for text in failed if not any(word in text for word in ("登錄", "加購", "送"))}, set())
+        self.assertEqual({o.brand for o in offers if history._has_price(o)}, hdd.KNOWN_BRANDS)
+
     def test_own_snapshot_wins_on_the_same_day(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             imported = Path(folder) / "old.csv.gz"
@@ -138,15 +166,24 @@ class ImportedSsdTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as empty:
             cls.days = history.daily_ssd_offers(Path(empty), ROOT / history.ARCHIVED_SSD)
 
-    def test_every_row_parses_except_the_typo(self) -> None:
-        self.assertEqual((len(self.days), min(self.days), max(self.days)), (55, "2026-04-02", "2026-12-16"))
-        self.assertEqual(sum(map(len, self.days.values())), 10029)
-        failed = {o.raw_text[:9] for offers in self.days.values() for o in offers if not o.ok}
+    def test_every_row_parses_except_adverts_and_the_typo(self) -> None:
+        self.assertEqual((len(self.days), min(self.days), max(self.days)), (169, "2025-01-07", "2026-12-16"))
+        self.assertEqual(sum(map(len, self.days.values())), 31896)
+        failed = {o.raw_text for offers in self.days.values() for o in offers if not o.ok}
+        failed = {text[:9] for text in failed if "登錄" not in text and "活動" not in text}
         self.assertEqual(failed, {"致態小翼e7 50"})  # 店家把 500G 打成 500B
 
     def test_marked_down_price_is_the_current_one(self) -> None:
-        points = history.changes(self.days)["Kingston|FURY Renegade G5|1000|2280", "standard"]
+        points = history.changes(self.days)["kingston|furyrenegadeg5|1000|2280", "standard"]
         self.assertEqual(points[-1], Point("2026-12-12", 7200))  # 條目寫 $13000↘$7200
+
+    def test_spaces_and_case_in_the_name_do_not_split_the_history(self) -> None:
+        gen5 = "M.2 PCIe 5.0 (Gen5) SSD固態硬碟"
+        series = history.changes({
+            "2025-04-26": [ssd.parse_line(gen5, "三星 Samsung 9100PRO 2TB/PCIe 5.0 x4/讀:14700/寫:13400/TLC【五年保】, $9789 ◆ ★")],
+            "2025-06-13": [ssd.parse_line(gen5, "三星 Samsung 9100 PRO 2TB/PCIe 5.0 x4/讀:14700/寫:13400/TLC【五年保】, $8999 ◆ ★")],
+        })
+        self.assertEqual(list(series.values()), [[Point("2025-04-26", 9789), Point("2025-06-13", 8999)]])
 
     def test_heatsink_and_build_prices_are_separate(self) -> None:
         def offer(text: str) -> ssd.SsdOffer:
@@ -158,9 +195,9 @@ class ImportedSsdTest(unittest.TestCase):
             offer("WD 藍標 SN5100 1TB含散熱片/Gen4 PCIe 4.0/讀7100/寫6700/QLC【五年保】, $7280"),
         ]})
         self.assertEqual({key: points[0].price for key, points in series.items()}, {
-            ("WD|SN5100|1000|2280", "standard"): 6780,
-            ("WD|SN5100|1000|2280", "bundle"): 4990,
-            ("WD|SN5100|1000|2280|散熱片", "standard"): 7280,
+            ("wd|sn5100|1000|2280", "standard"): 6780,
+            ("wd|sn5100|1000|2280", "bundle"): 4990,
+            ("wd|sn5100|1000|2280|散熱片", "standard"): 7280,
         })
 
 
