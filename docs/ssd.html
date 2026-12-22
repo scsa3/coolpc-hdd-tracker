@@ -101,6 +101,9 @@ h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: 0.02em; text-
 .more .sortbox { min-width: 0; flex-wrap: wrap; }
 .toggle { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .toggle input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+/* 手機上篩選收進一個按鈕，見下面的 max-width: 760px；電腦上按鈕不出現，篩選照常排開 */
+.fold { display: none; }
+.folded { display: contents; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; font-size: 14px; color: var(--muted); padding: 0 2px; }
@@ -176,6 +179,15 @@ a { color: var(--accent); }
   .wrap { padding: 20px 16px 40px; gap: 14px; }
   h1 { font-size: 22px; }
   .flabel { flex-basis: 100%; }
+  .fold {
+    display: block; width: 100%; font: inherit; font-size: 14px; padding: 9px 12px; cursor: pointer;
+    background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 7px;
+  }
+  .fold.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  /* 展開時篩選比螢幕長，按鈕貼在上緣，隨時看得到符合幾筆、也隨時能收起來 */
+  .fold[aria-expanded="true"] { position: sticky; top: 8px; z-index: 1; background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+  .folded { display: flex; flex-direction: column; gap: 12px; }
+  .fold[aria-expanded="false"] + .folded { display: none; }
   .tablewrap { overflow-x: visible; }
   thead { display: none; }
   table, tbody { display: block; }
@@ -283,6 +295,8 @@ tbody .past td { padding: 2px 12px 20px; }
         </select>
       </div>
     </div>
+    <button type="button" class="fold" id="fold" aria-expanded="false" aria-controls="folded">篩選</button>
+    <div class="folded" id="folded">
     <div class="frow"><span class="flabel">介面</span><div class="chips" id="f-iface"></div></div>
     <div class="frow"><span class="flabel">尺寸</span><div class="chips" id="f-ff"></div></div>
     <div class="frow"><span class="flabel">品牌</span><div class="chips" id="f-brand"></div></div>
@@ -297,6 +311,7 @@ tbody .past td { padding: 2px 12px 20px; }
     <div class="frow more">
       <div class="sortbox"><label for="f-series">產品</label><select id="f-series"></select></div>
       <div class="sortbox"><label for="pmin">價格 NT$</label><input id="pmin" type="number" min="0" step="500" inputmode="numeric" placeholder="最低" aria-label="最低價格"><span aria-hidden="true">–</span><input id="pmax" type="number" min="0" step="500" inputmode="numeric" placeholder="最高" aria-label="最高價格"></div>
+    </div>
     </div>
   </section>
 
@@ -333,7 +348,7 @@ tbody .past td { padding: 2px 12px 20px; }
     <p>價格、介面、容量、讀寫速度、保固，以及名稱旁實線框的顆粒、DRAM，都是原價屋條目上寫的；原價屋沒寫的就不顯示，沒標示不代表沒有。</p>
     <p>虛線框、標「AI」的顆粒、DRAM、寫入壽命（TBW）是 AI 依原廠網站與評測資料整理的，跟原價屋無關，可能有誤，請以原廠資料為準；可以點「來源」查看。兩者不一致時會標出來。</p>
     <p>歷史價格：2026/12/15 起是這個網站每天的紀錄，更早的取自<a href="https://web.archive.org/web/*/https://www.coolpc.com.tw/evaluate.php">網路檔案館</a>存下的原價屋估價頁，平均四天一份。</p>
-    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v4.0.3">v4.0.3</a>。</p>
+    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v4.1.0">v4.1.0</a>。</p>
   </footer>
 </div>
 
@@ -346,6 +361,7 @@ tbody .past td { padding: 2px 12px 20px; }
 // d.ptb 是單位容量的價格：硬碟和 SSD 是每 TB，記憶體是每 GB。
 // peers(d) 相同的品項才互相比最低價（例如 DDR4 和 DDR5 不能互換）；預設全部一起比。
 // 「只看可單買」、系列、價格範圍這幾個篩選，頁面上沒有就跳過。
+// 手機上篩選收在 #folded 裡，由 #fold 按鈕展開；電腦上按鈕不出現。
 // 按鈕篩選可以多選：每組存一個 Set，空的代表「全部」；同一組內是「或」，不同組之間是「且」。
 
 const $ = id => document.getElementById(id);
@@ -394,6 +410,11 @@ function matches(d) {
   return true;
 }
 
+const isOpen = () => $("fold").getAttribute("aria-expanded") === "true";
+// 選了幾個篩選條件；價格範圍算一個
+const pickedCount = () => Object.keys(GROUPS).reduce((n, group) => n + state[group].size, 0)
+  + state.solo + (state.series !== "all") + (state.pmin !== "" || state.pmax !== "");
+
 function render() {
   const key = SORT_KEY[state.sort];
   const missing = d => key !== undefined && key(d) === null; // 沒有值的，不管升冪降冪都排最後
@@ -421,6 +442,9 @@ function render() {
     else th.removeAttribute("aria-sort");
     th.querySelector(".arrow").textContent = active ? (state.dir === 1 ? "▲" : "▼") : "";
   });
+  const picked = pickedCount();
+  $("fold").textContent = isOpen() ? `收起篩選，看 ${list.length} 筆結果` : "篩選" + (picked ? `（已選 ${picked} 個）` : "");
+  $("fold").classList.toggle("active", picked > 0);
   $("sort").value = state.sort + ":" + state.dir;
   $("q").value = state.q;
   if ($("solo")) $("solo").checked = state.solo;
@@ -446,6 +470,13 @@ function start(page) {
     else if (picked.has(value)) picked.delete(value);
     else picked.add(value);
     render();
+  });
+  $("fold").addEventListener("click", () => {
+    $("fold").setAttribute("aria-expanded", String(!isOpen()));
+    render();
+    // 往下捲過才收起來時，回到篩選區開頭，下面就是結果
+    const filters = document.querySelector(".filters");
+    if (!isOpen() && filters.getBoundingClientRect().top < 0) filters.scrollIntoView();
   });
   $("q").addEventListener("input", event => {
     state.q = event.target.value;
