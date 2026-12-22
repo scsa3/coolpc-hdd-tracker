@@ -91,6 +91,9 @@ h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: 0.02em; text-
 .more .sortbox { min-width: 0; flex-wrap: wrap; }
 .toggle { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .toggle input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+/* 手機上篩選收進一個按鈕，見下面的 max-width: 760px；電腦上按鈕不出現，篩選照常排開 */
+.fold { display: none; }
+.folded { display: contents; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; font-size: 14px; color: var(--muted); padding: 0 2px; }
@@ -166,6 +169,15 @@ a { color: var(--accent); }
   .wrap { padding: 20px 16px 40px; gap: 14px; }
   h1 { font-size: 22px; }
   .flabel { flex-basis: 100%; }
+  .fold {
+    display: block; width: 100%; font: inherit; font-size: 14px; padding: 9px 12px; cursor: pointer;
+    background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 7px;
+  }
+  .fold.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  /* 展開時篩選比螢幕長，按鈕貼在上緣，隨時看得到符合幾筆、也隨時能收起來 */
+  .fold[aria-expanded="true"] { position: sticky; top: 8px; z-index: 1; background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+  .folded { display: flex; flex-direction: column; gap: 12px; }
+  .fold[aria-expanded="false"] + .folded { display: none; }
   .tablewrap { overflow-x: visible; }
   thead { display: none; }
   table, tbody { display: block; }

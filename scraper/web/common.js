@@ -6,6 +6,7 @@
 // d.ptb 是單位容量的價格：硬碟和 SSD 是每 TB，記憶體是每 GB。
 // peers(d) 相同的品項才互相比最低價（例如 DDR4 和 DDR5 不能互換）；預設全部一起比。
 // 「只看可單買」、系列、價格範圍這幾個篩選，頁面上沒有就跳過。
+// 手機上篩選收在 #folded 裡，由 #fold 按鈕展開；電腦上按鈕不出現。
 // 按鈕篩選可以多選：每組存一個 Set，空的代表「全部」；同一組內是「或」，不同組之間是「且」。
 
 const $ = id => document.getElementById(id);
@@ -54,6 +55,11 @@ function matches(d) {
   return true;
 }
 
+const isOpen = () => $("fold").getAttribute("aria-expanded") === "true";
+// 選了幾個篩選條件；價格範圍算一個
+const pickedCount = () => Object.keys(GROUPS).reduce((n, group) => n + state[group].size, 0)
+  + state.solo + (state.series !== "all") + (state.pmin !== "" || state.pmax !== "");
+
 function render() {
   const key = SORT_KEY[state.sort];
   const missing = d => key !== undefined && key(d) === null; // 沒有值的，不管升冪降冪都排最後
@@ -81,6 +87,9 @@ function render() {
     else th.removeAttribute("aria-sort");
     th.querySelector(".arrow").textContent = active ? (state.dir === 1 ? "▲" : "▼") : "";
   });
+  const picked = pickedCount();
+  $("fold").textContent = isOpen() ? `收起篩選，看 ${list.length} 筆結果` : "篩選" + (picked ? `（已選 ${picked} 個）` : "");
+  $("fold").classList.toggle("active", picked > 0);
   $("sort").value = state.sort + ":" + state.dir;
   $("q").value = state.q;
   if ($("solo")) $("solo").checked = state.solo;
@@ -106,6 +115,13 @@ function start(page) {
     else if (picked.has(value)) picked.delete(value);
     else picked.add(value);
     render();
+  });
+  $("fold").addEventListener("click", () => {
+    $("fold").setAttribute("aria-expanded", String(!isOpen()));
+    render();
+    // 往下捲過才收起來時，回到篩選區開頭，下面就是結果
+    const filters = document.querySelector(".filters");
+    if (!isOpen() && filters.getBoundingClientRect().top < 0) filters.scrollIntoView();
   });
   $("q").addEventListener("input", event => {
     state.q = event.target.value;

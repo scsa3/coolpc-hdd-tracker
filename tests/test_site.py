@@ -75,6 +75,11 @@ class SiteTest(unittest.TestCase):
             tabs = re.search(r'<nav class="tabs".*?</nav>', html).group(0)
             self.assertEqual(re.findall(r'href="([^"]+)"', tabs), list(pages))
             self.assertIn('href="%s" aria-current="page"' % own, tabs)
+            # 手機上收起篩選的按鈕；搜尋和排序留在外面，其他篩選都收在裡面
+            outside, inside = re.search(r'class="panel filters"(.*?)id="fold" aria-expanded="false".*?id="folded">(.*?)</section>', html, re.S).groups()
+            self.assertTrue('id="q"' in outside and 'id="sort"' in outside)
+            self.assertNotIn('id="f-', outside)
+            self.assertIn('id="f-brand"', inside)
 
     def test_ssd_page(self) -> None:
         page = fetch.load_snapshot(FIXTURE)

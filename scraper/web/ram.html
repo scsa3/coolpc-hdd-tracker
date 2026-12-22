@@ -49,6 +49,8 @@
         </select>
       </div>
     </div>
+    <button type="button" class="fold" id="fold" aria-expanded="false" aria-controls="folded">篩選</button>
+    <div class="folded" id="folded">
     <div class="frow"><span class="flabel">用途</span><div class="chips" id="f-use"></div></div>
     <div class="frow"><span class="flabel">世代</span><div class="chips" id="f-gen"></div></div>
     <div class="frow"><span class="flabel">總容量</span><div class="chips" id="f-cap"></div></div>
@@ -62,6 +64,7 @@
     <div class="frow more">
       <div class="sortbox"><label for="f-series">產品</label><select id="f-series"></select></div>
       <div class="sortbox"><label for="pmin">價格 NT$</label><input id="pmin" type="number" min="0" step="500" inputmode="numeric" placeholder="最低" aria-label="最低價格"><span aria-hidden="true">–</span><input id="pmax" type="number" min="0" step="500" inputmode="numeric" placeholder="最高" aria-label="最高價格"></div>
+    </div>
     </div>
   </section>
 
