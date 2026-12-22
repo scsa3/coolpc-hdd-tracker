@@ -274,8 +274,6 @@ tbody .past td { padding: 2px 12px 20px; }
       <div class="sortbox">
         <label for="sort">排序</label>
         <select id="sort">
-          <option value="kind:1">種類，同種類依每 GB 單價</option>
-          <option value="kind:-1">種類（倒過來）</option>
           <option value="ptb:1">每 GB 單價：低到高</option>
           <option value="ptb:-1">每 GB 單價：高到低</option>
           <option value="name:1">名稱：A 到 Z</option>
@@ -287,6 +285,8 @@ tbody .past td { padding: 2px 12px 20px; }
           <option value="speed:-1">時脈：快到慢</option>
           <option value="speed:1">時脈：慢到快</option>
           <option value="cl:1">CL：低到高</option>
+          <option value="kind:1">種類：桌上型 DDR5 在前</option>
+          <option value="kind:-1">種類：桌上型 DDR5 在後</option>
         </select>
       </div>
     </div>
@@ -334,9 +334,9 @@ tbody .past td { padding: 2px 12px 20px; }
 
   <footer>
     <p>資料來源：<a href="https://www.coolpc.com.tw/evaluate.php">原價屋線上估價</a>，2026-12-22 的報價，每天更新一次。價格以原價屋現場為準。</p>
-    <p>規格都是原價屋條目上寫的，或從條目上的原廠料號看出來的；沒寫的就不顯示。「最低」是同一種類裡每 GB 最便宜的，DDR3、DDR4、DDR5 和桌上型、筆電、伺服器之間不能互換，所以分開比。</p>
+    <p>規格都是原價屋條目上寫的，或從條目上的原廠料號看出來的；沒寫的就不顯示。DDR3、DDR4、DDR5 和桌上型、筆電、伺服器之間不能互換，所以「同類最低」標的是同一種類裡每 GB 最便宜的。</p>
     <p>歷史價格：2026/12/15 起是這個網站每天的紀錄，更早的取自<a href="https://web.archive.org/web/*/https://www.coolpc.com.tw/evaluate.php">網路檔案館</a>存下的原價屋估價頁，平均四天一份。店家換過好幾次寫法，這裡把品牌、系列和規格都相同的當作同一個產品。</p>
-    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v4.0.0">v4.0.0</a>。</p>
+    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v4.0.1">v4.0.1</a>。</p>
   </footer>
 </div>
 
@@ -723,10 +723,12 @@ function prepare(d) {
 const kitText = d => (d.k > 1 ? `${d.c / d.k}GB × ${d.k}` : "單條");
 
 function summary(list, lowest) {
-  const best = lowest.sort((a, b) => kindRank(a) - kindRank(b));
+  // 伺服器的只有在單獨看時才列，不然太長；便宜的在前，第一個跟表格依單價排的第一筆一致
+  const common = lowest.filter(d => d.u !== "server");
+  const best = (common.length ? common : lowest).sort((a, b) => a.ptb - b.ptb);
   const price = d => `${kindText(d)} <strong>NT$ ${money(d.ptb)}</strong>${d.v === "bundle" ? "（組裝價）" : ""}`;
   if (best.length === 1) return `<span>每 GB 最低：${price(best[0])}，${esc(best[0].n)}（NT$ ${money(best[0].p)}）</span>`;
-  return `<span>每 GB 最低：${best.slice(0, 4).map(price).join("、")}</span>`;
+  return `<span>每 GB 最低：${best.map(price).join("、")}</span>`;
 }
 
 function rowHtml(d, isLowest) {
@@ -756,14 +758,14 @@ function rowHtml(d, isLowest) {
 <td class="c-spec num">${d.sp}<span class="small">${d.cl ? "CL" + d.cl : "CL 未標示"}</span></td>
 <td class="c-spark">${sparkHtml(d)}</td>
 <td class="c-price num price"><span class="now"><span class="cur">NT$</span>${money(d.p)}</span>${was}</td>
-<td class="c-ptb num"><div class="ptb"><span class="v">${isLowest ? `<span class="low">最低</span>` : ""}${money(d.ptb)}</span><div class="bar" aria-hidden="true"><i style="width:${width}%"></i></div></div></td>
+<td class="c-ptb num"><div class="ptb"><span class="v">${isLowest ? `<span class="low" title="${kindText(d)}裡每 GB 最便宜的">同類最低</span>` : ""}${money(d.ptb)}</span><div class="bar" aria-hidden="true"><i style="width:${width}%"></i></div></div></td>
 <td class="c-status"><div class="pills">${pills.join("")}</div></td>
 </tr>${trendRow(d)}`;
 }
 
 startTrend("2026/12/14 以前平均四天才有一筆紀錄，變動的日期可能晚幾天，中間的短期特價也可能沒記到。");
 $("since").textContent = dayText(RECORD_START);
-start({ sort: "kind", summary, peers: kindText });
+start({ summary, peers: kindText });
 </script>
 </body>
 </html>
