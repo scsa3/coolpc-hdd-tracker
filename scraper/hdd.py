@@ -11,7 +11,7 @@
 
 解析不出來或不合理的欄位會記在 issues 裡：
 - error：必要欄位缺漏或不合理，這筆需要 AI 或人工處理
-- warning：不影響查價，但值得看一下（例如沒見過的系列叫法）
+- warning：不影響查價，但值得看一下（例如沒見過的系列叫法、沒寫保固）
 """
 from __future__ import annotations
 
@@ -245,7 +245,7 @@ def _validate(offer: HddOffer) -> None:
         offer._error("rpm", "unexpected_value")
 
     if offer.warranty_years is None:
-        offer._error("warranty_years", "missing")
+        offer._warning("warranty_years", "missing")  # WD Ultrastar 常常沒寫
     elif not 1 <= offer.warranty_years <= 5:
         offer._error("warranty_years", "out_of_range")
 

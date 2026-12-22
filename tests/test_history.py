@@ -136,9 +136,9 @@ class ImportedDataTest(unittest.TestCase):
         self.assertEqual((len(days), min(days), max(days)), (169, "2025-01-07", "2026-12-16"))
         self.assertEqual(sum(map(len, days.values())), 13368)
         offers = [o for found in days.values() for o in found]
-        failed = {o.raw_text for o in offers if not history._has_price(o)}
+        failed = {o.raw_text for o in offers if not o.ok}
         self.assertEqual({text for text in failed if not any(word in text for word in ("登錄", "加購", "送"))}, set())
-        self.assertEqual({o.brand for o in offers if history._has_price(o)}, hdd.KNOWN_BRANDS)
+        self.assertEqual({o.brand for o in offers if o.ok}, hdd.KNOWN_BRANDS)
 
     def test_own_snapshot_wins_on_the_same_day(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

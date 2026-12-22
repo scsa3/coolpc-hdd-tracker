@@ -110,7 +110,14 @@ class ValidationTest(unittest.TestCase):
     def test_free_text_line_fails_on_every_spec(self) -> None:
         offer = hdd.parse_line(DESKTOP, "Seagate 新款硬碟 歡迎洽詢, $100")
         self.assertFalse(offer.ok)
-        self.assertTrue({"model", "capacity_tb", "cache_mb", "rpm", "warranty_years", "price"} <= error_fields(offer))
+        self.assertTrue({"model", "capacity_tb", "cache_mb", "rpm", "price"} <= error_fields(offer))
+
+    def test_missing_warranty_is_only_a_warning(self) -> None:
+        # WD Ultrastar 常常沒寫保固，型號、容量和價格都完整，照樣要列在網頁上
+        offer = hdd.parse_line("3.5吋 SATA3 企業碟", "WD 8TB【Ultrastar DC HA340】256MB/7200轉(0B47078), $8690 ◆ ★")
+        self.assertTrue(offer.ok)
+        self.assertEqual((offer.model, offer.warranty_years, offer.price), ("0B47078", None, 8690))
+        self.assertEqual(offer.issues, [{"level": "warning", "field": "warranty_years", "code": "missing"}])
 
     def test_unreasonable_values_are_errors(self) -> None:
         offer = hdd.parse_line(DESKTOP, "WD 400TB【藍標】(100M/1234轉/9年保)｛WD40EZZX｝, $6890")
@@ -154,7 +161,7 @@ class ValidationTest(unittest.TestCase):
 
     def test_series_names(self) -> None:
         offer = hdd.parse_line("3.5吋 SATA3 企業碟", "WD 20TB【Ultrastar DC HC560】512MB/7200轉(WUH722020BLE6L4), $17190 ◆ ★")
-        self.assertEqual((offer.series, error_fields(offer)), ("Ultrastar DC HC560", {"warranty_years"}))
+        self.assertEqual((offer.series, error_fields(offer)), ("Ultrastar DC HC560", set()))
         offer = hdd.parse_line(DESKTOP, "WD 2TB【黑標】(64M/7200轉/雙處理器/五年保)(WD2003FZEX), $4190 ◆ ★")
         self.assertEqual((offer.series, offer.issues), ("WD Black", []))
 

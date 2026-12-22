@@ -101,7 +101,7 @@ python3 -m unittest discover -s tests
 | `series_raw`、`series` | 店家叫法、原廠系列名（對照表查不到時為 `null`） |
 | `usage` | `desktop`／`surveillance`／`nas`／`enterprise`／`laptop` |
 | `form_factor` | `3.5` 或 `2.5` |
-| `cache_mb`、`rpm`、`warranty_years` | 快取、轉速、保固年數 |
+| `cache_mb`、`rpm`、`warranty_years` | 快取、轉速、保固年數（條目沒寫保固時為 `null`，網頁顯示「未標示」） |
 | `rescue_years` | Seagate 原廠資料救援年限 |
 | `price`、`list_price` | 現在的售價、調價前的價格 |
 | `variant` | `standard` 或 `bundle`（搭機價） |

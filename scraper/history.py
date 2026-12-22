@@ -93,7 +93,7 @@ def _with_sale_prices(days: Dict[str, List[HddOffer]], pages: Dict[str, List[Hdd
         known: Dict[tuple, int] = {}
         for day in sorted(fixed, reverse=backwards):
             if day in pages:
-                marked = [o for o in pages[day] if _has_price(o) and o.price != o.list_price]
+                marked = [o for o in pages[day] if o.ok and o.price != o.list_price]
                 known = {_listing(o): o.price for o in marked if not backwards or "下殺" in o.raw_text}
             today = {_listing(o) for o in fixed[day]}
             known = {listing: price for listing, price in known.items() if listing in today}
@@ -157,20 +157,11 @@ def _prices(day: str, offers: Iterable[Offer]) -> Dict[Key, Point]:
     return points
 
 
-def _has_price(offer: Offer) -> bool:
-    """解析失敗的多半是廣告列，例如「登錄送電子即享券, $1」，不能當成報價。
-
-    只少了保固的例外：2025 年的 WD Ultrastar 都沒寫保固，型號和價格是完整的。
-    """
-    errors = {(issue["field"], issue["code"]) for issue in offer.issues if issue["level"] == "error"}
-    return errors <= {("warranty_years", "missing")}
-
-
 def _cheapest(offers: Iterable[Offer]) -> Dict[Key, Offer]:
     """同一天同一型號有好幾列時，取最便宜的那一列。"""
     by_key: Dict[Key, List[Offer]] = {}
     for offer in offers:
-        if _has_price(offer):
+        if offer.ok:  # 解析失敗的多半是廣告列，例如「登錄送電子即享券, $1」，不能當成報價
             by_key.setdefault((offer.model, offer.variant), []).append(offer)
 
     # 同一型號同時掛兩個價格時，限搭機的那個其實是搭機價（例如 DT02ABA200）
