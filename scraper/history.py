@@ -7,8 +7,8 @@
 - coolpc-crawler（只用在硬碟）：2026-04-05 起幾乎每天都有，但只記品項的第一個價格，遇到「$5990↘$5700」記的是
   調價前的 5990，看不出真正的售價。
 
-硬碟在 2026-04-05 以後以 coolpc-crawler 為主，再用估價頁上的售價修正，見 _with_sale_prices。SSD 常常有一成以上的
-品項標成兩個價格，修正不完，所以只用估價頁。
+硬碟在 2026-04-05 以後以 coolpc-crawler 為主，再用估價頁上的售價修正，見 _with_sale_prices。SSD 和記憶體常常有
+一成以上的品項標成兩個價格，修正不完，所以只用估價頁。
 """
 from __future__ import annotations
 
@@ -19,14 +19,16 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional, Tuple, Union
 
-from . import extract, fetch, ssd
+from . import extract, fetch, ram, ssd
 from .hdd import HddOffer, parse_line
+from .ram import RamOffer
 from .ssd import SsdOffer
 
 IMPORTED = Path("data/history/coolpc-crawler-hdd.csv.gz")
 ARCHIVED_HDD = Path("data/history/wayback-hdd.csv.gz")
 ARCHIVED_SSD = Path("data/history/wayback-ssd.csv.gz")
-Offer = Union[HddOffer, SsdOffer]
+ARCHIVED_RAM = Path("data/history/wayback-ram.csv.gz")
+Offer = Union[HddOffer, SsdOffer, RamOffer]
 
 # coolpc-crawler 的下殺條目，價格是下殺前的。原價屋頁面上只有一個價格的下殺條目不算，那個價格就是特價
 SALE_UNKNOWN = "sale_unknown"
@@ -114,6 +116,15 @@ def daily_ssd_offers(snapshot_dir: Path = fetch.SNAPSHOT_DIR, archived: Path = A
     for path in snapshot_dir.glob("*/*.html.gz"):
         products = extract.ssd_products(fetch.load_snapshot(path))
         days[path.name[:10]] = [ssd.parse_line(o.group, o.text) for o in products]
+    return days
+
+
+def daily_ram_offers(snapshot_dir: Path = fetch.SNAPSHOT_DIR, archived: Path = ARCHIVED_RAM) -> Dict[str, List[RamOffer]]:
+    """記憶體版的 daily_offers。"""
+    days = _archived_offers(archived, ram.parse_line)
+    for path in snapshot_dir.glob("*/*.html.gz"):
+        products = extract.ram_products(fetch.load_snapshot(path))
+        days[path.name[:10]] = [ram.parse_line(o.group, o.text) for o in products]
     return days
 
 

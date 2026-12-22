@@ -15,10 +15,15 @@ ENCODING = "cp950"
 
 HDD_CATEGORY_KEYWORD = "傳統內接硬碟"
 SSD_CATEGORY_KEYWORD = "固態硬碟"
+RAM_CATEGORY_KEYWORD = "記憶體 RAM"
 
 
 class PageStructureError(Exception):
     """頁面結構跟預期不同（多半是原價屋改版）。"""
+
+
+# 廣告列：「❤ 購買Seagate … 登錄送$800」、「↪ … 再折 $100」，或標價 $1 的「活動 12/26-1/26 期間 …, $1 ◆」
+_ADVERT_RE = re.compile(r"^[❤↪]|\$1(?!\d)")
 
 
 @dataclass(frozen=True)
@@ -30,8 +35,8 @@ class Option:
 
     @property
     def is_product(self) -> bool:
-        """有標價的才是商品；標題列、公告列都沒有 $。"""
-        return bool(re.search(r"\$\d", self.text))
+        """有標價的才是商品；標題列、公告列都沒有 $，有寫金額的廣告列另外排除。"""
+        return bool(re.search(r"\$\d", self.text)) and not _ADVERT_RE.search(self.text)
 
 
 # 品項文字結尾的價格，硬碟和 SSD 共用。first 是調價前的價格，second 是現在的售價（沒調價就沒有 second）：
@@ -43,7 +48,9 @@ PRICE_RE = re.compile(
 )
 
 _CATEGORY_RE = re.compile(
-    r"<TD class=t>([^<]*)<TD noWrap>\s*<SELECT[^>]*\bname=n(\d+)[^>]*>(.*?)</SELECT>",
+    # 有些分類的名稱後面接著「一頁式」圖片連結，例如記憶體
+    r"<TD class=t>([^<]*)(?:<a\b[^>]*>(?:<img\b[^>]*>)?</a>\s*)*<TD noWrap>\s*"
+    r"<SELECT[^>]*\bname=n(\d+)[^>]*>(.*?)</SELECT>",
     re.S | re.I,
 )
 _TOKEN_RE = re.compile(
@@ -107,4 +114,12 @@ def ssd_products(page: str) -> List[Option]:
     products = [o for o in category_options(page, SSD_CATEGORY_KEYWORD) if o.is_product]
     if not products:
         raise PageStructureError("SSD 分類裡找不到任何有標價的品項")
+    return products
+
+
+def ram_products(page: str) -> List[Option]:
+    """記憶體分類裡有標價的品項。"""
+    products = [o for o in category_options(page, RAM_CATEGORY_KEYWORD) if o.is_product]
+    if not products:
+        raise PageStructureError("記憶體分類裡找不到任何有標價的品項")
     return products

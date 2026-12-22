@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 import scraper
-from scraper import extract, fetch, hdd, site, ssd
+from scraper import extract, fetch, hdd, ram, site, ssd
 from scraper.history import Point, changes, latest
 
 FIXTURE = Path(__file__).parent / "fixtures" / "coolpc-2026-12-15.html.gz"
@@ -70,7 +70,7 @@ class SiteTest(unittest.TestCase):
 
     def test_every_page_links_to_the_others(self) -> None:
         pages = {"./": site.hdd_page([], {}, {}, "2026-12-15"), "ssd.html": site.ssd_page([], {}, {}, "2026-12-15"),
-                 "history.html": site.history_page({}, {}, "2026-12-15")}
+                 "ram.html": site.ram_page([], {}, "2026-12-15"), "history.html": site.history_page({}, {}, "2026-12-15")}
         for own, html in pages.items():
             tabs = re.search(r'<nav class="tabs".*?</nav>', html).group(0)
             self.assertEqual(re.findall(r'href="([^"]+)"', tabs), list(pages))
@@ -93,6 +93,18 @@ class SiteTest(unittest.TestCase):
                          {(False, 30499, 30499), (True, 23999, 23999)})
         self.assertTrue(all(d["h"] for d in data))
         self.assertIn("function start(", html)  # 共用程式有內嵌進去
+        for placeholder in ("{{DATE}}", "{{VERSION}}", "/*DATA*/", "/*STYLE*/", "/*COMMON*/", "/*TREND_STYLE*/", "/*TREND*/"):
+            self.assertNotIn(placeholder, html)
+
+    def test_ram_page(self) -> None:
+        offers = [ram.parse_line(o.group, o.text) for o in extract.ram_products(fetch.load_snapshot(FIXTURE))]
+        html = site.ram_page(offers, changes({"2026-12-15": offers}), "2026-12-15")
+
+        data = json.loads(re.search(r"const DATA = (\[.*?\]);\n", html, re.S).group(1))
+        self.assertEqual(len(data), 182)
+        self.assertTrue(all(d["h"] and d["h"][-1][1] == d["p"] for d in data))
+        lancer = {(d["v"], d["p"]) for d in data if d["pn"] == "AX5U6000C3032G-DCLARBK"}
+        self.assertEqual({variant for variant, _ in lancer}, {"standard", "bundle"})  # 組裝價另外一列，走勢也分開
         for placeholder in ("{{DATE}}", "{{VERSION}}", "/*DATA*/", "/*STYLE*/", "/*COMMON*/", "/*TREND_STYLE*/", "/*TREND*/"):
             self.assertNotIn(placeholder, html)
 

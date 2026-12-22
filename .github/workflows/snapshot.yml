@@ -53,7 +53,7 @@ jobs:
         run: python -m scraper fetch
 
       # 有品項解析失敗時讓這次執行顯示為失敗，GitHub 會寄信通知。
-      - name: 檢查硬碟與 SSD 解析
+      - name: 檢查硬碟、SSD、記憶體解析
         run: python -m scraper parse --strict
 
       # 沒見過的硬碟型號、SSD 產品當場上網查規格；任何一筆失敗就整次中止，紀錄會印在這一步的輸出裡。
@@ -63,7 +63,7 @@ jobs:
           LIMIT: ${{ inputs.limit }}
         run: python -m scraper catalog ${LIMIT:+--limit "$LIMIT"}
 
-      # 網頁存進 docs/（硬碟頁 index.html、SSD 頁 ssd.html），由這個 repo 的 GitHub Pages 公開。
+      # 網頁存進 docs/（硬碟頁 index.html、SSD 頁 ssd.html、記憶體頁 ram.html、歷史價格頁 history.html），由這個 repo 的 GitHub Pages 公開。
       - name: 產生網頁
         run: python -m scraper site -o docs
 

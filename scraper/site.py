@@ -1,6 +1,6 @@
 """把當天的報價（和硬碟的產品規格表）合起來，產生單一檔案的比價網頁。
 
-網頁的檔案在 scraper/web/：hdd.html、ssd.html、history.html 是各頁的版面與欄位，
+網頁的檔案在 scraper/web/：hdd.html、ssd.html、ram.html、history.html 是各頁的版面與欄位，
 style.css、common.js 是每一頁共用的樣式和篩選程式，trend.css、trend.js 是每一頁共用的
 走勢圖，hdd.js 是硬碟頁和歷史價格頁共用的硬碟規格顯示，產生時直接內嵌進每一頁。
 """
@@ -13,6 +13,7 @@ from typing import Dict, Iterable, List, Optional, Union
 from . import __version__
 from .hdd import HddOffer
 from .history import Key, Point
+from .ram import RamOffer
 from .ssd import SsdOffer
 
 WEB = Path(__file__).with_name("web")
@@ -54,7 +55,7 @@ def _rows(points: List[Point]) -> list:
     return [[p.day, p.price, 1] if p.sale_unknown else [p.day, p.price] for p in points]
 
 
-def _points(series: Dict[Key, List[Point]], offer: Union[HddOffer, SsdOffer]) -> Optional[list]:
+def _points(series: Dict[Key, List[Point]], offer: Union[HddOffer, SsdOffer, RamOffer]) -> Optional[list]:
     """這個品項的價格變化。同一型號同時掛兩個價格時，選最後價格等於現在售價的那一條；都對不上就不畫。"""
     for variant in (offer.variant, "bundle"):
         points = series.get((offer.model, variant))
@@ -78,6 +79,21 @@ def ssd_page(offers: Iterable[SsdOffer], specs: dict, series: Dict[Key, List[Poi
         for o in offers
     ]
     return _fill("ssd.html", data, day)
+
+
+def ram_page(offers: Iterable[RamOffer], series: Dict[Key, List[Point]], day: str) -> str:
+    """記憶體頁。規格全部來自原價屋條目，沒有上網查的資料。"""
+    data = [
+        {
+            "b": o.brand, "s": o.series, "pn": o.part, "u": o.use, "g": o.generation, "e": o.ecc,
+            "c": o.capacity_gb, "k": o.sticks, "sp": o.speed, "cl": o.cl, "co": o.color, "rgb": o.rgb, "ch": o.chips,
+            "p": o.price, "lp": o.list_price, "v": o.variant, "f": o.flags,
+            "x": o.raw_text.rsplit(", $", 1)[0],  # 搜尋用：條目原文（含中文品牌名和系列名）
+            "h": _points(series, o),
+        }
+        for o in offers
+    ]
+    return _fill("ram.html", data, day)
 
 
 def _ai(spec):

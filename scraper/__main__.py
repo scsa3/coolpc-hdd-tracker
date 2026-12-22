@@ -1,14 +1,15 @@
 """命令列入口。
 
     python -m scraper fetch                 抓今天的估價頁，存成快照
-    python -m scraper parse [快照路徑]      解析快照裡的硬碟和 SSD（預設用最新的快照）
+    python -m scraper parse [快照路徑]      解析快照裡的硬碟、SSD 和記憶體（預設用最新的快照）
         -o 檔名                             把結果寫成 JSON
         --strict                            有任何一筆解析失敗就回傳非 0（給排程用）
     python -m scraper catalog [快照路徑]    幫沒見過的硬碟型號、SSD 產品上網查規格，
                                             寫進 data/products.json、data/ssd_products.json
         --limit N                           硬碟、SSD 這次各最多查 N 個
                                             需要環境變數 OPENAI_API_KEY；任何一筆查詢失敗就整次中止
-    python -m scraper site -o 資料夾 [快照路徑]  產生比價網頁：硬碟頁 index.html、SSD 頁 ssd.html
+    python -m scraper site -o 資料夾 [快照路徑]  產生比價網頁：硬碟頁 index.html、SSD 頁 ssd.html、
+                                            記憶體頁 ram.html、硬碟歷史價格頁 history.html
     python -m scraper history [型號 ...]    硬碟的歷史價格；不給型號就列出全部型號的漲跌
 """
 from __future__ import annotations
@@ -19,7 +20,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import catalog, extract, fetch, hdd, history, site, ssd
+from . import catalog, extract, fetch, hdd, history, ram, site, ssd
 
 
 def cmd_fetch(args: argparse.Namespace) -> int:
@@ -42,6 +43,10 @@ def _load_offers(args: argparse.Namespace):
 
 def _ssd_offers(page: str):
     return [ssd.parse_line(o.group, o.text) for o in extract.ssd_products(page)]
+
+
+def _ram_offers(page: str):
+    return [ram.parse_line(o.group, o.text) for o in extract.ram_products(page)]
 
 
 def cmd_catalog(args: argparse.Namespace) -> int:
@@ -74,15 +79,17 @@ def cmd_parse(args: argparse.Namespace) -> int:
     path, page = _load_page(args)
     hdd_offers = [hdd.parse_line(o.group, o.text) for o in extract.hdd_products(page)]
     ssd_offers = _ssd_offers(page)
+    ram_offers = _ram_offers(page)
 
     print("快照：%s" % path)
-    failed = _report("硬碟品項", hdd_offers) + _report("SSD 品項", ssd_offers)
+    failed = _report("硬碟品項", hdd_offers) + _report("SSD 品項", ssd_offers) + _report("記憶體品項", ram_offers)
 
     if args.output:
         result = {
             "snapshot": path.name,
             "hdd": [offer.to_dict() for offer in hdd_offers],
             "ssd": [offer.to_dict() for offer in ssd_offers],
+            "ram": [offer.to_dict() for offer in ram_offers],
         }
         output = Path(args.output)
         output.parent.mkdir(parents=True, exist_ok=True)
@@ -110,7 +117,12 @@ def cmd_site(args: argparse.Namespace) -> int:
     ssd_past = {d: offers for d, offers in history.daily_ssd_offers(Path(args.dir)).items() if d < day}
     ssd_series = history.changes({**ssd_past, day: ssd_offers})
     (folder / "ssd.html").write_text(site.ssd_page(ssd_offers, ssd_specs, ssd_series, day), encoding="utf-8")
-    print("已產生網頁：%s（%s，硬碟 %d 筆、SSD %d 筆、歷史價格 %d 筆）" % (folder, day, len(hdd_offers), len(ssd_offers), len(series)))
+    ram_offers = _ram_offers(page)
+    ram_past = {d: offers for d, offers in history.daily_ram_offers(Path(args.dir)).items() if d < day}
+    ram_series = history.changes({**ram_past, day: ram_offers})
+    (folder / "ram.html").write_text(site.ram_page(ram_offers, ram_series, day), encoding="utf-8")
+    print("已產生網頁：%s（%s，硬碟 %d 筆、SSD %d 筆、記憶體 %d 筆、歷史價格 %d 筆）" % (
+        folder, day, len(hdd_offers), len(ssd_offers), len(ram_offers), len(series)))
     return 0
 
 
@@ -137,13 +149,13 @@ def cmd_history(args: argparse.Namespace) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="scraper", description="原價屋硬碟與 SSD 價格爬蟲")
+    parser = argparse.ArgumentParser(prog="scraper", description="原價屋硬碟、SSD 與記憶體價格爬蟲")
     parser.add_argument("--dir", default=str(fetch.SNAPSHOT_DIR), help="快照資料夾（預設 snapshots）")
     commands = parser.add_subparsers(dest="command", required=True)
 
     commands.add_parser("fetch", help="抓今天的估價頁，存成快照").set_defaults(run=cmd_fetch)
 
-    parse = commands.add_parser("parse", help="解析快照裡的硬碟和 SSD")
+    parse = commands.add_parser("parse", help="解析快照裡的硬碟、SSD 和記憶體")
     parse.add_argument("snapshot", nargs="?", help="快照路徑；省略時用最新的")
     parse.add_argument("-o", "--output", help="把結果寫成 JSON")
     parse.add_argument("--strict", action="store_true", help="有解析失敗就回傳非 0")

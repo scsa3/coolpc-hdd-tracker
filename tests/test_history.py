@@ -201,5 +201,35 @@ class ImportedSsdTest(unittest.TestCase):
         })
 
 
+class ImportedRamTest(unittest.TestCase):
+    """data/history/ 裡真正的記憶體舊報價。"""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        with tempfile.TemporaryDirectory() as empty:
+            cls.days = history.daily_ram_offers(Path(empty), ROOT / history.ARCHIVED_RAM)
+        cls.series = history.changes(cls.days)
+
+    def test_every_row_parses_except_the_misplaced_heading(self) -> None:
+        self.assertEqual((len(self.days), min(self.days), max(self.days)), (169, "2025-01-07", "2026-12-16"))
+        self.assertEqual(sum(map(len, self.days.values())), 52635)
+        failed = {o.raw_text for offers in self.days.values() for o in offers if not o.ok}
+        self.assertEqual(failed, {"桌上型記憶體 DDR5 四通道, $21500"})  # 店家把群組標題標了價
+
+    def test_one_price_per_product_and_day(self) -> None:
+        # 同一天同一個鍵有兩個價格，代表兩個不同的產品被當成同一個
+        for day, offers in self.days.items():
+            prices = {}
+            for o in offers:
+                if o.ok:
+                    prices.setdefault((o.model, o.variant, "bundle_only" in o.flags), set()).add(o.price)
+            self.assertEqual([key for key, found in prices.items() if len(found) > 1], [], day)
+
+    def test_history_continues_across_renames(self) -> None:
+        points = self.series["ADATA|Lancer Blade|desktop|DDR5|32/2|6000|30||黑|RGB|||", "standard"]
+        self.assertEqual((points[0], points[-1].price), (Point("2025-01-07", 3299), 19099))
+        self.assertGreater(len(points), 10)
+
+
 if __name__ == "__main__":
     unittest.main()

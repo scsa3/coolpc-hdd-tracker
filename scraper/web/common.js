@@ -2,7 +2,9 @@
 // 每頁自己的 <script> 要定義：DATA、GROUPS（按鈕篩選）、PICK（每組按鈕對應的欄位）、
 // TEST（用範圍判斷的按鈕組，例如容量）、SORT_KEY、DEFAULT_DIR、prepare(d)、rowHtml(d, isLowest)、
 // summaryName(d)，最後呼叫 start()。預設依每 TB 單價排序，摘要顯示最便宜的一筆；
-// 要改就傳給 start({ sort, dir, summary })，這時不需要 summaryName。
+// 要改就傳給 start({ sort, dir, summary, peers })，這時不需要 summaryName。
+// d.ptb 是單位容量的價格：硬碟和 SSD 是每 TB，記憶體是每 GB。
+// peers(d) 相同的品項才互相比最低價（例如 DDR4 和 DDR5 不能互換）；預設全部一起比。
 // 「只看可單買」、系列、價格範圍這幾個篩選，頁面上沒有就跳過。
 // 按鈕篩選可以多選：每組存一個 Set，空的代表「全部」；同一組內是「或」，不同組之間是「且」。
 
@@ -16,9 +18,9 @@ const byName = (a, b) => a.name.localeCompare(b.name) || a.c - b.c;
 
 let MAX_PTB = 1;
 let state;
-const cheapest = (list, lowest) =>
+const cheapest = (list, [lowest]) =>
   `<span>每 TB 最低：<strong>NT$ ${money(lowest.ptb)}</strong>，${esc(summaryName(lowest))}</span>`;
-const PAGE = { sort: "ptb", dir: 1, summary: cheapest };
+const PAGE = { sort: "ptb", dir: 1, summary: cheapest, peers: () => "" };
 const fresh = () => ({
   q: "", series: "all", pmin: "", pmax: "", solo: false, sort: PAGE.sort, dir: PAGE.dir,
   ...Object.fromEntries(Object.keys(GROUPS).map(group => [group, new Set()])),
@@ -57,13 +59,17 @@ function render() {
   const missing = d => key !== undefined && key(d) === null; // 沒有值的，不管升冪降冪都排最後
   const order = state.sort === "name" ? byName : (a, b) => key(a) - key(b);
   const list = DATA.filter(matches).sort((a, b) => missing(a) - missing(b) || order(a, b) * state.dir || a.ptb - b.ptb || a.p - b.p);
-  const lowest = list.reduce((best, d) => (best === null || d.ptb < best.ptb ? d : best), null);
+  const lowest = new Map(); // 每一種裡單價最低的那一筆
+  for (const d of list) {
+    const kind = PAGE.peers(d);
+    if (!lowest.has(kind) || d.ptb < lowest.get(kind).ptb) lowest.set(kind, d);
+  }
 
-  $("rows").innerHTML = list.map(d => rowHtml(d, d === lowest)).join("");
+  $("rows").innerHTML = list.map(d => rowHtml(d, d === lowest.get(PAGE.peers(d)))).join("");
   $("table").hidden = list.length === 0;
   $("empty").hidden = list.length !== 0;
 
-  $("summary").innerHTML = `<span>符合 <strong>${list.length}</strong> 筆</span>` + (lowest ? PAGE.summary(list, lowest) : "");
+  $("summary").innerHTML = `<span>符合 <strong>${list.length}</strong> 筆</span>` + (list.length ? PAGE.summary(list, [...lowest.values()]) : "");
 
   document.querySelectorAll(".chip[data-group]").forEach(chip => {
     const picked = state[chip.dataset.group];
