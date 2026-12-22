@@ -2,10 +2,9 @@ name: 每日快照
 
 on:
   schedule:
-    # 每天台灣時間 14:17（UTC 06:17），20:17（UTC 12:17）再排一次當保險：
-    # GitHub 負載高時會延後甚至丟掉排程。當天網頁已經成功產生過，第二次就跳過。
+    # 每天台灣時間 14:17（UTC 06:17）。GitHub 通常延後 5 到 9 小時，實際大約晚上 8 到 11 點才跑，
+    # 剛好抓到原價屋當天改過的價格。不要排得更晚：拖過半夜才跑，抓到的是前一天的價格，卻會記成隔天。
     - cron: "17 6 * * *"
-    - cron: "17 12 * * *"
   workflow_dispatch:
     inputs:
       limit:
@@ -21,25 +20,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # 排程觸發時先看今天（台灣日期）的網頁是不是已經產生過；手動觸發一律照跑。
-  check:
-    runs-on: ubuntu-latest
-    outputs:
-      done: ${{ steps.today.outputs.done }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          sparse-checkout: docs
-      - id: today
-        run: |
-          if grep -q "原價屋 $(TZ=Asia/Taipei date +%F) 的" docs/index.html; then
-            echo "今天的網頁已經產生過，這次跳過"
-            echo "done=true" >> "$GITHUB_OUTPUT"
-          fi
-
   snapshot:
-    needs: check
-    if: github.event_name == 'workflow_dispatch' || needs.check.outputs.done != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
