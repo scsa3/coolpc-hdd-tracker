@@ -44,6 +44,18 @@ python3 -m scraper site -o out/site
 網頁的版面在 `scraper/web/`：`hdd.html`、`ssd.html` 是各頁的欄位與篩選，`style.css`、`common.js` 是兩頁共用的樣式和程式。
 
 ```bash
+python3 -m scraper history ST16000NT001
+```
+
+列出某個硬碟型號 2026-04-05 以來的價格變化，只列有變動的日子。型號可以只打一部分，也可以一次給多個；不給型號就列出全部型號的漲跌。
+
+2026-12-15 開始有自己的快照，之前的報價取自 [coolpc-crawler](https://github.com/TroyWhiteTW/coolpc-crawler)（提交 `57e4112`），每天取當天最後一份，存在 `data/history/`。
+12/16 沒抓到快照，也用它補上；4 月有 5 天兩邊都沒有資料。匯入的價格有兩個限制：
+
+- 遇到「$5990↘$5700」這種調價，它只記了調價前的 5990，而且看不出是哪幾筆，所以可能比當時的實際售價高。
+- 條目寫「▼下殺到 …」的看得出有特價，但特價是多少沒有記到，這種會另外註明。
+
+```bash
 python3 -m unittest discover -s tests
 ```
 
@@ -60,6 +72,8 @@ python3 -m unittest discover -s tests
 | `scraper/site.py`、`scraper/web/` | 產生比價網頁 |
 | `scraper/series.py` | 店家叫法 → 原廠系列名的對照表 |
 | `scraper/catalog.py` | 新產品上網查規格（OpenAI API 加網路搜尋） |
+| `scraper/history.py` | 把匯入的舊報價和每日快照接成硬碟的價格歷史 |
+| `data/history/` | 從 coolpc-crawler 匯入的硬碟舊報價，和它的授權條款 |
 | `data/products.json` | 硬碟規格表，以型號為鍵 |
 | `data/ssd_products.json` | SSD 規格表（只有 AI 查到的資料），以「品牌\|產品名\|容量GB」為鍵 |
 | `snapshots/` | 每日原始快照（原始位元組，gzip 壓縮） |
@@ -107,3 +121,4 @@ Copyright (C) 2026 scsa3
 
 - `snapshots/` 和 `tests/fixtures/` 裡的原價屋頁面快照，內容屬於原價屋。
 - `data/products.json` 的規格資料，整理自各硬碟原廠的公開資料。
+- `data/history/` 的舊報價，取自 coolpc-crawler，採用 [MIT 授權](data/history/coolpc-crawler-LICENSE.txt)；報價內容屬於原價屋。

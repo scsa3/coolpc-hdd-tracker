@@ -9,6 +9,7 @@
         --limit N                           硬碟、SSD 這次各最多查 N 個
                                             需要環境變數 OPENAI_API_KEY；任何一筆查詢失敗就整次中止
     python -m scraper site -o 資料夾 [快照路徑]  產生比價網頁：硬碟頁 index.html、SSD 頁 ssd.html
+    python -m scraper history [型號 ...]    硬碟的歷史價格；不給型號就列出全部型號的漲跌
 """
 from __future__ import annotations
 
@@ -18,7 +19,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import catalog, extract, fetch, hdd, site, ssd
+from . import catalog, extract, fetch, hdd, history, site, ssd
 
 
 def cmd_fetch(args: argparse.Namespace) -> int:
@@ -106,6 +107,28 @@ def cmd_site(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_history(args: argparse.Namespace) -> int:
+    series = history.changes(history.daily_offers(Path(args.dir)))
+    wanted = [word.upper() for word in args.model]
+    found = sorted((key, points) for key, points in series.items() if not wanted or any(w in key[0] for w in wanted))
+    if not found:
+        print("錯誤：歷史資料裡沒有這個型號：%s" % "、".join(args.model), file=sys.stderr)
+        return 2
+    for (model, variant), points in found:
+        name = model + ("（搭機價）" if variant == "bundle" else "")
+        if not wanted:
+            first, last = points[0], [p for p in points if p.price is not None][-1]
+            gone = "" if points[-1].price is not None else "（已下架）"
+            print("%-16s %s $%s → $%s  %+.0f%%%s" % (
+                name, first.day, format(first.price, ","), format(last.price, ","), (last.price / first.price - 1) * 100, gone))
+            continue
+        print(name)
+        for point in points:
+            price = "沒有上架" if point.price is None else "$" + format(point.price, ",")
+            print("  %s  %s%s" % (point.day, price, "（下殺中，實際售價更低）" if point.sale_unknown else ""))
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="scraper", description="原價屋硬碟與 SSD 價格爬蟲")
     parser.add_argument("--dir", default=str(fetch.SNAPSHOT_DIR), help="快照資料夾（預設 snapshots）")
@@ -128,6 +151,10 @@ def main() -> int:
     page.add_argument("snapshot", nargs="?", help="快照路徑；省略時用最新的")
     page.add_argument("-o", "--output", required=True, help="網頁要寫到哪個資料夾")
     page.set_defaults(run=cmd_site)
+
+    past = commands.add_parser("history", help="列出硬碟的歷史價格")
+    past.add_argument("model", nargs="*", help="型號或型號的一部分，可以給多個；省略時列出全部型號的漲跌")
+    past.set_defaults(run=cmd_history)
 
     args = parser.parse_args()
     try:
