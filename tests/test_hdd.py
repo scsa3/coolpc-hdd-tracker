@@ -112,6 +112,16 @@ class ValidationTest(unittest.TestCase):
         self.assertFalse(offer.ok)
         self.assertTrue({"model", "capacity_tb", "cache_mb", "rpm", "price"} <= error_fields(offer))
 
+    def test_addon_offer_is_an_advert_but_a_drive_mentioning_one_is_not(self) -> None:
+        drive = "Toshiba 20TB【企業級】512M/7200轉/五年保(MG10ACA20TE)%s, $15990 ◆ ★"
+        for text, product in (
+            ("【加購價】買Toshiba 20TB【企業級】加購 華芸 AS5402T NAS主機 原價10800 !, $5999 ◆ ★ 熱賣", False),
+            ("【加購價】買兩顆 Toshiba 10TB【NAS碟】加購 華芸 AS1102TL NAS主機 原價4999 !, $1999 ◆ 熱賣", False),
+            (drive % "", True),
+            (drive % "【可加購 NAS主機】", True),
+        ):
+            self.assertEqual(extract.Option("3.5吋 SATA3 企業碟", "1", "", text).is_product, product, text)
+
     def test_missing_warranty_is_only_a_warning(self) -> None:
         # WD Ultrastar 常常沒寫保固，型號、容量和價格都完整，照樣要列在網頁上
         offer = hdd.parse_line("3.5吋 SATA3 企業碟", "WD 8TB【Ultrastar DC HA340】256MB/7200轉(0B47078), $8690 ◆ ★")
