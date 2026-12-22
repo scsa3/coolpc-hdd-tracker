@@ -329,7 +329,7 @@ tbody .past td { padding: 2px 12px 20px; }
     <p>資料來源：<a href="https://www.coolpc.com.tw/evaluate.php">原價屋線上估價</a>，2026-12-22 的報價，每天更新一次。價格以原價屋現場為準。</p>
     <p>歷史價格：2026/12/15 起是這個網站每天的紀錄，更早的取自<a href="https://web.archive.org/web/*/https://www.coolpc.com.tw/evaluate.php">網路檔案館</a>存下的原價屋估價頁，2026/4/5 起再加上 <a href="https://github.com/TroyWhiteTW/coolpc-crawler">coolpc-crawler</a>（MIT 授權）每天的紀錄。</p>
     <p>CMR／SMR 取自原廠資料，由 AI 整理，尚未逐筆人工確認。</p>
-    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v4.0.1">v4.0.1</a>。</p>
+    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v4.0.2">v4.0.2</a>。</p>
   </footer>
 </div>
 
@@ -700,9 +700,10 @@ const GROUPS = {
   rec: [["CMR", "CMR"], ["SMR", "SMR"]],
   rpm: [["slow", "5400 級"], ["fast", "7200 轉"]],
   cache: uniq("ca").map(n => [String(n), n + "MB"]),
-  war: uniq("w").map(n => [String(n), n + " 年"]),
+  war: uniq("w").filter(w => w !== null).map(w => [String(w), w + " 年"])
+    .concat(DATA.some(d => d.w === null) ? [["none", "未標示"]] : []),
 };
-const PICK = { usage: d => d.u, brand: d => d.b, rec: d => d.rec, rpm: d => (d.r < 7200 ? "slow" : d.r === 7200 ? "fast" : ""), cache: d => String(d.ca), war: d => String(d.w) };
+const PICK = { usage: d => d.u, brand: d => d.b, rec: d => d.rec, rpm: d => (d.r < 7200 ? "slow" : d.r === 7200 ? "fast" : ""), cache: d => String(d.ca), war: d => (d.w === null ? "none" : String(d.w)) };
 const TEST = { cap: IN_CAP };
 const SORT_KEY = { ptb: d => d.ptb, price: d => d.p, cap: d => d.c, rpm: d => d.r, war: d => d.w };
 const DEFAULT_DIR = { name: 1, ptb: 1, price: 1, cap: -1, rpm: -1, war: -1 };
@@ -720,7 +721,7 @@ function summaryName(d) {
 
 function rowHtml(d, isLowest) {
   const series = seriesLabel(d);
-  const warranty = `保固 ${d.w} 年`;
+  const warranty = d.w === null ? "保固未標示" : `保固 ${d.w} 年`;
   const meta = [USAGE[d.u], capText(d.c), d.r + " 轉", d.ca + "MB", warranty].join(" · ");
 
   let was = "";
@@ -742,7 +743,7 @@ function rowHtml(d, isLowest) {
 <td class="c-use"><span class="use">${esc(USAGE[d.u] || d.u)}</span></td>
 <td class="c-cap num">${capHtml(d)}</td>
 <td class="c-spec num" style="text-align:left">${d.r} 轉<span class="small">快取 ${d.ca}MB</span></td>
-<td class="c-war num" style="text-align:left">${d.w} 年${d.re ? `<span class="small">救援 ${d.re} 年</span>` : ""}</td>
+<td class="c-war num" style="text-align:left">${d.w === null ? `<span class="small">未標示</span>` : d.w + " 年"}${d.re ? `<span class="small">救援 ${d.re} 年</span>` : ""}</td>
 <td class="c-spark">${sparkHtml(d)}</td>
 <td class="c-price num price"><span class="now"><span class="cur">NT$</span>${money(d.p)}</span>${was}</td>
 <td class="c-ptb num"><div class="ptb"><span class="v">${isLowest ? `<span class="low">最低</span>` : ""}${money(d.ptb)}</span><div class="bar" aria-hidden="true"><i style="width:${width}%"></i></div></div></td>
