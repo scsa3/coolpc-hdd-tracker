@@ -88,7 +88,7 @@ python3 -m unittest discover -s tests
 | `data/history/` | 匯入的舊報價，取自 coolpc-crawler（附授權條款）和網路檔案館 |
 | `data/products.json` | 硬碟規格表，以型號為鍵 |
 | `data/ssd_products.json` | SSD 規格表（只有 AI 查到的資料），以「品牌\|產品名\|容量GB」為鍵 |
-| `snapshots/` | 每日原始快照（原始位元組，gzip 壓縮） |
+| `snapshots/` | 每日原始快照（原始位元組，gzip 壓縮；只遮掉頁尾的訪客 IP） |
 | `tests/golden_hdd.json` | 人工標註的正確答案 |
 | `.github/workflows/snapshot.yml` | 每天自動抓快照、查新型號規格的排程 |
 
