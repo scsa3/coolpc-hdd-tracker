@@ -7,9 +7,10 @@
     python -m scraper catalog [快照路徑]    幫沒見過的硬碟型號、SSD 產品上網查規格，
                                             寫進 data/products.json、data/ssd_products.json
         --limit N                           硬碟、SSD 這次各最多查 N 個
-                                            需要環境變數 OPENAI_API_KEY；任何一筆查詢失敗就整次中止
+                                            需要環境變數 OPENAI_API_KEY；查不到的先跳過，最後回傳非 0
     python -m scraper site -o 資料夾 [快照路徑]  產生比價網頁：硬碟頁 index.html、SSD 頁 ssd.html、
-                                            記憶體頁 ram.html、硬碟歷史價格頁 history.html
+                                            記憶體頁 ram.html、硬碟歷史價格頁 history.html；
+                                            看不懂的品項不列出
     python -m scraper history [型號 ...]    硬碟的歷史價格；不給型號就列出全部型號的漲跌
 """
 from __future__ import annotations
@@ -55,10 +56,19 @@ def cmd_catalog(args: argparse.Namespace) -> int:
         return 2
     path, page = _load_page(args)
     print("快照：%s" % path)
-    added = catalog.update([hdd.parse_line(o.group, o.text) for o in extract.hdd_products(page)], limit=args.limit)
-    print("規格表新增 %d 個型號：%s" % (added, catalog.PATH))
-    added = catalog.update_ssd(_ssd_offers(page), limit=args.limit)
-    print("SSD 規格表新增 %d 筆：%s" % (added, catalog.SSD_PATH))
+    hdd_offers = [hdd.parse_line(o.group, o.text) for o in extract.hdd_products(page)]
+    errors = []
+    # 硬碟有查不到的，SSD 還是照查
+    for update, offers, table in (
+        (catalog.update, hdd_offers, catalog.PATH),
+        (catalog.update_ssd, _ssd_offers(page), catalog.SSD_PATH),
+    ):
+        try:
+            print("新增 %d 筆：%s" % (update(offers, limit=args.limit), table))
+        except catalog.CatalogError as error:
+            errors.append(str(error))
+    if errors:
+        raise catalog.CatalogError("；".join(errors))
     return 0
 
 
@@ -99,30 +109,48 @@ def cmd_parse(args: argparse.Namespace) -> int:
     return 1 if (args.strict and failed) else 0
 
 
+def _readable(label: str, offers: list) -> list:
+    """拿掉看不懂的品項，其他照常放上網頁。超過一半都看不懂，多半是原價屋改版了，那就不產生網頁。"""
+    readable = [offer for offer in offers if offer.ok]
+    if len(readable) * 2 < len(offers):
+        raise extract.PageStructureError(
+            "%s %d 筆裡只看得懂 %d 筆，原價屋可能改版了，網頁先不更新" % (label, len(offers), len(readable)))
+    return readable
+
+
 def cmd_site(args: argparse.Namespace) -> int:
     path, page = _load_page(args)
     hdd_offers = [hdd.parse_line(o.group, o.text) for o in extract.hdd_products(page)]
     ssd_offers = _ssd_offers(page)
+    ram_offers = _ram_offers(page)
+    hdd_shown, ssd_shown, ram_shown = (
+        _readable("硬碟", hdd_offers), _readable("SSD", ssd_offers), _readable("記憶體", ram_offers))
     products = json.loads(catalog.PATH.read_text(encoding="utf-8")) if catalog.PATH.exists() else {}
     day = path.name[:10]  # 快照檔名開頭就是台灣時間的日期
-    folder = Path(args.output)
-    folder.mkdir(parents=True, exist_ok=True)
     # 重新產生舊快照的網頁時，走勢只畫到那一天
     past = {d: offers for d, offers in history.daily_offers(Path(args.dir)).items() if d < day}
     days = {**past, day: hdd_offers}
     series = history.changes(days)
-    (folder / "index.html").write_text(site.hdd_page(hdd_offers, products, series, day), encoding="utf-8")
-    (folder / "history.html").write_text(site.history_page(series, history.latest(days), day), encoding="utf-8")
     ssd_specs = json.loads(catalog.SSD_PATH.read_text(encoding="utf-8")) if catalog.SSD_PATH.exists() else {}
     ssd_past = {d: offers for d, offers in history.daily_ssd_offers(Path(args.dir)).items() if d < day}
     ssd_series = history.changes({**ssd_past, day: ssd_offers})
-    (folder / "ssd.html").write_text(site.ssd_page(ssd_offers, ssd_specs, ssd_series, day), encoding="utf-8")
-    ram_offers = _ram_offers(page)
     ram_past = {d: offers for d, offers in history.daily_ram_offers(Path(args.dir)).items() if d < day}
     ram_series = history.changes({**ram_past, day: ram_offers})
-    (folder / "ram.html").write_text(site.ram_page(ram_offers, ram_series, day), encoding="utf-8")
-    print("已產生網頁：%s（%s，硬碟 %d 筆、SSD %d 筆、記憶體 %d 筆、歷史價格 %d 筆）" % (
-        folder, day, len(hdd_offers), len(ssd_offers), len(ram_offers), len(series)))
+    pages = {
+        "index.html": site.hdd_page(hdd_shown, products, series, day),
+        "history.html": site.history_page(series, history.latest(days), day),
+        "ssd.html": site.ssd_page(ssd_shown, ssd_specs, ssd_series, day),
+        "ram.html": site.ram_page(ram_shown, ram_series, day),
+    }
+    # 四頁都做好才寫檔，中途出錯時不會有的新、有的舊
+    folder = Path(args.output)
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, html in pages.items():
+        (folder / name).write_text(html, encoding="utf-8")
+    skipped = len(hdd_offers) + len(ssd_offers) + len(ram_offers) - len(hdd_shown) - len(ssd_shown) - len(ram_shown)
+    print("已產生網頁：%s（%s，硬碟 %d 筆、SSD %d 筆、記憶體 %d 筆、歷史價格 %d 筆%s）" % (
+        folder, day, len(hdd_shown), len(ssd_shown), len(ram_shown), len(series),
+        "；看不懂而沒列出 %d 筆" % skipped if skipped else ""))
     return 0
 
 
@@ -182,7 +210,7 @@ def main() -> int:
         print("錯誤：%s" % error, file=sys.stderr)
         return 2
     except catalog.CatalogError as error:
-        # 查規格失敗：印出完整紀錄（含 API 回應），整次執行中止
+        # 完整紀錄（含 API 回應）在查的當下已經印出來了
         print("錯誤：%s" % error, file=sys.stderr)
         return 1
 

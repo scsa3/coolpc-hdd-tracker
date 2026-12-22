@@ -31,14 +31,17 @@ jobs:
           python-version: "3.12"
 
       - name: 抓估價頁
+        id: fetch
         run: python -m scraper fetch
 
       # 有品項解析失敗時讓這次執行顯示為失敗，GitHub 會寄信通知。
+      # 後面的步驟只要有抓到估價頁就照跑：看不懂或查不到規格的只影響那一筆，其他商品照常更新。
       - name: 檢查硬碟、SSD、記憶體解析
         run: python -m scraper parse --strict
 
-      # 沒見過的硬碟型號、SSD 產品當場上網查規格；任何一筆失敗就整次中止，紀錄會印在這一步的輸出裡。
+      # 沒見過的硬碟型號、SSD 產品當場上網查規格；有查不到的，這一步會顯示失敗，紀錄印在輸出裡。
       - name: 查新產品規格
+        if: ${{ !cancelled() && steps.fetch.outcome == 'success' }}
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           LIMIT: ${{ inputs.limit }}
@@ -46,6 +49,7 @@ jobs:
 
       # 網頁存進 docs/（硬碟頁 index.html、SSD 頁 ssd.html、記憶體頁 ram.html、歷史價格頁 history.html），由這個 repo 的 GitHub Pages 公開。
       - name: 產生網頁
+        if: ${{ !cancelled() && steps.fetch.outcome == 'success' }}
         run: python -m scraper site -o docs
 
       # 放在最後而且一定執行：前面的步驟就算失敗，

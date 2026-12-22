@@ -1,15 +1,16 @@
-"""產品規格表：遇到沒見過的型號，當場請 GPT 上網找原廠規格，找到才繼續。
+"""產品規格表：遇到沒見過的型號，當場請 GPT 上網找原廠規格。
 
 硬碟存在 data/products.json（以型號為鍵）；SSD 存在 data/ssd_products.json
 （以「品牌|產品名|容量GB」為鍵）。SSD 規格表只放 AI 查到的資料，跟原價屋條目上寫的分開，
 網頁上兩者分開顯示；查不到的產品可以手動加一筆（by 填 "manual"），之後就不會再查。
 
-任何一步失敗（API 出錯、找不到、跟原價屋條目對不上）都直接丟例外，
-把模型回傳的完整內容印出來，整次執行中止。已經查到的型號在中止前就寫進檔案了，
-修好之後重跑會從中斷的地方繼續，不會重複花錢。
+某一筆失敗（API 出錯、找不到、跟原價屋條目對不上）時，把模型回傳的完整內容印出來，
+繼續查下一筆，全部查完才丟 CatalogError，讓每日排程顯示失敗。每查到一筆就寫進檔案，
+重跑時只會再查失敗的那幾筆，不會重複花錢。
 """
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import urllib.error
@@ -105,6 +106,8 @@ def _post(body: dict) -> dict:
             return json.load(response)
     except urllib.error.HTTPError as error:
         raise CatalogError("OpenAI API 回傳 %d：%s" % (error.code, error.read().decode("utf-8", "replace")))
+    except (OSError, http.client.HTTPException, ValueError) as error:  # 斷線、逾時、回應不完整
+        raise CatalogError("連線 OpenAI API 失敗：%r" % error)
 
 
 def lookup(offer: HddOffer) -> dict:
@@ -193,7 +196,7 @@ def update(offers: Iterable[HddOffer], path: Path = PATH, limit: Optional[int] =
     new = {}
     for offer in offers:
         if not offer.ok:
-            raise CatalogError("條目解析失敗，無法查規格：%s %s" % (offer.raw_text, offer.issues))
+            continue  # 看不懂的品項由 parse --strict 回報
         if offer.model not in products:
             new.setdefault(offer.model, offer)  # 同型號的搭機價只查一次
 
@@ -208,7 +211,7 @@ def update_ssd(offers: Iterable[SsdOffer], path: Path = SSD_PATH, limit: Optiona
     new = {}
     for offer in offers:
         if not offer.ok:
-            raise CatalogError("條目解析失敗，無法查規格：%s %s" % (offer.raw_text, offer.issues))
+            continue  # 看不懂的品項由 parse --strict 回報
         if offer.key not in products:
             new.setdefault(offer.key, offer)  # 有無散熱片、搭機價都算同一筆，只查一次
 
@@ -219,8 +222,16 @@ def update_ssd(offers: Iterable[SsdOffer], path: Path = SSD_PATH, limit: Optiona
 
 def _run(todo, products: dict, path: Path, key, find) -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
+    failed = []
     for offer in todo:
-        products[key(offer)] = find(offer)
+        try:
+            products[key(offer)] = find(offer)
+        except CatalogError as error:
+            print("  [失敗] %s\n%s" % (key(offer), error))
+            failed.append(key(offer))
+            continue
         # 每查到一筆就存檔：後面的失敗時，前面花錢查到的不會白費
         path.write_text(json.dumps(products, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    if failed:
+        raise CatalogError("%d 筆查不到規格：%s" % (len(failed), "、".join(failed)))
     return len(todo)

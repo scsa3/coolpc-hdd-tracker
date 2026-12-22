@@ -117,12 +117,30 @@ class UpdateTest(unittest.TestCase):
                 catalog.update([IRONWOLF, RED], self.path)
         self.assertEqual(list(self.saved()), ["ST4000NT001"])
 
-    def test_offer_that_failed_parsing_stops_everything(self) -> None:
-        broken = hdd.parse_line(NAS, "WD 4TB【紅標Plus】(128M/3年保)｛WD40EFPX｝, $6890")
+    def test_failed_lookup_does_not_stop_the_next_one(self) -> None:
+        # 第一筆（WD 8TB）容量對不上，第二筆照樣要查、要存
         with mock.patch.object(catalog, "_post", return_value=response()) as post:
-            with self.assertRaises(catalog.CatalogError):
-                catalog.update([broken], self.path)
-        self.assertEqual(post.call_count, 0)
+            with self.assertRaises(catalog.CatalogError) as caught:
+                catalog.update([RED, IRONWOLF], self.path)
+        self.assertEqual(post.call_count, 2)
+        self.assertEqual(list(self.saved()), ["ST4000NT001"])
+        self.assertIn("WD80EFPX", str(caught.exception))
+        self.assertNotIn("ST4000NT001", str(caught.exception))
+
+    def test_offer_that_failed_parsing_is_skipped(self) -> None:
+        broken = hdd.parse_line(NAS, "WD 4TB【紅標Plus】(128M/3年保)｛WD40EFPX｝, $6890")
+        self.assertFalse(broken.ok)
+        with mock.patch.object(catalog, "_post", return_value=response()) as post:
+            self.assertEqual(catalog.update([broken, IRONWOLF], self.path), 1)
+        self.assertEqual(post.call_count, 1)
+        self.assertEqual(list(self.saved()), ["ST4000NT001"])
+
+    def test_dropped_connection_counts_as_a_failed_lookup(self) -> None:
+        with mock.patch.dict("os.environ", OPENAI_API_KEY="test"):
+            for error in (TimeoutError("timed out"), ConnectionResetError()):
+                with mock.patch("urllib.request.urlopen", side_effect=error):
+                    with self.assertRaises(catalog.CatalogError):
+                        catalog.update([IRONWOLF], self.path)
 
 
 GEN4 = "M.2 PCIe 4.0 (Gen4) SSD固態硬碟"
