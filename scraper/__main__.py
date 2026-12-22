@@ -109,13 +109,10 @@ def cmd_parse(args: argparse.Namespace) -> int:
     return 1 if (args.strict and failed) else 0
 
 
-def _readable(label: str, offers: list) -> list:
-    """拿掉看不懂的品項，其他照常放上網頁。超過一半都看不懂，多半是原價屋改版了，那就不產生網頁。"""
-    readable = [offer for offer in offers if offer.ok]
-    if len(readable) * 2 < len(offers):
-        raise extract.PageStructureError(
-            "%s %d 筆裡只看得懂 %d 筆，原價屋可能改版了，網頁先不更新" % (label, len(offers), len(readable)))
-    return readable
+def _readable(offers: list) -> list:
+    """拿掉看不懂的品項，其他照常放上網頁。大半都看不懂時丟 PageStructureError，不產生網頁。"""
+    extract.check_readable(offers)
+    return [offer for offer in offers if offer.ok]
 
 
 def cmd_site(args: argparse.Namespace) -> int:
@@ -123,8 +120,7 @@ def cmd_site(args: argparse.Namespace) -> int:
     hdd_offers = [hdd.parse_line(o.group, o.text) for o in extract.hdd_products(page)]
     ssd_offers = _ssd_offers(page)
     ram_offers = _ram_offers(page)
-    hdd_shown, ssd_shown, ram_shown = (
-        _readable("硬碟", hdd_offers), _readable("SSD", ssd_offers), _readable("記憶體", ram_offers))
+    hdd_shown, ssd_shown, ram_shown = _readable(hdd_offers), _readable(ssd_offers), _readable(ram_offers)
     products = json.loads(catalog.PATH.read_text(encoding="utf-8")) if catalog.PATH.exists() else {}
     day = path.name[:10]  # 快照檔名開頭就是台灣時間的日期
     # 重新產生舊快照的網頁時，走勢只畫到那一天

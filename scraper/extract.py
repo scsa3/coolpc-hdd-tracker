@@ -103,6 +103,13 @@ def category_options(page: str, keyword: str) -> List[Option]:
     return options
 
 
+def check_readable(offers: list) -> None:
+    """offers 是解析完的品項。超過一半都看不懂時，多半是原價屋改版了。"""
+    readable = sum(offer.ok for offer in offers)
+    if readable * 2 < len(offers):
+        raise PageStructureError("%d 筆品項裡只看得懂 %d 筆，原價屋可能改版了" % (len(offers), readable))
+
+
 def hdd_products(page: str) -> List[Option]:
     """硬碟分類裡有標價的品項。"""
     products = [o for o in category_options(page, HDD_CATEGORY_KEYWORD) if o.is_product]

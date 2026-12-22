@@ -29,8 +29,8 @@ class DailyRunTest(unittest.TestCase):
             with contextlib.redirect_stdout(self.output), contextlib.redirect_stderr(self.output):
                 return __main__.main()
 
-    def save(self, page: str) -> None:
-        fetch.save_snapshot(page.encode("cp950", "replace"), self.root / "snapshots", "2026-12-15")
+    def save(self, page: str, day: str = "2026-12-15") -> None:
+        fetch.save_snapshot(page.encode("cp950", "replace"), self.root / "snapshots", day)
 
     def shown(self, name: str) -> list:
         html = (self.site / name).read_text(encoding="utf-8")
@@ -76,6 +76,20 @@ class DailyRunTest(unittest.TestCase):
         self.save(self.page.replace("記憶體 RAM", "記憶模組"))
         self.assertEqual(self.run_command("site", "-o", str(self.site)), 2)
         self.assertFalse(self.site.exists())
+
+    def test_site_recovers_the_day_after_a_broken_page(self) -> None:
+        # 12-18 少了記憶體分類，12-19 硬碟全部看不懂，12-20 恢復正常
+        self.save(self.page, "2026-12-17")
+        self.save(self.page.replace("記憶體 RAM", "記憶模組"), "2026-12-18")
+        self.save(self.page.replace("轉", "圈"), "2026-12-19")
+        self.save(self.page, "2026-12-20")
+        self.assertEqual(self.run_command("site", "-o", str(self.site)), 0)
+        self.assertIn("走勢跳過 2026-12-18", self.output.getvalue())
+        self.assertIn("走勢跳過 2026-12-19", self.output.getvalue())
+        self.assertEqual(self.output.getvalue().count("走勢跳過"), 2)  # 那兩天沒壞的分類照樣用
+        for name in ("index.html", "ssd.html", "ram.html"):
+            days = {point[0] for d in self.shown(name) for point in d["h"]}
+            self.assertFalse(days & {"2026-12-18", "2026-12-19", "2026-12-20"}, name)  # 價格沒變，走勢不能斷掉
 
     def test_ssd_lookups_still_run_when_a_drive_lookup_fails(self) -> None:
         self.save(self.page)

@@ -15,6 +15,7 @@ from __future__ import annotations
 import csv
 import gzip
 import re
+import sys
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional, Tuple, Union
@@ -76,9 +77,26 @@ def daily_offers(
     """匯入的舊報價加上自己的快照：{日期: 當天的品項}。"""
     pages = _archived_offers(archived, parse_line)
     days = _with_sale_prices({**pages, **imported_offers(imported)}, pages)
-    for path in snapshot_dir.glob("*/*.html.gz"):
-        products = extract.hdd_products(fetch.load_snapshot(path))
-        days[path.name[:10]] = [parse_line(o.group, o.text) for o in products]
+    return {**days, **_own_offers(snapshot_dir, extract.hdd_products, parse_line)}
+
+
+def _own_offers(
+    snapshot_dir: Path, products: Callable[[str], List[extract.Option]], parse: Callable[[str, str], Offer]
+) -> Dict[str, List[Offer]]:
+    """自己的快照：{日期: 當天的品項}。
+
+    原價屋網頁壞掉的那天（少了這個分類，或大半看不懂）跳過，當作那天沒有資料；
+    不然只要有一天壞掉，之後每天都產生不了網頁。解析規則修好後，那天會自己補回來。
+    """
+    days: Dict[str, List[Offer]] = {}
+    for path in sorted(snapshot_dir.glob("*/*.html.gz")):
+        try:
+            offers = [parse(o.group, o.text) for o in products(fetch.load_snapshot(path))]
+            extract.check_readable(offers)
+        except extract.PageStructureError as error:
+            print("提醒：走勢跳過 %s：%s" % (path.name[:10], error), file=sys.stderr)
+            continue
+        days[path.name[:10]] = offers
     return days
 
 
@@ -113,19 +131,13 @@ def _listing(offer: HddOffer) -> tuple:
 def daily_ssd_offers(snapshot_dir: Path = fetch.SNAPSHOT_DIR, archived: Path = ARCHIVED_SSD) -> Dict[str, List[SsdOffer]]:
     """SSD 版的 daily_offers。"""
     days = _archived_offers(archived, ssd.parse_line)
-    for path in snapshot_dir.glob("*/*.html.gz"):
-        products = extract.ssd_products(fetch.load_snapshot(path))
-        days[path.name[:10]] = [ssd.parse_line(o.group, o.text) for o in products]
-    return days
+    return {**days, **_own_offers(snapshot_dir, extract.ssd_products, ssd.parse_line)}
 
 
 def daily_ram_offers(snapshot_dir: Path = fetch.SNAPSHOT_DIR, archived: Path = ARCHIVED_RAM) -> Dict[str, List[RamOffer]]:
     """記憶體版的 daily_offers。"""
     days = _archived_offers(archived, ram.parse_line)
-    for path in snapshot_dir.glob("*/*.html.gz"):
-        products = extract.ram_products(fetch.load_snapshot(path))
-        days[path.name[:10]] = [ram.parse_line(o.group, o.text) for o in products]
-    return days
+    return {**days, **_own_offers(snapshot_dir, extract.ram_products, ram.parse_line)}
 
 
 def changes(days: Dict[str, List[Offer]]) -> Dict[Key, List[Point]]:
