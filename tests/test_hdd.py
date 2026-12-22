@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -127,6 +128,33 @@ class ValidationTest(unittest.TestCase):
     def test_price_increase_arrow(self) -> None:
         offer = hdd.parse_line(DESKTOP, "WD 4TB【藍標】(128M/5400轉/3年保)｛WD40EZZX｝, $6890↗$7190 ◆")
         self.assertEqual((offer.list_price, offer.price), (6890, 7190))
+
+    def test_comma_after_the_price_arrow(self) -> None:
+        for price in ("$6890↘, $5990 ◆ ★", " $6890↘, $5990", ", $6890↘$5990 ◆ ★ ↓酷幣200↓"):
+            with self.subTest(price=price):
+                offer = hdd.parse_line(DESKTOP, "WD 4TB【藍標】(128M/5400轉/3年保)｛WD40EZZX｝" + price)
+                self.assertEqual((offer.list_price, offer.price, offer.issues), (6890, 5990, []))
+
+    def test_only_an_arrow_makes_the_comma_optional(self) -> None:
+        offer = hdd.parse_line(DESKTOP, "WD 4TB【藍標】(128M/5400轉/3年保)｛WD40EZZX｝(價值$999)")
+        self.assertEqual(error_fields(offer), {"price"})
+        offer = hdd.parse_line(DESKTOP, "WD 4TB【藍標】(128M/5400轉/3年保)｛WD40EZZX｝省$900, $5990")
+        self.assertEqual((offer.list_price, offer.price), (5990, 5990))
+
+    def test_old_brackets_parse_the_same_as_new_ones(self) -> None:
+        # 2026-07-11 頁面上的原文；8/21 起型號改用｛｝、「限組裝」改叫「限搭機」
+        cases = [
+            ("3.5吋 SATA3 NAS碟", "Seagate 16TB【那嘶狼 PRO】256M/7200轉/5年/3年 Rescue (ST16000NT001)【限組裝】, $22890 ◆ ★", "ST16000NT001"),
+            ("3.5吋 SATA3 監控碟", "Toshiba 2TB【S300系列】【監控型】128MB/5400轉/3年保 (HDWT720UZSVA)【限組裝】, $4990 ◆ ★", "HDWT720UZSVA"),
+            (DESKTOP, "WD 8TB【藍標】(256M/5640轉/3年保) (WD80EAAZ )【限組裝】, $11890 ◆ ★", "WD80EAAZ"),
+        ]
+        for group, old, model in cases:
+            with self.subTest(text=old):
+                new = re.sub(r" \(%s ?\)【限組裝】" % model, "｛%s｝【限搭機】" % model, old)
+                self.assertNotEqual(new, old)
+                actual, expected = hdd.parse_line(group, old).to_dict(), hdd.parse_line(group, new).to_dict()
+                self.assertEqual((actual["model"], actual["issues"]), (model, []))
+                self.assertEqual({**actual, "raw_text": None}, {**expected, "raw_text": None})
 
     def test_unknown_status_is_kept_with_a_warning(self) -> None:
         offer = hdd.parse_line(DESKTOP, "WD 4TB【藍標】(128M/5400轉/3年保)｛WD40EZZX｝【預購】, $6890")

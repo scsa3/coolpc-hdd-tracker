@@ -50,6 +50,23 @@ class SsdTest(unittest.TestCase):
         self.assertTrue(self.find("FURY Renegade G5 1TB").dram)
         self.assertIn("gift", self.find("Ti600 1TB").flags)
 
+    def test_old_lines_without_brackets_keep_the_same_key(self) -> None:
+        # 2026-07-11 頁面上的原文，當時還沒有｛｝，容量後面直接接規格
+        cases = [
+            ("美光 Micron Crucial P510 1TB含散熱片 Gen5 PCIe 5.0 讀11000/寫9500/TLC【五年保】, $6179 ◆ ★", "Crucial|P510|1000"),
+            ("鎧俠 KIOXIA EXCERIA BASIC 2TB PCIe 4.0 讀7300/寫6800/QLC【五年保】, $10300 ◆ ★", "Kioxia|EXCERIA BASIC|2000"),
+            ("Biwin 佰維 NV3500 512G(石墨烯散熱片/Gen3/讀3500/寫2500/TLC【五年保】, $2699 ◆ ★ 熱賣", "Biwin|NV3500|512"),
+            ("三星 Samsung 990 PRO 2TB含散熱片/Gen4/讀7450/寫6900/TLC【五年保】*加送玻璃杯, $20219↘$13999 ◆ ★", "Samsung|990 PRO|2000"),
+        ]
+        for text, key in cases:
+            self.assertEqual(ssd.parse_line("M.2 2280 Gen4", text).key, key, text)
+
+    def test_price_arrow(self) -> None:
+        head = "三星 Samsung｛990 PRO 2TB｝/Gen4/讀7450/寫6900/TLC【五年保】"
+        for price in (", $20219↘$13999 ◆ ★", "$20219↘, $13999 ◆ ★"):
+            offer = ssd.parse_line("M.2 2280 Gen4", head + price)
+            self.assertEqual((offer.list_price, offer.price), (20219, 13999), price)
+
 
 if __name__ == "__main__":
     unittest.main()

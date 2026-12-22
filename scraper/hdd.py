@@ -6,6 +6,7 @@
     └品牌   └容量 └系列（店家叫法）└快取 └轉速 └保固 └救援   └型號        └狀態      └價格     └標記
 
 位置規則：｛型號｝之前的【】是系列或用途說明，之後的【】是販售狀態。
+2026-08-20 以前的頁面，型號寫成半形括號：(ST16000NT001)。
 
 解析不出來或不合理的欄位會記在 issues 裡：
 - error：必要欄位缺漏或不合理，這筆需要 AI 或人工處理
@@ -17,6 +18,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Dict, List, Optional
 
+from .extract import PRICE_RE
 from .series import GENERIC_LABELS, official_series
 
 KNOWN_BRANDS = {"Toshiba", "Seagate", "WD"}
@@ -34,16 +36,16 @@ USAGE_BY_GROUP = [
 STATUS_FLAGS = {
     "少量到貨": "low_stock",
     "限搭機": "bundle_only",
+    "限組裝": "bundle_only",  # 2026 年 8 月以前的叫法
 }
 BUNDLE_PRICE_LABEL = "搭機價"
 
 VALID_RPM = {5400, 5640, 5700, 5900, 7200, 10000, 10500, 15000}
 VALID_CACHE_MB = {8, 16, 32, 64, 128, 256, 512, 1024}
 
-_PRICE_RE = re.compile(
-    r"^(?P<head>.*),\s*\$(?P<first>\d+)(?:\s*[↘↗]\s*\$(?P<second>\d+))?(?P<tail>[^$]*)$"
-)
 _MODEL_RE = re.compile(r"｛([^｝]*)｝")
+# 舊寫法。規格也用半形括號，例如 (256M/7200轉/3年保)，所以內容要長得像型號才算
+_OLD_MODEL_RE = re.compile(r"\(\s*([A-Z0-9][A-Z0-9\-]{5,24})\s*\)")
 _BRACKET_RE = re.compile(r"【([^】]*)】")
 _CAPACITY_RE = re.compile(r"(?<![A-Za-z0-9.])(\d+(?:\.\d+)?)\s*(TB|GB)(?![A-Za-z])")
 _CACHE_RE = re.compile(r"(?<![A-Za-z0-9.])(\d+)\s*MB?(?![A-Za-z0-9])")
@@ -102,7 +104,7 @@ def parse_line(group: str, text: str) -> HddOffer:
 
     _parse_group(offer, group)
 
-    price_match = _PRICE_RE.match(text)
+    price_match = PRICE_RE.match(text)
     if price_match:
         head = price_match.group("head")
         first = int(price_match.group("first"))
@@ -115,7 +117,7 @@ def parse_line(group: str, text: str) -> HddOffer:
         head = text
         offer._error("price", "missing")
 
-    model_match = _MODEL_RE.search(head)
+    model_match = _MODEL_RE.search(head) or _OLD_MODEL_RE.search(head)
     if model_match:
         offer.model = model_match.group(1).strip() or None
         before, after = head[: model_match.start()], head[model_match.end() :]

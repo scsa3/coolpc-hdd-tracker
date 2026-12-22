@@ -70,7 +70,7 @@ python3 -m unittest discover -s tests
 
 | 欄位 | 說明 |
 |---|---|
-| `brand`、`model` | 品牌、型號（`｛｝` 裡的字串） |
+| `brand`、`model` | 品牌、型號（`｛｝` 裡的字串；2026-08-20 以前的頁面是 `( )`） |
 | `capacity_tb` | 容量（TB） |
 | `series_raw`、`series` | 店家叫法、原廠系列名（對照表查不到時為 `null`） |
 | `usage` | `desktop`／`surveillance`／`nas`／`enterprise`／`laptop` |

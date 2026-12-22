@@ -34,6 +34,14 @@ class Option:
         return bool(re.search(r"\$\d", self.text))
 
 
+# 品項文字結尾的價格，硬碟和 SSD 共用。first 是調價前的價格，second 是現在的售價（沒調價就沒有 second）：
+#     …【三年保】, $2400↘$1988 ◆ ★ 熱賣
+# 逗號偶爾會打到箭頭後面，變成「… $2400↘, $1988」，所以有箭頭時前面可以沒有逗號。
+PRICE_RE = re.compile(
+    r"^(?P<head>.*?)(?:,|(?=\s*\$\d+\s*[↘↗]))\s*\$(?P<first>\d+)"
+    r"(?:\s*[↘↗]\s*,?\s*\$(?P<second>\d+))?(?P<tail>[^$]*)$"
+)
+
 _CATEGORY_RE = re.compile(
     r"<TD class=t>([^<]*)<TD noWrap>\s*<SELECT[^>]*\bname=n(\d+)[^>]*>(.*?)</SELECT>",
     re.S | re.I,

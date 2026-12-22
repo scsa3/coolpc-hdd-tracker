@@ -15,6 +15,8 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Dict, List, Optional
 
+from .extract import PRICE_RE
+
 # 正式品牌名 → 條目裡可能出現的寫法（會從產品名裡拿掉）。
 BRANDS = [
     ("Samsung", ["三星", "Samsung"]),
@@ -36,7 +38,6 @@ BRANDS = [
 ]
 _KEYWORD = {"WD": "WD"}  # WD 要看到英文名才算，避免「藍標」「黑標」誤判成其他品牌
 
-_PRICE_RE = re.compile(r"^(?P<head>.*),\s*\$(?P<first>\d+)(?:\s*[↘↗]\s*\$(?P<second>\d+))?(?P<tail>[^$]*)$")
 _CAPACITY_RE = re.compile(r"(?<![A-Za-z0-9.])(\d+(?:\.\d+)?)\s*(TB|T|GB|G)(?![A-Za-z])")
 _SPEED_RE = re.compile(r"讀[:：]?\s*(\d{3,5})\s*M?\s*/?\s*(?:寫[:：]?\s*)?(\d{3,5})")
 _NAND_RE = re.compile(r"(TLC|QLC|MLC)")
@@ -95,7 +96,7 @@ def parse_line(group: str, text: str) -> SsdOffer:
         size = re.search(r"M\.2\s+(22\d\d)", group)
         offer.form_factor = size.group(1) if size else "2280"
 
-    match = _PRICE_RE.match(text)
+    match = PRICE_RE.match(text)
     if match:
         head = match.group("head")
         offer.list_price = int(match.group("first"))
@@ -135,8 +136,13 @@ def parse_line(group: str, text: str) -> SsdOffer:
 
 
 def _parse_name(offer: SsdOffer, head: str) -> None:
-    """品牌從整段名稱判斷；產品名取｛｝裡面，沒有右括號或沒有括號時取到第一個「/」。"""
-    if "｛" in head and "｝" in head:
+    """品牌從整段名稱判斷；產品名取｛｝裡面，沒有右括號或沒有括號時取到容量為止。
+
+    2026 年 8 月以前的頁面都沒有｛｝，容量後面常直接接規格：
+    「美光 Micron Crucial P510 1TB含散熱片 Gen5 PCIe 5.0 讀11000/寫9500」。
+    """
+    bracketed = "｛" in head and "｝" in head
+    if bracketed:
         prefix, _, rest = head.partition("｛")
         source = rest.partition("｝")[0]
     else:
@@ -162,7 +168,7 @@ def _parse_name(offer: SsdOffer, head: str) -> None:
         if gb >= 1024 and gb % 1024 == 0:  # 1024G、2048G 是 1TB、2TB 的另一種寫法
             gb = gb // 1024 * 1000
         offer.capacity_gb = gb
-        name = name[: last.start()] + name[last.end() :]
+        name = name[: last.start()] + (name[last.end() :] if bracketed else "")
     for word in sorted(aliases, key=len, reverse=True):
         name = name.replace(word, " ")
     offer.name = " ".join(name.split()) or None
