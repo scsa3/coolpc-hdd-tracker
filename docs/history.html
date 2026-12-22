@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原價屋硬碟歷史價格</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* 版面：上方一條篩選列，下方一張密集的規格報價表；數字一律靠右、等寬數字 */
+  --bg: #eef1f4;
+  --surface: #ffffff;
+  --ink: #17212b;
+  --muted: #5d6a78;
+  --line: #d9dee4;
+  --accent: #0e5a8a;
+  --accent-soft: #dbe9f3;
+  --good: #1b7a4b;
+  --warn: #9a5700;
+  --hot: #c2362b;
+  --font-body: "IBM Plex Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #11161c;
+    --surface: #19212a;
+    --ink: #e6ebf0;
+    --muted: #93a0ad;
+    --line: #2a3440;
+    --accent: #6bb6e6;
+    --accent-soft: #1d3447;
+    --good: #57c08a;
+    --warn: #e0a24a;
+    --hot: #f0776b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #11161c;
+  --surface: #19212a;
+  --ink: #e6ebf0;
+  --muted: #93a0ad;
+  --line: #2a3440;
+  --accent: #6bb6e6;
+  --accent-soft: #1d3447;
+  --good: #57c08a;
+  --warn: #e0a24a;
+  --hot: #f0776b;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+.wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 48px; display: flex; flex-direction: column; gap: 18px; }
+
+.tabs { display: flex; gap: 6px; flex-basis: 100%; margin-bottom: 4px; }
+.tabs a { font-size: 14px; padding: 5px 13px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.tabs a:hover { border-color: var(--accent); }
+.tabs a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+header.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: 0.02em; text-wrap: balance; }
+.sub { margin: 0; color: var(--muted); font-size: 14px; flex-basis: 100%; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+
+.filters { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.frow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.flabel { flex: 0 0 3.2em; font-size: 13px; color: var(--muted); line-height: 1.25; }
+.flabel small { display: block; font-size: 10.5px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 0; min-width: 0; }
+.chip {
+  font: inherit; font-size: 13px; line-height: 1.3;
+  padding: 5px 11px; border-radius: 999px;
+  border: 1px solid var(--line); background: transparent; color: var(--ink);
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+.search { flex: 1 1 240px; min-width: 0; }
+.search input, .sortbox select, .sortbox input {
+  font: inherit; font-size: 14px; color: var(--ink);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 7px;
+  padding: 8px 11px; width: 100%;
+}
+.sortbox { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; }
+.sortbox label { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.sortbox select { width: auto; max-width: 100%; }
+.sortbox input { width: 6.5em; }
+.more { gap: 10px 18px; }
+.more .sortbox { min-width: 0; flex-wrap: wrap; }
+.toggle { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.toggle input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; font-size: 14px; color: var(--muted); padding: 0 2px; }
+.summary strong { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.tablewrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  text-align: left; font-size: 12px; font-weight: 500; color: var(--muted);
+  padding: 11px 12px; border-bottom: 1px solid var(--line); white-space: nowrap;
+}
+th.num, td.num { text-align: right; }
+th button {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+th button:hover { color: var(--accent); }
+th[aria-sort="ascending"] button, th[aria-sort="descending"] button { color: var(--accent); font-weight: 600; }
+th button .arrow { font-size: 10px; width: 1em; display: inline-block; }
+tbody td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.name .l1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; }
+.name .brand { font-weight: 600; }
+.name .nick { font-size: 12px; color: var(--muted); }
+.name .model { font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.rec { margin-left: 7px; font-family: var(--font-body, inherit); font-size: 11.5px; font-weight: 600; padding: 0 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.mmeta { display: none; font-size: 12.5px; color: var(--muted); }
+
+/* AI 查詢的規格：虛線框，跟原價屋的資料（實線框）分開 */
+.ai { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11.5px; }
+.ai b { font-weight: 600; font-size: 10.5px; color: var(--surface); background: var(--muted); border-radius: 3px; padding: 0 5px; }
+.ai span { padding: 0 6px; border: 1px dashed var(--muted); border-radius: 4px; color: var(--muted); white-space: nowrap; }
+.ai span.diff { border-color: var(--warn); color: var(--warn); }
+.ai a { font-size: 11.5px; }
+
+.use { font-size: 12.5px; padding: 2px 9px; border-radius: 4px; background: var(--accent-soft); color: var(--ink); white-space: nowrap; }
+.cap { font-size: 16px; font-weight: 600; }
+.cap small, .price small.unit { font-size: 11px; font-weight: 400; color: var(--muted); margin-left: 2px; }
+.small { display: block; font-size: 12px; color: var(--muted); }
+.price .now { font-size: 16px; font-weight: 600; }
+.price .cur { font-size: 11px; color: var(--muted); margin-right: 3px; font-weight: 400; }
+.price .was { display: block; font-size: 12px; color: var(--muted); }
+.price .was s { margin-right: 6px; }
+.price .down { color: var(--good); font-weight: 600; }
+.price .up { color: var(--hot); font-weight: 600; }
+
+.ptb { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; min-width: 96px; }
+.ptb .v { font-weight: 600; }
+.ptb .low { font-size: 11px; font-weight: 600; color: var(--surface); background: var(--good); border-radius: 3px; padding: 0 5px; margin-right: 6px; vertical-align: 1px; }
+.bar { width: 100%; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+
+.pills { display: flex; flex-wrap: wrap; gap: 5px; }
+.pill { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.pill.low_stock { color: var(--warn); border-color: var(--warn); }
+.pill.hot { color: var(--hot); border-color: var(--hot); }
+.pill.bundle, .pill.bundle_only { color: var(--accent); border-color: var(--accent); }
+
+[hidden] { display: none !important; }
+.empty { padding: 44px 20px; text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.empty p { margin: 0; }
+.btn { font: inherit; font-size: 14px; font-weight: 600; padding: 7px 16px; border-radius: 7px; border: 1px solid var(--accent); background: var(--accent); color: var(--surface); cursor: pointer; }
+
+footer { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; max-width: 65ch; }
+footer p { margin: 0; }
+a { color: var(--accent); }
+
+@media (max-width: 760px) {
+  .wrap { padding: 20px 16px 40px; gap: 14px; }
+  h1 { font-size: 22px; }
+  .flabel { flex-basis: 100%; }
+  .tablewrap { overflow-x: visible; }
+  thead { display: none; }
+  table, tbody { display: block; }
+  tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; padding: 14px; border-bottom: 1px solid var(--line); }
+  tbody tr:last-child { border-bottom: 0; }
+  tbody td { display: block; padding: 0; border: 0; }
+  tbody tr:hover td { background: none; }
+  td.c-use, td.c-cap, td.c-spec, td.c-war { display: none; }
+  td.c-name { grid-column: 1; grid-row: 1 / span 2; }
+  td.c-price { grid-column: 2; grid-row: 1; }
+  td.c-ptb { grid-column: 2; grid-row: 2; }
+  td.c-status, td.c-ai { grid-column: 1 / -1; }
+  td.c-ai:empty { display: none; }
+  td.c-status:empty { display: none; }
+  .mmeta { display: block; margin-top: 3px; }
+  .ptb { min-width: 84px; }
+  .ptb .v::before { content: "每 TB "; font-size: 11px; font-weight: 400; color: var(--muted); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar i { transition: width 0.2s ease; }
+}
+
+/* 價格走勢圖，每一頁共用。縮圖按鈕點了在下一列展開；圖的位置全部用百分比，寬度變了不用重畫 */
+.trend {
+  display: block; padding: 6px 8px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 7px; background: transparent;
+}
+.trend svg { display: block; width: 104px; height: 26px; overflow: visible; }
+.trend:hover, .trend[aria-expanded="true"] { border-color: var(--accent); }
+
+tbody tr:has(+ .past) td { border-bottom: 0; }
+tbody tr.past:hover td { background: none; }
+tbody .past td { padding: 2px 12px 20px; }
+.past figure { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 12px 28px; }
+.past figcaption { grid-column: 1 / -1; font-size: 14px; }
+.past .note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+
+.frame { padding: 8px 66px 26px 60px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.plot { position: relative; height: 190px; cursor: crosshair; touch-action: pan-y; }
+.plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.plot path, .trend path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.plot .sale { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.plot .y { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+.plot .y span { position: absolute; right: calc(100% + 8px); transform: translateY(-50%); }
+.plot .x { position: absolute; top: calc(100% + 6px); transform: translateX(-50%); white-space: nowrap; }
+.plot .dot { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); transform: translate(-50%, -50%); }
+.plot .end { position: absolute; left: calc(100% + 10px); transform: translateY(-50%); font-weight: 600; color: var(--ink); }
+.plot .cross { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--muted); }
+.plot .tip {
+  position: absolute; bottom: calc(100% - 14px); padding: 4px 9px; border-radius: 6px; white-space: nowrap; pointer-events: none;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: 0 2px 8px rgb(0 0 0 / 0.14);
+}
+.plot .tip b { display: block; font-size: 14px; color: var(--ink); }
+.plot:not(.on) :is(.cross, .tip, .here) { display: none; }
+
+.moves { list-style: none; margin: 0; padding: 0; font-size: 12.5px; font-variant-numeric: tabular-nums; max-height: 250px; overflow-y: auto; }
+.moves li { display: grid; grid-template-columns: 5.2em 4.2em 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); color: var(--muted); }
+.moves b { font-weight: 600; color: var(--ink); text-align: right; }
+.up { color: var(--hot); }
+.down { color: var(--good); }
+@media (max-width: 760px) {
+  td.c-spark { grid-column: 1 / -1; }
+  td.c-spark:empty { display: none; }
+  .trend, .trend svg { width: 100%; }
+  tbody tr.past { display: block; padding-top: 0; }
+  tbody tr:has(+ .past) { border-bottom: 0; }
+  tbody .past td { padding: 0; }
+  .past figure { grid-template-columns: minmax(0, 1fr); }
+  .frame { padding-right: 8px; padding-left: 52px; }
+  .plot .end { display: none; }
+}
+@media (max-width: 480px) {
+  .plot .x.odd { display: none; }
+}
+
+.c-change b { font-size: 16px; }
+.c-price .gone { color: var(--muted); }
+@media (max-width: 760px) {
+  td.c-low, td.c-high { display: none; }
+  td.c-change { grid-column: 2; grid-row: 2; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <nav class="tabs" aria-label="頁面"><a href="./">傳統硬碟</a><a href="ssd.html">SSD</a><a href="history.html" aria-current="page">歷史價格</a></nav>
+    <h1>硬碟歷史價格</h1>
+    <p class="sub">原價屋傳統內接硬碟 <span id="since"></span> 到 2026-12-22 的價格變化，共 <span id="total"></span> 筆，包含已經下架的。</p>
+  </header>
+
+  <section class="panel filters" aria-label="篩選條件">
+    <div class="frow">
+      <div class="search">
+        <input id="q" type="search" placeholder="搜尋型號、系列或品牌，例如 IronWolf、那嘶狼、ST8000" aria-label="搜尋型號、系列或品牌" autocomplete="off">
+      </div>
+      <div class="sortbox">
+        <label for="sort">排序</label>
+        <select id="sort">
+          <option value="change:-1">漲跌幅：漲最多的在前</option>
+          <option value="change:1">漲跌幅：跌最多的在前</option>
+          <option value="recent:-1">最近有變動的在前</option>
+          <option value="name:1">名稱：A 到 Z</option>
+          <option value="name:-1">名稱：Z 到 A</option>
+          <option value="price:1">價格：低到高</option>
+          <option value="price:-1">價格：高到低</option>
+          <option value="cap:-1">容量：大到小</option>
+          <option value="cap:1">容量：小到大</option>
+        </select>
+      </div>
+    </div>
+    <div class="frow"><span class="flabel">期間</span><div class="chips" id="period"></div></div>
+    <div class="frow"><span class="flabel">上架</span><div class="chips" id="f-listed"></div></div>
+    <div class="frow"><span class="flabel">用途</span><div class="chips" id="f-usage"></div></div>
+    <div class="frow"><span class="flabel">品牌</span><div class="chips" id="f-brand"></div></div>
+    <div class="frow"><span class="flabel">容量</span><div class="chips" id="f-cap"></div></div>
+  </section>
+
+  <div class="summary" id="summary" aria-live="polite"></div>
+
+  <section class="panel">
+    <div class="tablewrap">
+      <table id="table">
+        <thead>
+          <tr>
+            <th scope="col" data-sort="name"><button type="button">硬碟<span class="arrow"></span></button></th>
+            <th scope="col">用途</th>
+            <th scope="col" class="num" data-sort="cap"><button type="button">容量<span class="arrow"></span></button></th>
+            <th scope="col">走勢</th>
+            <th scope="col" class="num" data-sort="price"><button type="button">價格<span class="arrow"></span></button></th>
+            <th scope="col" class="num" data-sort="change"><button type="button">漲跌<span class="arrow"></span></button></th>
+            <th scope="col" class="num">期間最低</th>
+            <th scope="col" class="num">期間最高</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="empty" hidden>
+      <p>沒有符合條件的硬碟。試著放寬容量或用途。</p>
+      <button type="button" class="btn" id="reset">清除篩選</button>
+    </div>
+  </section>
+
+  <footer>
+    <p>歷史價格：2026/12/15 起是這個網站每天的紀錄，更早的取自 <a href="https://github.com/TroyWhiteTW/coolpc-crawler">coolpc-crawler</a>（MIT 授權），並用<a href="https://web.archive.org/web/2026*/https://www.coolpc.com.tw/evaluate.php">網路檔案館</a>存下的原價屋估價頁核對售價。報價來自<a href="https://www.coolpc.com.tw/evaluate.php">原價屋線上估價</a>，每天更新一次。</p>
+    <p>期間開始時還沒上架的硬碟，漲跌從它上架那天算起；已經下架的，算到下架前的價格。</p>
+    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v3.0.0">v3.0.0</a>。</p>
+  </footer>
+</div>
+
+<script>
+// 每一頁共用的篩選、排序與表格繪製。
+// 每頁自己的 <script> 要定義：DATA、GROUPS（按鈕篩選）、PICK（每組按鈕對應的欄位）、
+// TEST（用範圍判斷的按鈕組，例如容量）、SORT_KEY、DEFAULT_DIR、prepare(d)、rowHtml(d, isLowest)、
+// summaryName(d)，最後呼叫 start()。預設依每 TB 單價排序，摘要顯示最便宜的一筆；
+// 要改就傳給 start({ sort, dir, summary })，這時不需要 summaryName。
+// 「只看可單買」、系列、價格範圍這幾個篩選，頁面上沒有就跳過。
+// 按鈕篩選可以多選：每組存一個 Set，空的代表「全部」；同一組內是「或」，不同組之間是「且」。
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+const money = n => n.toLocaleString("zh-TW");
+// 當天資料裡出現過的值，排序後當按鈕選項；出現新的值時不用改網頁
+const uniq = key => [...new Set(DATA.map(d => d[key]))].sort((a, b) => (a > b) - (a < b));
+// 名稱排序：名稱相同時依容量由小到大
+const byName = (a, b) => a.name.localeCompare(b.name) || a.c - b.c;
+
+let MAX_PTB = 1;
+let state;
+const cheapest = (list, lowest) =>
+  `<span>每 TB 最低：<strong>NT$ ${money(lowest.ptb)}</strong>，${esc(summaryName(lowest))}</span>`;
+const PAGE = { sort: "ptb", dir: 1, summary: cheapest };
+const fresh = () => ({
+  q: "", series: "all", pmin: "", pmax: "", solo: false, sort: PAGE.sort, dir: PAGE.dir,
+  ...Object.fromEntries(Object.keys(GROUPS).map(group => [group, new Set()])),
+});
+
+function buildChips() {
+  for (const [group, options] of Object.entries(GROUPS)) {
+    $("f-" + group).innerHTML = [["all", "全部"], ...options]
+      .map(([value, label]) => `<button type="button" class="chip" data-group="${group}" data-value="${esc(value)}" aria-pressed="false">${esc(label)}</button>`)
+      .join("");
+  }
+}
+
+function buildSeries() {
+  const option = (value, label) => `<option value="${esc(value)}">${esc(label)}</option>`;
+  $("f-series").innerHTML = option("all", "全部") + [...new Set(DATA.map(d => d.sk))].sort((a, b) => a.localeCompare(b))
+    .map(key => option(key, key.replace("|", " ").trim() + (key.endsWith("|") ? " （未標示）" : ""))).join("");
+}
+
+function matches(d) {
+  for (const group in PICK) if (state[group].size && !state[group].has(PICK[group](d))) return false;
+  for (const group in TEST) if (state[group].size && ![...state[group]].some(key => TEST[group][key](d))) return false;
+  if (state.solo && (d.v === "bundle" || d.f.includes("bundle_only"))) return false;
+  if (state.series !== "all" && d.sk !== state.series) return false;
+  if (state.pmin !== "" && d.p < Number(state.pmin)) return false;
+  if (state.pmax !== "" && d.p > Number(state.pmax)) return false;
+  if (state.q) {
+    const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.every(word => d.hay.includes(word))) return false;
+  }
+  return true;
+}
+
+function render() {
+  const key = SORT_KEY[state.sort];
+  const missing = d => key !== undefined && key(d) === null; // 沒有值的，不管升冪降冪都排最後
+  const order = state.sort === "name" ? byName : (a, b) => key(a) - key(b);
+  const list = DATA.filter(matches).sort((a, b) => missing(a) - missing(b) || order(a, b) * state.dir || a.ptb - b.ptb || a.p - b.p);
+  const lowest = list.reduce((best, d) => (best === null || d.ptb < best.ptb ? d : best), null);
+
+  $("rows").innerHTML = list.map(d => rowHtml(d, d === lowest)).join("");
+  $("table").hidden = list.length === 0;
+  $("empty").hidden = list.length !== 0;
+
+  $("summary").innerHTML = `<span>符合 <strong>${list.length}</strong> 筆</span>` + (lowest ? PAGE.summary(list, lowest) : "");
+
+  document.querySelectorAll(".chip[data-group]").forEach(chip => {
+    const picked = state[chip.dataset.group];
+    chip.setAttribute("aria-pressed", String(chip.dataset.value === "all" ? picked.size === 0 : picked.has(chip.dataset.value)));
+  });
+  document.querySelectorAll("th[data-sort]").forEach(th => {
+    const active = th.dataset.sort === state.sort;
+    if (active) th.setAttribute("aria-sort", state.dir === 1 ? "ascending" : "descending");
+    else th.removeAttribute("aria-sort");
+    th.querySelector(".arrow").textContent = active ? (state.dir === 1 ? "▲" : "▼") : "";
+  });
+  $("sort").value = state.sort + ":" + state.dir;
+  $("q").value = state.q;
+  if ($("solo")) $("solo").checked = state.solo;
+  if ($("f-series")) $("f-series").value = state.series;
+  // 正在輸入的價格欄不要覆寫，游標才不會跳掉
+  for (const id of ["pmin", "pmax"]) if ($(id) && document.activeElement !== $(id)) $(id).value = state[id];
+}
+
+function start(page) {
+  Object.assign(PAGE, page);
+  DATA.forEach(prepare);
+  MAX_PTB = Math.max(1, ...DATA.map(d => d.ptb));
+  state = fresh();
+  buildChips();
+  if ($("f-series")) buildSeries();
+  $("total").textContent = DATA.length;
+
+  document.querySelector(".filters").addEventListener("click", event => {
+    const chip = event.target.closest(".chip[data-group]");
+    if (!chip) return;
+    const picked = state[chip.dataset.group], value = chip.dataset.value;
+    if (value === "all") picked.clear();
+    else if (picked.has(value)) picked.delete(value);
+    else picked.add(value);
+    render();
+  });
+  $("q").addEventListener("input", event => {
+    state.q = event.target.value;
+    const position = event.target.selectionStart;
+    render();
+    event.target.setSelectionRange(position, position);
+  });
+  if ($("solo")) $("solo").addEventListener("change", event => { state.solo = event.target.checked; render(); });
+  if ($("f-series")) $("f-series").addEventListener("change", event => { state.series = event.target.value; render(); });
+  for (const id of ["pmin", "pmax"]) {
+    if ($(id)) $(id).addEventListener("input", event => { state[id] = event.target.value; render(); });
+  }
+  $("sort").addEventListener("change", event => {
+    const [sort, dir] = event.target.value.split(":");
+    state.sort = sort;
+    state.dir = Number(dir);
+    render();
+  });
+  document.querySelectorAll("th[data-sort] button").forEach(button => {
+    button.addEventListener("click", () => {
+      const sort = button.closest("th").dataset.sort;
+      if (state.sort === sort) state.dir = -state.dir;
+      else { state.sort = sort; state.dir = DEFAULT_DIR[sort]; }
+      render();
+    });
+  });
+  $("reset").addEventListener("click", () => { state = fresh(); render(); });
+
+  render();
+}
+
+</script>
+<script>
+// 每一頁共用的價格走勢圖：列裡的縮圖按鈕，點了在下一列展開大圖。
+// 每筆 DATA 的 h 是價格有變動的日子：[[日期, 價格, 1 代表有特價但不知道多少], ...]。
+// 每個價格持續到下一筆為止，最後一筆持續到 TODAY；價格是 null 代表沒有上架。
+// 頁面要先呼叫 startTrend() 再呼叫 start()，並在 rowHtml 裡放 sparkHtml(d) 和 trendRow(d)。
+
+const TODAY = "2026-12-22";
+const OWN_SINCE = "2026-12-15"; // 這天起是自己的快照，之前是匯入的
+const OPEN = new Set(); // 展開走勢圖的品項
+const toNumber = day => Date.parse(day) / 864e5;
+const toDay = number => new Date(number * 864e5).toISOString().slice(0, 10);
+const dayText = day => (day.slice(0, 4) === TODAY.slice(0, 4) ? day.slice(5) : day).split("-").map(Number).join("/");
+
+let RECORD_START; // 最早有紀錄的日子
+let OLD_NOTE;
+let START, SPAN; // 現在顯示的期間：從哪天開始、共幾天。所有圖都用同一個期間，才能互相對照
+const xOf = day => ((toNumber(day) - START) / SPAN) * 100;
+
+// 換期間：重算每個品項在這段期間裡的價格變化
+function showFrom(day) {
+  START = toNumber(day);
+  SPAN = Math.max(1, toNumber(TODAY) - START);
+  for (const d of DATA) {
+    if (!d.h) continue;
+    const before = d.h.filter(point => point[0] <= day).pop();
+    d.view = [...(before ? [[day, ...before.slice(1)]] : []), ...d.h.filter(point => point[0] > day)];
+    const listed = d.view.filter(point => point[1] !== null), prices = listed.map(point => point[1]);
+    d.from = listed[0]; // 期間內整段都沒有上架時是 undefined
+    d.to = listed[listed.length - 1];
+    d.low = prices.length ? Math.min(...prices) : null;
+    d.high = prices.length ? Math.max(...prices) : null;
+    d.change = prices.length ? d.to[1] / d.from[1] - 1 : null;
+  }
+}
+
+const isListed = d => d.view[d.view.length - 1][1] !== null;
+
+function percentText(change) {
+  const percent = Math.round(change * 100);
+  return percent ? `<b class="${percent > 0 ? "up" : "down"}">${percent > 0 ? "+" : "−"}${Math.abs(percent)}%</b>` : "持平";
+}
+const changeText = d => (d.low === d.high ? "沒變" : percentText(d.change));
+
+function yScale(d) {
+  const { low, high } = d;
+  const rough = Math.max(high - low, high * 0.1) / 3, unit = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 5, 10].find(n => n * unit >= rough) * unit;
+  let bottom = Math.max(0, Math.floor(low / step - 0.3) * step), top = Math.ceil(high / step + 0.3) * step;
+  // 範圍至少涵蓋售價的 10%，小幅變動才不會看起來像暴漲暴跌
+  while (top - bottom < high * 0.1) {
+    if (bottom > 0 && low - bottom <= top - high) bottom -= step;
+    else top += step;
+  }
+  const ticks = [];
+  for (let value = bottom; value <= top; value += step) ticks.push(value);
+  return { ticks, y: price => ((top - price) / (top - bottom)) * 100 };
+}
+
+function dateTicks() {
+  const ticks = [];
+  if (SPAN <= 45) {
+    for (let number = START; number <= toNumber(TODAY); number += 7) ticks.push([xOf(toDay(number)), dayText(toDay(number))]);
+    return ticks;
+  }
+  const every = [1, 2, 3, 4, 6, 12].find(n => SPAN / 30 / n <= 9) || 12, date = new Date(START * 864e5);
+  for (date.setUTCDate(1); ; ) {
+    date.setUTCMonth(date.getUTCMonth() + 1);
+    const day = date.toISOString().slice(0, 10), month = date.getUTCMonth();
+    if (day > TODAY) return ticks;
+    if (month % every === 0) ticks.push([xOf(day), month ? month + 1 + "月" : date.getUTCFullYear()]);
+  }
+}
+
+// 每個價格從 from 到 to（都是圖上的橫向百分比）
+const spans = d => d.view.map(([day, price, sale], i) => ({
+  price, sale, from: xOf(day), to: xOf(i + 1 < d.view.length ? d.view[i + 1][0] : TODAY),
+}));
+
+function lineSvg(d, y) {
+  let path = "", before = null;
+  for (const { price, from, to } of spans(d)) {
+    if (price !== null) path += (before !== null && before !== price ? `M${from} ${y(before)}V${y(price)}` : "") + `M${from} ${y(price)}H${to}`;
+    before = price;
+  }
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${path}"/></svg>`;
+}
+
+function chartHtml(d) {
+  const { ticks, y } = yScale(d), last = d.view[d.view.length - 1], [fromDay, fromPrice] = d.from, price = d.to[1];
+  const sales = spans(d).filter(span => span.sale).map(({ from, to }) => `<div class="sale" style="left:${from}%;width:${to - from}%"></div>`).join("");
+
+  const range = d.low === d.high
+    ? `${dayText(fromDay)} 起標價都是 NT$ ${money(price)}` + (isListed(d) ? "" : `，${dayText(last[0])} 下架`)
+    : `${dayText(fromDay)} 的 NT$ ${money(fromPrice)} → ${isListed(d) ? "現在" : dayText(last[0]) + " 下架前"} NT$ ${money(price)}（${changeText(d)}），期間最低 ${money(d.low)}、最高 ${money(d.high)}`;
+  const notes = [];
+  if (sales) notes.push("淡色底是下殺期間，實際售價更低，但沒有記到是多少。");
+  if (d.view.some(point => point[1] === null)) notes.push("線斷開的地方是沒有上架。");
+  if (fromDay < OWN_SINCE) notes.push(OLD_NOTE);
+
+  return `<figure>
+<figcaption>${range}</figcaption>
+<div><div class="frame"><div class="plot" data-at="${d.at}" tabindex="0" role="img" aria-label="${esc(d.m || d.n)} 的價格走勢圖，每次變動列在圖的旁邊。左右方向鍵可以逐次查看。">
+  ${ticks.map(value => `<div class="y" style="top:${y(value)}%"><span>${money(value)}</span></div>`).join("")}
+  ${dateTicks().map(([x, label], i) => `<span class="x${i % 2 ? " odd" : ""}" style="left:${x}%">${label}</span>`).join("")}
+  ${sales}<div class="cross"></div>
+  ${lineSvg(d, y)}
+  ${isListed(d) ? `<span class="dot" style="left:100%;top:${y(price)}%"></span><span class="end" style="top:${y(price)}%">${money(price)}</span>` : ""}
+  <span class="dot here"></span><div class="tip"><b></b><span></span></div>
+</div></div>
+${notes.length ? `<p class="note">${notes.join("")}</p>` : ""}</div>
+<ol class="moves" aria-label="價格變動，新的在前">${movesHtml(d)}</ol>
+</figure>`;
+}
+
+function movesHtml(d) {
+  let last = null; // 上一個有標價的價格
+  return d.view.map(([day, price, sale], i) => {
+    const before = d.view[i - 1];
+    let note = "";
+    if (price === null) note = "沒有上架";
+    else if (!before) note = d.h[0][0] < day ? "期間開始" : day === RECORD_START ? "開始記錄" : "首次上架";
+    else if (last !== null && price !== last) note = price > last ? `<span class="up">↑ ${money(price - last)}</span>` : `<span class="down">↓ ${money(last - price)}</span>`;
+    else if (before[1] === null) note = "重新上架";
+    else if (!sale) note = "下殺結束";
+    if (sale) note += " 下殺中";
+    if (price !== null) last = price;
+    return `<li><span>${dayText(day)}</span><b>${price === null ? "–" : money(price)}</b><span>${note}</span></li>`;
+  }).reverse().join("");
+}
+
+// 縮圖按鈕。沒有歷史價格的品項不放
+const sparkHtml = d => (d.h && d.from
+  ? `<button type="button" class="trend" data-at="${d.at}" aria-expanded="${OPEN.has(d)}" aria-label="${esc(d.m || d.n)} 的價格走勢" title="${dayText(d.from[0])} 起的價格走勢">${lineSvg(d, yScale(d).y)}</button>` : "");
+
+// 展開時接在品項下面的那一列
+const trendRow = d => (OPEN.has(d) && d.h && d.from ? `<tr class="past"><td colspan="${$("table").tHead.rows[0].cells.length}">${chartHtml(d)}</td></tr>` : "");
+
+function showDay(plot, day) {
+  document.querySelectorAll(".plot.on").forEach(other => other.classList.remove("on"));
+  const d = DATA[plot.dataset.at], [, price, sale] = d.view.filter(point => point[0] <= day).pop() || [day, null];
+  const x = xOf(day), tip = plot.querySelector(".tip"), here = plot.querySelector(".here");
+  plot.querySelector(".cross").style.left = x + "%";
+  here.style.left = x + "%";
+  here.style.top = price === null ? "" : yScale(d).y(price) + "%";
+  here.hidden = price === null;
+  tip.style.left = x + "%";
+  tip.style.transform = `translateX(${-x}%)`; // 靠近左右邊緣時不會超出圖外
+  tip.querySelector("b").textContent = price === null ? "沒有上架" : "NT$ " + money(price);
+  tip.querySelector("span").textContent = dayText(day) + (sale ? "，下殺中，實際更低" : "");
+  plot.dataset.day = day;
+  plot.classList.add("on");
+}
+
+function pointAt(event) {
+  const plot = event.target.closest(".plot");
+  if (!plot) return;
+  const box = plot.getBoundingClientRect(), share = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+  showDay(plot, toDay(START + Math.round(share * SPAN)));
+}
+
+// oldNote：看到自己開始存快照以前的價格時，圖下方要加的說明
+function startTrend(oldNote) {
+  OLD_NOTE = oldNote;
+  DATA.forEach((d, at) => { d.at = at; });
+  RECORD_START = DATA.filter(d => d.h).map(d => d.h[0][0]).sort()[0] || TODAY;
+  showFrom(RECORD_START);
+
+  const rows = $("rows");
+  rows.addEventListener("click", event => {
+    const button = event.target.closest(".trend");
+    if (!button) return;
+    const d = DATA[button.dataset.at];
+    if (!OPEN.delete(d)) OPEN.add(d);
+    render();
+    document.querySelector(`.trend[data-at="${d.at}"]`).focus(); // 整張表重畫過，把焦點放回同一個按鈕
+  });
+  rows.addEventListener("pointermove", pointAt);
+  rows.addEventListener("pointerdown", pointAt);
+  rows.addEventListener("pointerout", event => {
+    const plot = event.target.closest(".plot");
+    if (plot && event.pointerType === "mouse" && !plot.contains(event.relatedTarget)) plot.classList.remove("on");
+  });
+  rows.addEventListener("focusin", event => { if (event.target.matches(".plot:focus-visible")) showDay(event.target, TODAY); });
+  rows.addEventListener("focusout", event => { if (event.target.matches(".plot")) event.target.classList.remove("on"); });
+  rows.addEventListener("keydown", event => {
+    if (!event.target.matches(".plot")) return;
+    const days = [...new Set([...DATA[event.target.dataset.at].view.map(point => point[0]), TODAY])], now = event.target.dataset.day || TODAY;
+    const day = { ArrowLeft: days.filter(d => d < now).pop(), ArrowRight: days.find(d => d > now), Home: days[0], End: TODAY }[event.key];
+    if (!day) return;
+    event.preventDefault();
+    showDay(event.target, day);
+  });
+}
+
+// 硬碟頁和歷史價格頁共用：硬碟名稱、規格的顯示和篩選範圍。
+
+const HDD_NOTE = "2026/12/14 以前的調價，部分是從前後幾天的紀錄推算的，日期可能差幾天。";
+const USAGE = { desktop: "桌上型", nas: "NAS", surveillance: "監控", enterprise: "企業級", laptop: "2.5吋筆記型" };
+const CAPS = [["s", "4TB 以下"], ["m", "6–10TB"], ["l", "12–18TB"], ["xl", "20TB 以上"]];
+const IN_CAP = { s: d => d.c <= 4, m: d => d.c >= 6 && d.c <= 10, l: d => d.c >= 12 && d.c <= 18, xl: d => d.c >= 20 };
+const capText = c => (c < 1 ? c * 1000 + "GB" : c + "TB");
+const capHtml = d => `<span class="cap">${d.c < 1 ? d.c * 1000 : d.c}<small>${d.c < 1 ? "GB" : "TB"}</small></span>`;
+const nickHtml = d => (d.s && d.sr && d.sr.toLowerCase() !== d.s.toLowerCase() ? `<span class="nick">${esc(d.sr)}</span>` : "");
+const driveName = d => [d.b, d.s || d.sr].filter(Boolean).join(" ").toLowerCase(); // 排序用
+const driveWords = d => [d.b, d.m, d.s, d.sr, USAGE[d.u]].filter(Boolean).join(" ").toLowerCase(); // 搜尋用
+function seriesLabel(d) {
+  const series = d.s || d.sr || "";
+  // 「WD」+「WD Blue」會重複品牌，顯示時去掉系列名開頭的品牌
+  return series.startsWith(d.b + " ") ? series.slice(d.b.length + 1) : series;
+}
+
+</script>
+<script>
+const DATA = [{"b":"Toshiba","m":"DT02ABA200","c":2.0,"sr":null,"s":null,"u":"desktop","v":"bundle","h":[["2026-09-08",4990]]},{"b":"Toshiba","m":"DT02ABA200","c":2.0,"sr":null,"s":null,"u":"desktop","v":"standard","h":[["2026-08-07",4990],["2026-09-08",5490],["2026-10-02",5890]]},{"b":"Toshiba","m":"HDWD240UZSVA","c":4.0,"sr":"P300系列","s":"P300","u":"desktop","v":"standard","h":[["2026-04-02",5890],["2026-06-01",6190],["2026-07-20",6790],["2026-10-02",6890]]},{"b":"Toshiba","m":"HDWD320UZSVA","c":2.0,"sr":"P300系列","s":"P300","u":"desktop","v":"standard","h":[["2026-04-02",4290],["2026-06-01",4790],["2026-07-20",5790],["2026-09-01",null],["2026-10-04",5790],["2026-11-03",null]]},{"b":"Toshiba","m":"HDWG51CAZSTA","c":12.0,"sr":"NAS碟","s":null,"u":"nas","v":"standard","h":[["2026-04-02",14500],["2026-06-01",18900],["2026-10-02",19300]]},{"b":"Toshiba","m":"HDWG51EAZSTA","c":14.0,"sr":"NAS碟","s":null,"u":"nas","v":"standard","h":[["2026-04-02",18190],["2026-06-01",22700],["2026-10-02",23500],["2026-11-06",25000]]},{"b":"Toshiba","m":"HDWG51GAZSTA","c":16.0,"sr":"NAS碟","s":null,"u":"nas","v":"standard","h":[["2026-04-02",19700],["2026-06-01",24700],["2026-10-02",25700],["2026-11-06",28900]]},{"b":"Toshiba","m":"HDWG51JAZSTA","c":18.0,"sr":"NAS碟","s":null,"u":"nas","v":"standard","h":[["2026-04-02",21700],["2026-06-01",26700],["2026-10-02",27700],["2026-11-06",36100]]},{"b":"Toshiba","m":"HDWG62AAZSTA","c":20.0,"sr":"NAS碟","s":null,"u":"nas","v":"standard","h":[["2026-04-02",24190],["2026-06-01",29700],["2026-10-02",31900],["2026-11-06",39700]]},{"b":"Toshiba","m":"HDWG62CAZSTA","c":22.0,"sr":"NAS碟","s":null,"u":"nas","v":"standard","h":[["2026-04-02",25390],["2026-06-01",33000],["2026-10-02",35300],["2026-11-06",44300]]},{"b":"Toshiba","m":"HDWG71AAZSTA","c":10.0,"sr":"NAS碟","s":null,"u":"nas","v":"standard","h":[["2026-04-02",12900],["2026-06-01",16700],["2026-10-02",16900]]},{"b":"Toshiba","m":"HDWG740AZSTC","c":4.0,"sr":"NAS碟","s":null,"u":"nas","v":"standard","h":[["2026-04-02",7390],["2026-06-01",9590],["2026-10-02",9700]]},{"b":"Toshiba","m":"HDWG760AZSTA","c":6.0,"sr":"NAS碟","s":null,"u":"nas","v":"standard","h":[["2026-04-02",9390],["2026-06-01",12290],["2026-10-02",12490]]},{"b":"Toshiba","m":"HDWG780AZSTA","c":8.0,"sr":"NAS碟","s":null,"u":"nas","v":"standard","h":[["2026-04-30",11300],["2026-06-01",14390],["2026-10-02",14590]]},{"b":"Toshiba","m":"HDWR740UZSVA","c":4.0,"sr":"X300系列","s":"X300","u":"desktop","v":"standard","h":[["2026-04-02",7290],["2026-06-01",8890],["2026-10-30",null]]},{"b":"Toshiba","m":"HDWR760UZSVA","c":6.0,"sr":"X300系列","s":"X300","u":"desktop","v":"standard","h":[["2026-04-02",9390],["2026-06-01",10990]]},{"b":"Toshiba","m":"HDWT720UZSVA","c":2.0,"sr":"S300系列","s":"S300","u":"surveillance","v":"standard","h":[["2026-04-02",4490],["2026-06-01",4990],["2026-07-20",5790],["2026-10-02",5990],["2026-11-23",5700]]},{"b":"Toshiba","m":"HDWT840UZSVA","c":4.0,"sr":"S300系列","s":"S300","u":"surveillance","v":"standard","h":[["2026-04-02",6360],["2026-06-01",6990],["2026-07-20",7790],["2026-10-02",7890]]},{"b":"Toshiba","m":"HDWT860UZSVA","c":6.0,"sr":"S300系列","s":"S300","u":"surveillance","v":"standard","h":[["2026-04-28",8390],["2026-06-01",9390],["2026-07-20",9790],["2026-10-02",9890]]},{"b":"Toshiba","m":"HDWTA40UZSVA","c":4.0,"sr":"S300 Pro系列","s":"S300 Pro","u":"surveillance","v":"standard","h":[["2026-04-30",7390],["2026-06-01",9490],["2026-10-02",9900]]},{"b":"Toshiba","m":"HDWTA60UZSVA","c":6.0,"sr":"S300 Pro系列","s":"S300 Pro","u":"surveillance","v":"standard","h":[["2026-04-02",9590],["2026-06-01",11390],["2026-10-02",12490]]},{"b":"Toshiba","m":"HDWTA80UZSVA","c":8.0,"sr":"S300 Pro系列","s":"S300 Pro","u":"surveillance","v":"standard","h":[["2026-04-30",12100],["2026-06-01",13900]]},{"b":"Toshiba","m":"MG09ACA12TE","c":12.0,"sr":"企業級","s":null,"u":"enterprise","v":"standard","h":[["2026-04-02",16300],["2026-06-01",21200],["2026-10-02",23900]]},{"b":"Toshiba","m":"MG10ACA20TE","c":20.0,"sr":"企業級","s":null,"u":"enterprise","v":"standard","h":[["2026-04-28",25450],["2026-06-01",33000],["2026-07-31",null]]},{"b":"Toshiba","m":"MG10ADA400E","c":4.0,"sr":"企業級","s":null,"u":"enterprise","v":"standard","h":[["2026-04-28",8900],["2026-06-01",11500],["2026-10-02",13200],["2026-11-28",null]]},{"b":"Toshiba","m":"MG10ADA800E","c":8.0,"sr":"企業級","s":null,"u":"enterprise","v":"standard","h":[["2026-04-30",12750],["2026-06-01",18700],["2026-10-02",17100]]},{"b":"Toshiba","m":"MG10ADA800E-V","c":8.0,"sr":"S300 AI系列","s":"S300 AI","u":"surveillance","v":"standard","h":[["2026-10-07",14890]]},{"b":"Toshiba","m":"MQ04ABD200","c":2.0,"sr":null,"s":null,"u":"laptop","v":"standard","h":[["2026-04-02",4690],["2026-06-01",6190],["2026-07-20",6590],["2026-10-02",6790]]},{"b":"Toshiba","m":"MQ04ABF100","c":1.0,"sr":null,"s":null,"u":"laptop","v":"standard","h":[["2026-12-19",4250]]},{"b":"Seagate","m":"ST10000NM0017B","c":10.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","v":"standard","h":[["2026-04-30",12890],["2026-05-04",14890],["2026-07-07",16390],["2026-10-02",17390],["2026-10-03",16390],["2026-10-05",17390],["2026-10-21",null]]},{"b":"Seagate","m":"ST10000NM017B","c":10.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","v":"standard","h":[["2026-10-21",17390]]},{"b":"Seagate","m":"ST10000NT001","c":10.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","v":"standard","h":[["2026-04-02",10890],["2026-04-08",11890],["2026-05-04",13890],["2026-07-07",15390],["2026-10-01",null]]},{"b":"Seagate","m":"ST10000VE001","c":10.0,"sr":"監控鷹AI","s":"SkyHawk AI","u":"surveillance","v":"standard","h":[["2026-04-02",11990],["2026-05-04",13890],["2026-07-07",15390],["2026-10-02",16390],["2026-10-03",15390],["2026-10-05",16390]]},{"b":"Seagate","m":"ST10000VN000","c":10.0,"sr":"那嘶狼","s":"IronWolf","u":"nas","v":"standard","h":[["2026-04-02",9890],["2026-04-08",10890],["2026-05-04",12390],["2026-07-07",13890],["2026-10-02",14890],["2026-10-03",13890],["2026-10-05",14890]]},{"b":"Seagate","m":"ST1000DM014","c":1.0,"sr":"新梭魚","s":"BarraCuda","u":"desktop","v":"standard","h":[["2026-04-02",2890],["2026-04-08",2950],["2026-04-17",null],["2026-04-30",2950],["2026-05-01",null],["2026-05-27",3590],["2026-06-25",null]]},{"b":"Seagate","m":"ST1000LM048","c":1.0,"sr":"新梭魚","s":"BarraCuda","u":"laptop","v":"standard","h":[["2026-04-02",2690],["2026-05-04",3390],["2026-08-07",null]]},{"b":"Seagate","m":"ST12000NM000J","c":12.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","v":"standard","h":[["2026-04-02",12590],["2026-04-08",13390],["2026-05-08",null]]},{"b":"Seagate","m":"ST12000NM002H","c":12.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","v":"standard","h":[["2026-04-02",13390],["2026-04-08",14890],["2026-05-04",17390],["2026-07-07",18890],["2026-10-02",19890],["2026-10-03",18890],["2026-10-05",19890]]},{"b":"Seagate","m":"ST12000NT001","c":12.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","v":"standard","h":[["2026-04-02",12390],["2026-04-08",13890],["2026-05-04",16390],["2026-07-07",17890],["2026-10-02",18890],["2026-10-03",17890],["2026-10-05",18890]]},{"b":"Seagate","m":"ST12000VN0008","c":12.0,"sr":"那嘶狼","s":"IronWolf","u":"nas","v":"standard","h":[["2026-04-02",11390],["2026-04-08",12890],["2026-05-04",14890],["2026-07-07",16390],["2026-10-02",17390],["2026-10-03",16390],["2026-10-05",17390]]},{"b":"Seagate","m":"ST16000DM001","c":16.0,"sr":"新梭魚","s":"BarraCuda","u":"desktop","v":"standard","h":[["2026-09-10",18890],["2026-11-06",14350],["2026-11-13",18890],["2026-12-07",14350],["2026-12-14",null],["2026-12-20",18890]]},{"b":"Seagate","m":"ST16000NM002H","c":16.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","v":"standard","h":[["2026-04-02",16890],["2026-04-08",18890],["2026-05-04",21890],["2026-07-07",23890],["2026-10-02",null]]},{"b":"Seagate","m":"ST16000NT001","c":16.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","v":"standard","h":[["2026-04-02",15890],["2026-04-08",17890],["2026-05-04",20890],["2026-07-07",22890],["2026-10-02",24390],["2026-10-03",22890],["2026-10-05",24390]]},{"b":"Seagate","m":"ST20000DM001","c":20.0,"sr":"新梭魚","s":"BarraCuda","u":"desktop","v":"standard","h":[["2026-08-18",23530],["2026-10-02",23390],["2026-11-06",16050],["2026-11-13",23390],["2026-11-14",null],["2026-12-20",23390]]},{"b":"Seagate","m":"ST20000NM002H","c":20.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","v":"standard","h":[["2026-04-02",20390],["2026-04-08",22890],["2026-05-04",26890],["2026-07-07",28890],["2026-10-02",30890],["2026-10-03",28890],["2026-10-05",30890],["2026-12-01",31390]]},{"b":"Seagate","m":"ST20000NT001","c":20.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","v":"standard","h":[["2026-04-02",19390],["2026-04-08",21890],["2026-05-04",25890],["2026-07-07",27890],["2026-10-02",29890],["2026-10-03",27890],["2026-10-05",29890],["2026-12-01",30390]]},{"b":"Seagate","m":"ST20000VE003","c":20.0,"sr":"監控鷹AI","s":"SkyHawk AI","u":"surveillance","v":"standard","h":[["2026-07-28",27890],["2026-10-02",29890],["2026-10-03",27890],["2026-10-05",29890],["2026-12-01",30390]]},{"b":"Seagate","m":"ST2000DM008","c":2.0,"sr":"新梭魚","s":"BarraCuda","u":"desktop","v":"standard","h":[["2026-04-02",3490],["2026-04-08",3950],["2026-06-10",null],["2026-08-29",4990],["2026-10-02",5550],["2026-10-03",4950],["2026-10-05",5550]]},{"b":"Seagate","m":"ST2000LM015","c":2.0,"sr":"新梭魚","s":"BarraCuda","u":"laptop","v":"standard","h":[["2026-04-02",3490],["2026-05-04",4390],["2026-11-11",null],["2026-11-17",4390],["2026-11-24",null]]},{"b":"Seagate","m":"ST2000VN003","c":2.0,"sr":"那嘶狼","s":"IronWolf","u":"nas","v":"standard","h":[["2026-04-30",4450],["2026-05-04",4650],["2026-07-07",5550],["2026-10-02",6150],["2026-10-03",5550],["2026-10-05",6150]]},{"b":"Seagate","m":"ST24000DM001","c":24.0,"sr":"新梭魚","s":"BarraCuda","u":"desktop","v":"standard","h":[["2026-07-28",27890],["2026-10-04",null],["2026-10-21",27890],["2026-11-27",27890,1],["2026-12-07",27890]]},{"b":"Seagate","m":"ST24000NM002H","c":24.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","v":"standard","h":[["2026-04-02",23890],["2026-04-08",26890],["2026-05-04",31890],["2026-07-07",33890],["2026-10-02",36390],["2026-10-03",33890],["2026-10-05",36390],["2026-12-01",37490]]},{"b":"Seagate","m":"ST24000NT002","c":24.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","v":"standard","h":[["2026-04-02",22890],["2026-04-08",25890],["2026-05-04",30890],["2026-07-07",32890],["2026-10-02",35390],["2026-10-03",32890],["2026-10-05",35390],["2026-12-01",36490]]},{"b":"Seagate","m":"ST24000VE002","c":24.0,"sr":"監控鷹AI","s":"SkyHawk AI","u":"surveillance","v":"standard","h":[["2026-11-18",35390],["2026-12-01",36490]]},{"b":"Seagate","m":"ST28000NT000","c":28.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","v":"standard","h":[["2026-04-02",26390],["2026-04-08",29390],["2026-05-04",35890],["2026-07-07",37890],["2026-10-02",40890],["2026-10-03",37890],["2026-10-05",40890],["2026-12-01",42490]]},{"b":"Seagate","m":"ST30000NM004K","c":30.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","v":"standard","h":[["2026-06-11",39390],["2026-07-07",40890],["2026-10-02",43890],["2026-10-03",40890],["2026-10-05",43890],["2026-12-01",46490]]},{"b":"Seagate","m":"ST30000NT011","c":30.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","v":"standard","h":[["2026-04-02",27890],["2026-04-08",31390],["2026-04-23",null],["2026-06-11",38390],["2026-06-27",null],["2026-07-25",39890],["2026-10-02",42890],["2026-10-03",39890],["2026-10-05",42890],["2026-12-01",45490]]},{"b":"Seagate","m":"ST32000NM004K","c":32.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","v":"standard","h":[["2026-04-02",31580],["2026-04-08",34390],["2026-04-23",null],["2026-07-25",42890],["2026-10-02",45890],["2026-10-03",42890],["2026-10-05",45890],["2026-12-01",49490]]},{"b":"Seagate","m":"ST32000NT000","c":32.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","v":"standard","h":[["2026-04-02",29490],["2026-04-08",33390],["2026-04-23",null],["2026-08-07",41890],["2026-10-02",44890],["2026-10-03",41890],["2026-10-05",44890],["2026-10-29",null]]},{"b":"Seagate","m":"ST32000VE000","c":32.0,"sr":"監控鷹AI","s":"SkyHawk AI","u":"surveillance","v":"standard","h":[["2026-11-18",44890],["2026-12-01",48490]]},{"b":"Seagate","m":"ST4000DM004","c":4.0,"sr":"新梭魚","s":"BarraCuda","u":"desktop","v":"standard","h":[["2026-04-02",4990],["2026-04-13",4950],["2026-05-04",5450],["2026-07-07",6250],["2026-10-02",6750],["2026-10-03",6250],["2026-10-05",6750]]},{"b":"Seagate","m":"ST4000NM024B","c":4.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","v":"standard","h":[["2026-08-18",9490],["2026-10-02",9950],["2026-10-03",9450],["2026-10-05",9950],["2026-10-06",null]]},{"b":"Seagate","m":"ST4000NT001","c":4.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","v":"standard","h":[["2026-04-30",6450],["2026-05-04",7150],["2026-07-07",8450],["2026-10-02",8950],["2026-10-03",8450],["2026-10-05",8950]]},{"b":"Seagate","m":"ST4000VN006","c":4.0,"sr":"那嘶狼","s":"IronWolf","u":"nas","v":"standard","h":[["2026-04-02",4990],["2026-04-08",5450],["2026-05-04",5650],["2026-07-07",6950],["2026-10-02",7550],["2026-10-03",6950],["2026-10-05",7550]]},{"b":"Seagate","m":"ST4000VX016","c":4.0,"sr":"監控鷹","s":"SkyHawk","u":"surveillance","v":"standard","h":[["2026-07-28",6850],["2026-10-02",7450],["2026-10-03",6850],["2026-10-05",7450]]},{"b":"Seagate","m":"ST6000VN006","c":6.0,"sr":"那嘶狼","s":"IronWolf","u":"nas","v":"standard","h":[["2026-07-25",10450]]},{"b":"Seagate","m":"ST6000VX009","c":6.0,"sr":"監控鷹","s":"SkyHawk","u":"surveillance","v":"standard","h":[["2026-04-02",6750],["2026-05-04",8450],["2026-07-07",10350],["2026-10-02",11150],["2026-10-03",10350],["2026-10-05",11150]]},{"b":"Seagate","m":"ST8000DM004","c":8.0,"sr":"新梭魚","s":"BarraCuda","u":"desktop","v":"standard","h":[["2026-04-02",7590],["2026-04-08",7890],["2026-05-04",9390],["2026-07-07",10890],["2026-12-08",9150],["2026-12-15",10890]]},{"b":"Seagate","m":"ST8000NM017B","c":8.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","v":"standard","h":[["2026-04-02",10390],["2026-04-08",10890],["2026-05-04",12390],["2026-07-07",14390],["2026-10-02",15390],["2026-10-03",14390],["2026-10-05",15390]]},{"b":"Seagate","m":"ST8000NT001","c":8.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","v":"standard","h":[["2026-04-02",9390],["2026-04-08",9890],["2026-05-04",11390],["2026-07-07",11890],["2026-08-18",13390],["2026-10-02",14390],["2026-10-03",13390],["2026-10-05",14390]]},{"b":"Seagate","m":"ST8000VE001","c":8.0,"sr":"監控鷹AI","s":"SkyHawk AI","u":"surveillance","v":"standard","h":[["2026-04-02",9390],["2026-04-08",9890],["2026-05-04",11390],["2026-07-07",13390],["2026-10-02",14390],["2026-10-03",13390],["2026-10-05",14390]]},{"b":"Seagate","m":"ST8000VN002","c":8.0,"sr":"那嘶狼","s":"IronWolf","u":"nas","v":"standard","h":[["2026-04-02",8390],["2026-04-08",8890],["2026-05-04",9890],["2026-07-07",11890],["2026-10-02",12890],["2026-10-03",11890],["2026-10-05",12890],["2026-12-08",11150],["2026-12-15",12890]]},{"b":"WD","m":"WD100EAGZ","c":10.0,"sr":"藍標","s":"WD Blue","u":"desktop","v":"standard","h":[["2026-06-17",14890],["2026-10-19",16390],["2026-10-30",null],["2026-11-24",16390]]},{"b":"WD","m":"WD100EFGX","c":10.0,"sr":"紅標Plus","s":"WD Red Plus","u":"nas","v":"standard","h":[["2026-04-05",11390],["2026-04-09",12490],["2026-04-17",null]]},{"b":"WD","m":"WD102PURP","c":10.0,"sr":"紫標PRO","s":"WD Purple Pro","u":"surveillance","v":"standard","h":[["2026-04-05",10990],["2026-04-09",13990],["2026-06-02",17490],["2026-12-02",19590]]},{"b":"WD","m":"WD103KRYZ","c":10.0,"sr":"金標","s":"WD Gold","u":"enterprise","v":"standard","h":[["2026-04-02",11990],["2026-04-09",14990],["2026-06-02",18490],["2026-10-19",19590]]},{"b":"WD","m":"WD10EARZ","c":1.0,"sr":"藍標","s":"WD Blue","u":"desktop","v":"standard","h":[["2026-04-02",2990],["2026-04-09",3490],["2026-06-02",4290],["2026-07-07",4890]]},{"b":"WD","m":"WD122KFBX","c":12.0,"sr":"紅標PRO","s":"WD Red Pro","u":"nas","v":"standard","h":[["2026-07-20",19890],["2026-10-19",23490]]},{"b":"WD","m":"WD122KRYZ","c":12.0,"sr":"金標","s":"WD Gold","u":"enterprise","v":"standard","h":[["2026-04-02",13190],["2026-04-09",17590],["2026-06-02",21490],["2026-10-19",23490]]},{"b":"WD","m":"WD122PURP","c":12.0,"sr":"紫標PRO","s":"WD Purple Pro","u":"surveillance","v":"standard","h":[["2026-04-02",11990],["2026-04-09",16590],["2026-06-02",19890],["2026-12-02",23490]]},{"b":"WD","m":"WD161KFGX","c":16.0,"sr":"紅標PRO","s":"WD Red Pro","u":"nas","v":"standard","h":[["2026-04-02",16990],["2026-04-09",20990],["2026-06-02",26890],["2026-10-19",35890]]},{"b":"WD","m":"WD161KRYZ","c":16.0,"sr":"金標","s":"WD Gold","u":"enterprise","v":"bundle","h":[["2026-12-19",34590]]},{"b":"WD","m":"WD161KRYZ","c":16.0,"sr":"金標","s":"WD Gold","u":"enterprise","v":"standard","h":[["2026-04-02",15990],["2026-04-09",21990],["2026-06-02",28490],["2026-10-19",35890]]},{"b":"WD","m":"WD181KRYZ","c":18.0,"sr":"金標","s":"WD Gold","u":"enterprise","v":"standard","h":[["2026-04-02",16990],["2026-04-09",24990],["2026-06-02",29890],["2026-10-19",39890]]},{"b":"WD","m":"WD203KRYZ","c":20.0,"sr":"金標","s":"WD Gold","u":"enterprise","v":"standard","h":[["2026-04-02",18990],["2026-04-09",27590],["2026-06-02",33490],["2026-10-19",44690]]},{"b":"WD","m":"WD20EFPX","c":2.0,"sr":"紅標Plus","s":"WD Red Plus","u":"nas","v":"standard","h":[["2026-04-02",3790],["2026-04-09",4290],["2026-06-02",4890],["2026-07-07",6190]]},{"b":"WD","m":"WD20EZBX","c":2.0,"sr":"藍標","s":"WD Blue","u":"desktop","v":"standard","h":[["2026-05-27",4350],["2026-06-02",4890],["2026-07-07",5890]]},{"b":"WD","m":"WD20SPZX","c":2.0,"sr":"藍標","s":"WD Blue","u":"laptop","v":"standard","h":[["2026-04-05",4590],["2026-04-09",4490],["2026-06-02",4890],["2026-07-07",6690],["2026-11-21",null]]},{"b":"WD","m":"WD23PURZ","c":2.0,"sr":"紫標","s":"WD Purple","u":"surveillance","v":"standard","h":[["2026-05-27",4590],["2026-06-02",5290],["2026-07-07",6090],["2026-11-18",null],["2026-11-24",6090]]},{"b":"WD","m":"WD242KRYZ","c":24.0,"sr":"金標","s":"WD Gold","u":"enterprise","v":"standard","h":[["2026-06-17",39890],["2026-10-19",53590]]},{"b":"WD","m":"WD261KRYZ","c":26.0,"sr":"金標","s":"WD Gold","u":"enterprise","v":"standard","h":[["2026-04-02",27990],["2026-04-09",35590],["2026-06-02",43490],["2026-10-19",57890],["2026-11-12",39888]]},{"b":"WD","m":"WD30EZZX","c":3.0,"sr":"藍標","s":"WD Blue","u":"desktop","v":"standard","h":[["2026-04-02",3990],["2026-04-09",4590],["2026-06-02",6390],["2026-10-20",null]]},{"b":"WD","m":"WD34PURZ","c":3.0,"sr":"紫標","s":"WD Purple","u":"surveillance","v":"standard","h":[["2026-04-02",3990],["2026-04-09",4690],["2026-05-27",4990],["2026-06-02",6690],["2026-12-09",null]]},{"b":"WD","m":"WD4004FRYZ","c":4.0,"sr":"金標","s":"WD Gold","u":"enterprise","v":"standard","h":[["2026-04-30",7990],["2026-06-02",9890],["2026-09-09",null]]},{"b":"WD","m":"WD4006FZBX","c":4.0,"sr":"黑標","s":null,"u":"desktop","v":"standard","h":[["2026-04-02",6490],["2026-04-09",7490],["2026-04-30",null]]},{"b":"WD","m":"WD40EFZZ","c":4.0,"sr":"紅標Plus","s":"WD Red Plus","u":"nas","v":"standard","h":[["2026-04-02",4990],["2026-04-09",5590],["2026-06-02",7890]]},{"b":"WD","m":"WD40EZZX","c":4.0,"sr":"藍標","s":"WD Blue","u":"desktop","v":"standard","h":[["2026-04-02",4690],["2026-04-09",5590],["2026-06-02",6890]]},{"b":"WD","m":"WD60EZAX","c":6.0,"sr":"藍標","s":"WD Blue","u":"desktop","v":"standard","h":[["2026-04-02",6690],["2026-04-09",7590],["2026-06-02",9090]]},{"b":"WD","m":"WD64PURZ","c":6.0,"sr":"紫標","s":"WD Purple","u":"surveillance","v":"standard","h":[["2026-06-17",9890],["2026-12-02",10890]]},{"b":"WD","m":"WD8002PURP","c":8.0,"sr":"紫標PRO","s":"WD Purple Pro","u":"surveillance","v":"standard","h":[["2026-04-09",10990],["2026-06-02",14290],["2026-12-02",15590]]},{"b":"WD","m":"WD8005FRYZ","c":8.0,"sr":"金標","s":"WD Gold","u":"enterprise","v":"standard","h":[["2026-04-02",9890],["2026-04-09",11990],["2026-06-02",15290],["2026-10-19",15590]]},{"b":"WD","m":"WD80EAAZ","c":8.0,"sr":"藍標","s":"WD Blue","u":"desktop","v":"standard","h":[["2026-05-05",9590],["2026-06-02",11890],["2026-10-19",12890]]},{"b":"WD","m":"WD80EFPX","c":8.0,"sr":"紅標Plus","s":"WD Red Plus","u":"nas","v":"standard","h":[["2026-05-27",10990],["2026-06-02",13490],["2026-10-19",14390]]},{"b":"WD","m":"WUH722016CLE6L4","c":16.0,"sr":"Ultrastar DC HC555","s":null,"u":"enterprise","v":"standard","h":[["2026-12-20",35890]]},{"b":"WD","m":"WUH722018CLE6L4","c":18.0,"sr":"Ultrastar DC HC555","s":null,"u":"enterprise","v":"standard","h":[["2026-12-20",39890]]},{"b":"WD","m":"WUH722020BLE6L4","c":20.0,"sr":"Ultrastar DC HC560","s":null,"u":"enterprise","v":"standard","h":[["2026-04-02",18990],["2026-04-09",27590],["2026-06-02",33490],["2026-12-04",null]]},{"b":"WD","m":"WUH722626ALE6L4","c":26.0,"sr":"Ultrastar DC HC590","s":"Ultrastar DC HC590","u":"enterprise","v":"standard","h":[["2026-06-10",43490],["2026-12-19",57890]]},{"b":"WD","m":"WUS721204BLE6L4","c":4.0,"sr":"Ultrastar DC HA340","s":null,"u":"enterprise","v":"standard","h":[["2026-12-20",9890]]},{"b":"WD","m":"WUS721208BLE6L4","c":8.0,"sr":"Ultrastar DC HA340","s":null,"u":"enterprise","v":"standard","h":[["2026-04-02",9990],["2026-04-09",11990],["2026-06-02",15290],["2026-12-14",null],["2026-12-20",15590]]},{"b":"WD","m":"WUS721210BLE6L4","c":10.0,"sr":"Ultrastar DC HA340","s":null,"u":"enterprise","v":"standard","h":[["2026-04-02",12990],["2026-04-09",14990],["2026-05-02",null],["2026-12-20",19590]]},{"b":"WD","m":"WUS721212BLE6L4","c":12.0,"sr":"Ultrastar DC HA340","s":null,"u":"enterprise","v":"standard","h":[["2026-12-19",23490]]}];
+
+const GROUPS = {
+  listed: [["yes", "上架中"], ["no", "已下架"]],
+  usage: Object.entries(USAGE),
+  brand: uniq("b").map(b => [b, b]),
+  cap: CAPS,
+};
+const PICK = { listed: d => (isListed(d) ? "yes" : "no"), usage: d => d.u, brand: d => d.b };
+const TEST = { cap: IN_CAP };
+const SORT_KEY = { change: d => d.change, recent: d => toNumber(d.h[d.h.length - 1][0]), price: d => d.p, cap: d => d.c };
+const DEFAULT_DIR = { name: 1, change: -1, price: 1, cap: -1 };
+
+function prepare(d) {
+  d.p = d.h.filter(point => point[1] !== null).pop()[1]; // 現在的價格；下架的是下架前的價格
+  d.ptb = Math.round(d.p / d.c);
+  d.name = driveName(d);
+  d.hay = driveWords(d);
+}
+
+let period = 0; // 近幾天；0 是全部
+
+function setPeriod(days) {
+  period = days;
+  const from = toDay(toNumber(TODAY) - days);
+  showFrom(days && from > RECORD_START ? from : RECORD_START);
+}
+
+function periodChips() {
+  const days = [30, 90, 180, 365].filter(n => n < toNumber(TODAY) - toNumber(RECORD_START));
+  $("period").innerHTML = [...days.map(n => [n, n === 365 ? "近 1 年" : `近 ${n} 天`]), [0, `全部（${dayText(RECORD_START)} 起）`]]
+    .map(([n, label]) => `<button type="button" class="chip" data-period="${n}" aria-pressed="${n === period}">${label}</button>`).join("");
+}
+
+function summary(list) {
+  const from = toDay(START), changes = list.filter(d => d.change !== null).map(d => d.change);
+  const up = changes.filter(n => n > 0).length, down = changes.filter(n => n < 0).length;
+  // 中途才上架或已經下架的，期間比較短，放進來會拉低中位數
+  const whole = list.filter(d => d.from && d.from[0] === from && isListed(d)).map(d => d.change).sort((a, b) => a - b);
+  const middle = (whole[Math.floor((whole.length - 1) / 2)] + whole[Math.ceil((whole.length - 1) / 2)]) / 2;
+  return `<span>${dayText(from)} 起漲價 <strong>${up}</strong> 筆、降價 <strong>${down}</strong> 筆、沒有漲跌 <strong>${changes.length - up - down}</strong> 筆</span>`
+    + (whole.length ? `<span>${dayText(from)} 就有、現在還在賣的 <strong>${whole.length}</strong> 筆，漲跌幅中位數 <strong>${percentText(middle)}</strong></span>` : "");
+}
+
+function rowHtml(d) {
+  const series = seriesLabel(d), last = d.h.length - 1;
+  const since = d.h.findIndex((point, i) => i === last || d.h.slice(i).every(later => later[1] === point[1])); // 從哪一筆開始就是現在的價格
+  const price = isListed(d)
+    ? `<span class="now"><span class="cur">NT$</span>${money(d.p)}</span><span class="small">${dayText(d.h[since][0])} 起</span>`
+    : `<span class="now gone"><span class="cur">NT$</span>${money(d.p)}</span><span class="small">${dayText(d.h[last][0])} 下架</span>`;
+  const change = d.change === null ? `<span class="small">期間沒有上架</span>`
+    : d.low === d.high ? `沒變<span class="small">${dayText(d.from[0])} 起</span>`
+    : `${changeText(d)}<span class="small">${dayText(d.from[0])} 是 ${money(d.from[1])}</span>`;
+
+  return `<tr>
+<td class="c-name"><div class="name">
+  <span class="l1"><span class="brand">${esc(d.b)}</span>${series ? `<span>${esc(series)}</span>` : ""}${nickHtml(d)}</span>
+  <span class="model">${esc(d.m)}${d.v === "bundle" ? `<span class="rec">搭機價</span>` : ""}</span>
+  <span class="mmeta">${esc([USAGE[d.u], capText(d.c)].join(" · "))}</span>
+</div></td>
+<td class="c-use"><span class="use">${esc(USAGE[d.u] || d.u)}</span></td>
+<td class="c-cap num">${capHtml(d)}</td>
+<td class="c-spark">${sparkHtml(d)}</td>
+<td class="c-price num price">${price}</td>
+<td class="c-change num">${change}</td>
+<td class="c-low num">${d.low === null ? "–" : money(d.low)}</td>
+<td class="c-high num">${d.high === null ? "–" : money(d.high)}</td>
+</tr>${trendRow(d)}`;
+}
+
+startTrend(HDD_NOTE);
+$("since").textContent = RECORD_START;
+periodChips();
+$("period").addEventListener("click", event => {
+  const chip = event.target.closest(".chip");
+  if (!chip) return;
+  setPeriod(Number(chip.dataset.period));
+  $("period").querySelectorAll(".chip").forEach(other => other.setAttribute("aria-pressed", String(other === chip)));
+  render();
+});
+start({ sort: "change", dir: -1, summary });
+</script>
+</body>
+</html>

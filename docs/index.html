@@ -197,14 +197,67 @@ a { color: var(--accent); }
 @media (prefers-reduced-motion: no-preference) {
   .bar i { transition: width 0.2s ease; }
 }
+
+/* 價格走勢圖，每一頁共用。縮圖按鈕點了在下一列展開；圖的位置全部用百分比，寬度變了不用重畫 */
+.trend {
+  display: block; padding: 6px 8px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 7px; background: transparent;
+}
+.trend svg { display: block; width: 104px; height: 26px; overflow: visible; }
+.trend:hover, .trend[aria-expanded="true"] { border-color: var(--accent); }
+
+tbody tr:has(+ .past) td { border-bottom: 0; }
+tbody tr.past:hover td { background: none; }
+tbody .past td { padding: 2px 12px 20px; }
+.past figure { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 12px 28px; }
+.past figcaption { grid-column: 1 / -1; font-size: 14px; }
+.past .note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+
+.frame { padding: 8px 66px 26px 60px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.plot { position: relative; height: 190px; cursor: crosshair; touch-action: pan-y; }
+.plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.plot path, .trend path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.plot .sale { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.plot .y { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+.plot .y span { position: absolute; right: calc(100% + 8px); transform: translateY(-50%); }
+.plot .x { position: absolute; top: calc(100% + 6px); transform: translateX(-50%); white-space: nowrap; }
+.plot .dot { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); transform: translate(-50%, -50%); }
+.plot .end { position: absolute; left: calc(100% + 10px); transform: translateY(-50%); font-weight: 600; color: var(--ink); }
+.plot .cross { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--muted); }
+.plot .tip {
+  position: absolute; bottom: calc(100% - 14px); padding: 4px 9px; border-radius: 6px; white-space: nowrap; pointer-events: none;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: 0 2px 8px rgb(0 0 0 / 0.14);
+}
+.plot .tip b { display: block; font-size: 14px; color: var(--ink); }
+.plot:not(.on) :is(.cross, .tip, .here) { display: none; }
+
+.moves { list-style: none; margin: 0; padding: 0; font-size: 12.5px; font-variant-numeric: tabular-nums; max-height: 250px; overflow-y: auto; }
+.moves li { display: grid; grid-template-columns: 5.2em 4.2em 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); color: var(--muted); }
+.moves b { font-weight: 600; color: var(--ink); text-align: right; }
+.up { color: var(--hot); }
+.down { color: var(--good); }
+@media (max-width: 760px) {
+  td.c-spark { grid-column: 1 / -1; }
+  td.c-spark:empty { display: none; }
+  .trend, .trend svg { width: 100%; }
+  tbody tr.past { display: block; padding-top: 0; }
+  tbody tr:has(+ .past) { border-bottom: 0; }
+  tbody .past td { padding: 0; }
+  .past figure { grid-template-columns: minmax(0, 1fr); }
+  .frame { padding-right: 8px; padding-left: 52px; }
+  .plot .end { display: none; }
+}
+@media (max-width: 480px) {
+  .plot .x.odd { display: none; }
+}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <nav class="tabs" aria-label="商品分類"><a href="./" aria-current="page">傳統硬碟</a><a href="ssd.html">SSD</a></nav>
+    <nav class="tabs" aria-label="頁面"><a href="./" aria-current="page">傳統硬碟</a><a href="ssd.html">SSD</a><a href="history.html">歷史價格</a></nav>
     <h1>硬碟比價</h1>
-    <p class="sub">原價屋 2026-12-22 的傳統內接硬碟報價，共 <span id="total"></span> 筆。</p>
+    <p class="sub">原價屋 2026-12-22 的傳統內接硬碟報價，共 <span id="total"></span> 筆。走勢是 <span id="since"></span> 以來的價格，點一下放大。</p>
   </header>
 
   <section class="panel filters" aria-label="篩選條件">
@@ -257,6 +310,7 @@ a { color: var(--accent); }
             <th scope="col" class="num" data-sort="cap"><button type="button">容量<span class="arrow"></span></button></th>
             <th scope="col" data-sort="rpm"><button type="button">轉速 · 快取<span class="arrow"></span></button></th>
             <th scope="col" data-sort="war"><button type="button">保固<span class="arrow"></span></button></th>
+            <th scope="col">走勢</th>
             <th scope="col" class="num" data-sort="price"><button type="button">價格<span class="arrow"></span></button></th>
             <th scope="col" class="num" data-sort="ptb"><button type="button">每 TB 單價<span class="arrow"></span></button></th>
             <th scope="col">狀態</th>
@@ -273,16 +327,19 @@ a { color: var(--accent); }
 
   <footer>
     <p>資料來源：<a href="https://www.coolpc.com.tw/evaluate.php">原價屋線上估價</a>，2026-12-22 的報價，每天更新一次。價格以原價屋現場為準。</p>
+    <p>歷史價格：2026/12/15 起是這個網站每天的紀錄，更早的取自 <a href="https://github.com/TroyWhiteTW/coolpc-crawler">coolpc-crawler</a>（MIT 授權），並用<a href="https://web.archive.org/web/2026*/https://www.coolpc.com.tw/evaluate.php">網路檔案館</a>存下的原價屋估價頁核對售價。</p>
     <p>CMR／SMR 取自原廠資料，由 AI 整理，尚未逐筆人工確認。</p>
-    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v2.1.0">v2.1.0</a>。</p>
+    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v3.0.0">v3.0.0</a>。</p>
   </footer>
 </div>
 
 <script>
-// 兩個比價頁共用的篩選、排序與表格繪製。
+// 每一頁共用的篩選、排序與表格繪製。
 // 每頁自己的 <script> 要定義：DATA、GROUPS（按鈕篩選）、PICK（每組按鈕對應的欄位）、
 // TEST（用範圍判斷的按鈕組，例如容量）、SORT_KEY、DEFAULT_DIR、prepare(d)、rowHtml(d, isLowest)、
-// summaryName(d)，最後呼叫 start()。
+// summaryName(d)，最後呼叫 start()。預設依每 TB 單價排序，摘要顯示最便宜的一筆；
+// 要改就傳給 start({ sort, dir, summary })，這時不需要 summaryName。
+// 「只看可單買」、系列、價格範圍這幾個篩選，頁面上沒有就跳過。
 // 按鈕篩選可以多選：每組存一個 Set，空的代表「全部」；同一組內是「或」，不同組之間是「且」。
 
 const $ = id => document.getElementById(id);
@@ -295,8 +352,11 @@ const byName = (a, b) => a.name.localeCompare(b.name) || a.c - b.c;
 
 let MAX_PTB = 1;
 let state;
+const cheapest = (list, lowest) =>
+  `<span>每 TB 最低：<strong>NT$ ${money(lowest.ptb)}</strong>，${esc(summaryName(lowest))}</span>`;
+const PAGE = { sort: "ptb", dir: 1, summary: cheapest };
 const fresh = () => ({
-  q: "", series: "all", pmin: "", pmax: "", solo: false, sort: "ptb", dir: 1,
+  q: "", series: "all", pmin: "", pmax: "", solo: false, sort: PAGE.sort, dir: PAGE.dir,
   ...Object.fromEntries(Object.keys(GROUPS).map(group => [group, new Set()])),
 });
 
@@ -330,19 +390,18 @@ function matches(d) {
 
 function render() {
   const key = SORT_KEY[state.sort];
+  const missing = d => key !== undefined && key(d) === null; // 沒有值的，不管升冪降冪都排最後
   const order = state.sort === "name" ? byName : (a, b) => key(a) - key(b);
-  const list = DATA.filter(matches).sort((a, b) => order(a, b) * state.dir || a.ptb - b.ptb || a.p - b.p);
+  const list = DATA.filter(matches).sort((a, b) => missing(a) - missing(b) || order(a, b) * state.dir || a.ptb - b.ptb || a.p - b.p);
   const lowest = list.reduce((best, d) => (best === null || d.ptb < best.ptb ? d : best), null);
 
   $("rows").innerHTML = list.map(d => rowHtml(d, d === lowest)).join("");
   $("table").hidden = list.length === 0;
   $("empty").hidden = list.length !== 0;
 
-  $("summary").innerHTML = lowest
-    ? `<span>符合 <strong>${list.length}</strong> 筆</span><span>每 TB 最低：<strong>NT$ ${money(lowest.ptb)}</strong>，${esc(summaryName(lowest))}</span>`
-    : `<span>符合 <strong>0</strong> 筆</span>`;
+  $("summary").innerHTML = `<span>符合 <strong>${list.length}</strong> 筆</span>` + (lowest ? PAGE.summary(list, lowest) : "");
 
-  document.querySelectorAll(".chip").forEach(chip => {
+  document.querySelectorAll(".chip[data-group]").forEach(chip => {
     const picked = state[chip.dataset.group];
     chip.setAttribute("aria-pressed", String(chip.dataset.value === "all" ? picked.size === 0 : picked.has(chip.dataset.value)));
   });
@@ -354,22 +413,23 @@ function render() {
   });
   $("sort").value = state.sort + ":" + state.dir;
   $("q").value = state.q;
-  $("solo").checked = state.solo;
-  $("f-series").value = state.series;
+  if ($("solo")) $("solo").checked = state.solo;
+  if ($("f-series")) $("f-series").value = state.series;
   // 正在輸入的價格欄不要覆寫，游標才不會跳掉
-  for (const id of ["pmin", "pmax"]) if (document.activeElement !== $(id)) $(id).value = state[id];
+  for (const id of ["pmin", "pmax"]) if ($(id) && document.activeElement !== $(id)) $(id).value = state[id];
 }
 
-function start() {
+function start(page) {
+  Object.assign(PAGE, page);
   DATA.forEach(prepare);
   MAX_PTB = Math.max(1, ...DATA.map(d => d.ptb));
   state = fresh();
   buildChips();
-  buildSeries();
+  if ($("f-series")) buildSeries();
   $("total").textContent = DATA.length;
 
   document.querySelector(".filters").addEventListener("click", event => {
-    const chip = event.target.closest(".chip");
+    const chip = event.target.closest(".chip[data-group]");
     if (!chip) return;
     const picked = state[chip.dataset.group], value = chip.dataset.value;
     if (value === "all") picked.clear();
@@ -383,10 +443,10 @@ function start() {
     render();
     event.target.setSelectionRange(position, position);
   });
-  $("solo").addEventListener("change", event => { state.solo = event.target.checked; render(); });
-  $("f-series").addEventListener("change", event => { state.series = event.target.value; render(); });
+  if ($("solo")) $("solo").addEventListener("change", event => { state.solo = event.target.checked; render(); });
+  if ($("f-series")) $("f-series").addEventListener("change", event => { state.series = event.target.value; render(); });
   for (const id of ["pmin", "pmax"]) {
-    $(id).addEventListener("input", event => { state[id] = event.target.value; render(); });
+    if ($(id)) $(id).addEventListener("input", event => { state[id] = event.target.value; render(); });
   }
   $("sort").addEventListener("change", event => {
     const [sort, dir] = event.target.value.split(":");
@@ -409,48 +469,249 @@ function start() {
 
 </script>
 <script>
-const DATA = [{"b":"Toshiba","m":"DT02ABA200","c":2.0,"sr":null,"s":null,"u":"desktop","ca":128,"r":5400,"w":3,"re":null,"p":5890,"lp":5890,"v":"standard","f":["oem"],"rec":"SMR"},{"b":"Toshiba","m":"DT02ABA200","c":2.0,"sr":null,"s":null,"u":"desktop","ca":128,"r":5400,"w":3,"re":null,"p":4990,"lp":4990,"v":"bundle","f":["oem"],"rec":"SMR"},{"b":"Toshiba","m":"HDWD240UZSVA","c":4.0,"sr":"P300系列","s":"P300","u":"desktop","ca":128,"r":5400,"w":3,"re":null,"p":6890,"lp":6890,"v":"standard","f":[],"rec":"SMR"},{"b":"Toshiba","m":"HDWR760UZSVA","c":6.0,"sr":"X300系列","s":"X300","u":"desktop","ca":512,"r":7200,"w":3,"re":null,"p":10990,"lp":10990,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"Seagate","m":"ST2000DM008","c":2.0,"sr":"新梭魚","s":"BarraCuda","u":"desktop","ca":256,"r":7200,"w":3,"re":null,"p":5550,"lp":5550,"v":"standard","f":["low_stock"],"rec":"SMR"},{"b":"Seagate","m":"ST4000DM004","c":4.0,"sr":"新梭魚","s":"BarraCuda","u":"desktop","ca":256,"r":5400,"w":3,"re":null,"p":6750,"lp":6750,"v":"standard","f":["low_stock"],"rec":"SMR"},{"b":"Seagate","m":"ST8000DM004","c":8.0,"sr":"新梭魚","s":"BarraCuda","u":"desktop","ca":256,"r":5400,"w":3,"re":null,"p":10890,"lp":10890,"v":"standard","f":["low_stock"],"rec":"SMR"},{"b":"Seagate","m":"ST16000DM001","c":16.0,"sr":"新梭魚","s":"BarraCuda","u":"desktop","ca":512,"r":7200,"w":2,"re":null,"p":18890,"lp":18890,"v":"standard","f":["bundle_only"],"rec":"CMR"},{"b":"Seagate","m":"ST20000DM001","c":20.0,"sr":"新梭魚","s":"BarraCuda","u":"desktop","ca":512,"r":7200,"w":2,"re":null,"p":23390,"lp":23390,"v":"standard","f":["bundle_only"],"rec":"CMR"},{"b":"Seagate","m":"ST24000DM001","c":24.0,"sr":"新梭魚","s":"BarraCuda","u":"desktop","ca":512,"r":7200,"w":2,"re":null,"p":27890,"lp":27890,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"WD","m":"WD10EARZ","c":1.0,"sr":"藍標","s":"WD Blue","u":"desktop","ca":64,"r":5400,"w":3,"re":null,"p":4890,"lp":4890,"v":"standard","f":["bundle_only"],"rec":"CMR"},{"b":"WD","m":"WD20EZBX","c":2.0,"sr":"藍標","s":"WD Blue","u":"desktop","ca":256,"r":7200,"w":3,"re":null,"p":5890,"lp":5890,"v":"standard","f":["low_stock"],"rec":"SMR"},{"b":"WD","m":"WD40EZZX","c":4.0,"sr":"藍標","s":"WD Blue","u":"desktop","ca":128,"r":5400,"w":3,"re":null,"p":6890,"lp":6890,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"WD","m":"WD60EZAX","c":6.0,"sr":"藍標","s":"WD Blue","u":"desktop","ca":256,"r":5400,"w":3,"re":null,"p":9090,"lp":9090,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"WD","m":"WD80EAAZ","c":8.0,"sr":"藍標","s":"WD Blue","u":"desktop","ca":256,"r":5640,"w":3,"re":null,"p":12890,"lp":12890,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"WD","m":"WD100EAGZ","c":10.0,"sr":"藍標","s":"WD Blue","u":"desktop","ca":512,"r":7200,"w":3,"re":null,"p":16390,"lp":16390,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"Toshiba","m":"HDWT720UZSVA","c":2.0,"sr":"S300系列","s":"S300","u":"surveillance","ca":128,"r":5400,"w":3,"re":null,"p":5700,"lp":5990,"v":"standard","f":[],"rec":"SMR"},{"b":"Toshiba","m":"HDWT840UZSVA","c":4.0,"sr":"S300系列","s":"S300","u":"surveillance","ca":256,"r":5400,"w":3,"re":null,"p":7890,"lp":7890,"v":"standard","f":[],"rec":"SMR"},{"b":"Toshiba","m":"HDWT860UZSVA","c":6.0,"sr":"S300系列","s":"S300","u":"surveillance","ca":256,"r":5400,"w":3,"re":null,"p":9890,"lp":9890,"v":"standard","f":[],"rec":"SMR"},{"b":"Toshiba","m":"HDWTA40UZSVA","c":4.0,"sr":"S300 Pro系列","s":"S300 Pro","u":"surveillance","ca":512,"r":7200,"w":5,"re":null,"p":9900,"lp":9900,"v":"standard","f":[],"rec":"CMR"},{"b":"Toshiba","m":"HDWTA60UZSVA","c":6.0,"sr":"S300 Pro系列","s":"S300 Pro","u":"surveillance","ca":512,"r":7200,"w":5,"re":null,"p":12490,"lp":12490,"v":"standard","f":[],"rec":"CMR"},{"b":"Toshiba","m":"HDWTA80UZSVA","c":8.0,"sr":"S300 Pro系列","s":"S300 Pro","u":"surveillance","ca":512,"r":7200,"w":5,"re":null,"p":13900,"lp":13900,"v":"standard","f":[],"rec":"CMR"},{"b":"Toshiba","m":"MG10ADA800E-V","c":8.0,"sr":"S300 AI系列","s":"S300 AI","u":"surveillance","ca":512,"r":7200,"w":5,"re":null,"p":14890,"lp":14890,"v":"standard","f":[],"rec":"CMR"},{"b":"Seagate","m":"ST4000VX016","c":4.0,"sr":"監控鷹","s":"SkyHawk","u":"surveillance","ca":256,"r":5400,"w":3,"re":3,"p":7450,"lp":7450,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"Seagate","m":"ST6000VX009","c":6.0,"sr":"監控鷹","s":"SkyHawk","u":"surveillance","ca":256,"r":5400,"w":3,"re":3,"p":11150,"lp":11150,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"Seagate","m":"ST8000VE001","c":8.0,"sr":"監控鷹AI","s":"SkyHawk AI","u":"surveillance","ca":256,"r":7200,"w":5,"re":3,"p":14390,"lp":14390,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"Seagate","m":"ST10000VE001","c":10.0,"sr":"監控鷹AI","s":"SkyHawk AI","u":"surveillance","ca":256,"r":7200,"w":5,"re":3,"p":16390,"lp":16390,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"Seagate","m":"ST20000VE003","c":20.0,"sr":"監控鷹AI","s":"SkyHawk AI","u":"surveillance","ca":512,"r":7200,"w":5,"re":3,"p":30390,"lp":30390,"v":"standard","f":["bundle_only"],"rec":"CMR"},{"b":"Seagate","m":"ST24000VE002","c":24.0,"sr":"監控鷹AI","s":"SkyHawk AI","u":"surveillance","ca":512,"r":7200,"w":5,"re":3,"p":36490,"lp":36490,"v":"standard","f":["bundle_only"],"rec":"CMR"},{"b":"Seagate","m":"ST32000VE000","c":32.0,"sr":"監控鷹AI","s":"SkyHawk AI","u":"surveillance","ca":512,"r":7200,"w":5,"re":3,"p":48490,"lp":48490,"v":"standard","f":["bundle_only"],"rec":"CMR"},{"b":"WD","m":"WD23PURZ","c":2.0,"sr":"紫標","s":"WD Purple","u":"surveillance","ca":64,"r":5400,"w":3,"re":null,"p":6090,"lp":6090,"v":"standard","f":[],"rec":"CMR"},{"b":"WD","m":"WD64PURZ","c":6.0,"sr":"紫標","s":"WD Purple","u":"surveillance","ca":256,"r":5400,"w":3,"re":null,"p":10890,"lp":10890,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"WD","m":"WD8002PURP","c":8.0,"sr":"紫標PRO","s":"WD Purple Pro","u":"surveillance","ca":256,"r":7200,"w":5,"re":null,"p":15590,"lp":15590,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"WD","m":"WD102PURP","c":10.0,"sr":"紫標PRO","s":"WD Purple Pro","u":"surveillance","ca":512,"r":7200,"w":5,"re":null,"p":19590,"lp":19590,"v":"standard","f":["bundle_only"],"rec":"CMR"},{"b":"WD","m":"WD122PURP","c":12.0,"sr":"紫標PRO","s":"WD Purple Pro","u":"surveillance","ca":512,"r":7200,"w":5,"re":null,"p":23490,"lp":23490,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"Toshiba","m":"HDWG740AZSTC","c":4.0,"sr":"NAS碟","s":null,"u":"nas","ca":512,"r":7200,"w":3,"re":null,"p":9700,"lp":9700,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"Toshiba","m":"HDWG760AZSTA","c":6.0,"sr":"NAS碟","s":null,"u":"nas","ca":512,"r":7200,"w":3,"re":null,"p":12490,"lp":12490,"v":"standard","f":["bundle_only"],"rec":"CMR"},{"b":"Toshiba","m":"HDWG780AZSTA","c":8.0,"sr":"NAS碟","s":null,"u":"nas","ca":512,"r":7200,"w":3,"re":null,"p":14590,"lp":14590,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"Toshiba","m":"HDWG71AAZSTA","c":10.0,"sr":"NAS碟","s":null,"u":"nas","ca":512,"r":7200,"w":3,"re":null,"p":16900,"lp":16900,"v":"standard","f":["bundle_only","hot"],"rec":"CMR"},{"b":"Toshiba","m":"HDWG51CAZSTA","c":12.0,"sr":"NAS碟","s":null,"u":"nas","ca":512,"r":7200,"w":3,"re":null,"p":19300,"lp":19300,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"Toshiba","m":"HDWG51EAZSTA","c":14.0,"sr":"NAS碟","s":null,"u":"nas","ca":512,"r":7200,"w":3,"re":null,"p":25000,"lp":25000,"v":"standard","f":["bundle_only"],"rec":"CMR"},{"b":"Toshiba","m":"HDWG51GAZSTA","c":16.0,"sr":"NAS碟","s":null,"u":"nas","ca":512,"r":7200,"w":3,"re":null,"p":28900,"lp":28900,"v":"standard","f":["bundle_only","hot"],"rec":"CMR"},{"b":"Toshiba","m":"HDWG51JAZSTA","c":18.0,"sr":"NAS碟","s":null,"u":"nas","ca":512,"r":7200,"w":3,"re":null,"p":36100,"lp":36100,"v":"standard","f":["bundle_only","hot"],"rec":"CMR"},{"b":"Toshiba","m":"HDWG62AAZSTA","c":20.0,"sr":"NAS碟","s":null,"u":"nas","ca":512,"r":7200,"w":3,"re":null,"p":39700,"lp":39700,"v":"standard","f":["bundle_only","hot"],"rec":"CMR"},{"b":"Toshiba","m":"HDWG62CAZSTA","c":22.0,"sr":"NAS碟","s":null,"u":"nas","ca":512,"r":7200,"w":3,"re":null,"p":44300,"lp":44300,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"Seagate","m":"ST2000VN003","c":2.0,"sr":"那嘶狼","s":"IronWolf","u":"nas","ca":256,"r":5400,"w":3,"re":3,"p":6150,"lp":6150,"v":"standard","f":["bundle_only"],"rec":"CMR"},{"b":"Seagate","m":"ST4000VN006","c":4.0,"sr":"那嘶狼","s":"IronWolf","u":"nas","ca":256,"r":5400,"w":3,"re":3,"p":7550,"lp":7550,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"Seagate","m":"ST6000VN006","c":6.0,"sr":"那嘶狼","s":"IronWolf","u":"nas","ca":256,"r":5400,"w":3,"re":3,"p":10450,"lp":10450,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"Seagate","m":"ST8000VN002","c":8.0,"sr":"那嘶狼","s":"IronWolf","u":"nas","ca":256,"r":5400,"w":3,"re":3,"p":12890,"lp":12890,"v":"standard","f":["hot","low_stock"],"rec":"CMR"},{"b":"Seagate","m":"ST10000VN000","c":10.0,"sr":"那嘶狼","s":"IronWolf","u":"nas","ca":256,"r":7200,"w":3,"re":3,"p":14890,"lp":14890,"v":"standard","f":["hot","low_stock"],"rec":"CMR"},{"b":"Seagate","m":"ST12000VN0008","c":12.0,"sr":"那嘶狼","s":"IronWolf","u":"nas","ca":256,"r":7200,"w":3,"re":3,"p":17390,"lp":17390,"v":"standard","f":["hot","low_stock"],"rec":"CMR"},{"b":"Seagate","m":"ST4000NT001","c":4.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","ca":256,"r":7200,"w":5,"re":3,"p":8950,"lp":8950,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"Seagate","m":"ST8000NT001","c":8.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","ca":256,"r":7200,"w":5,"re":3,"p":14390,"lp":14390,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"Seagate","m":"ST12000NT001","c":12.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","ca":256,"r":7200,"w":5,"re":3,"p":18890,"lp":18890,"v":"standard","f":["bundle_only","hot"],"rec":"CMR"},{"b":"Seagate","m":"ST16000NT001","c":16.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","ca":256,"r":7200,"w":5,"re":3,"p":24390,"lp":24390,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"Seagate","m":"ST20000NT001","c":20.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","ca":256,"r":7200,"w":5,"re":3,"p":30390,"lp":30390,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"Seagate","m":"ST24000NT002","c":24.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","ca":512,"r":7200,"w":5,"re":3,"p":36490,"lp":36490,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"Seagate","m":"ST28000NT000","c":28.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","ca":512,"r":7200,"w":5,"re":3,"p":42490,"lp":42490,"v":"standard","f":["hot","low_stock"],"rec":"CMR"},{"b":"Seagate","m":"ST30000NT011","c":30.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","ca":512,"r":7200,"w":5,"re":3,"p":45490,"lp":45490,"v":"standard","f":["bundle_only"],"rec":"CMR"},{"b":"WD","m":"WD20EFPX","c":2.0,"sr":"紅標Plus","s":"WD Red Plus","u":"nas","ca":64,"r":5400,"w":3,"re":null,"p":6190,"lp":6190,"v":"standard","f":[],"rec":"CMR"},{"b":"WD","m":"WD40EFZZ","c":4.0,"sr":"紅標Plus","s":"WD Red Plus","u":"nas","ca":128,"r":5400,"w":3,"re":null,"p":7890,"lp":7890,"v":"standard","f":[],"rec":"CMR"},{"b":"WD","m":"WD80EFPX","c":8.0,"sr":"紅標Plus","s":"WD Red Plus","u":"nas","ca":256,"r":5640,"w":3,"re":null,"p":14390,"lp":14390,"v":"standard","f":[],"rec":"CMR"},{"b":"WD","m":"WD122KFBX","c":12.0,"sr":"紅標PRO","s":"WD Red Pro","u":"nas","ca":512,"r":7200,"w":5,"re":null,"p":23490,"lp":23490,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"WD","m":"WD161KFGX","c":16.0,"sr":"紅標PRO","s":"WD Red Pro","u":"nas","ca":512,"r":7200,"w":5,"re":null,"p":35890,"lp":35890,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"Toshiba","m":"MG10ADA800E","c":8.0,"sr":"企業級","s":null,"u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":17100,"lp":17100,"v":"standard","f":["bundle_only"],"rec":"CMR"},{"b":"Toshiba","m":"MG09ACA12TE","c":12.0,"sr":"企業級","s":null,"u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":23900,"lp":23900,"v":"standard","f":["bundle_only"],"rec":"CMR"},{"b":"Seagate","m":"ST8000NM017B","c":8.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","ca":256,"r":7200,"w":5,"re":null,"p":15390,"lp":15390,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"Seagate","m":"ST10000NM017B","c":10.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","ca":256,"r":7200,"w":5,"re":null,"p":17390,"lp":17390,"v":"standard","f":["bundle_only"],"rec":"CMR"},{"b":"Seagate","m":"ST12000NM002H","c":12.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":19890,"lp":19890,"v":"standard","f":["bundle_only"],"rec":"CMR"},{"b":"Seagate","m":"ST20000NM002H","c":20.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":31390,"lp":31390,"v":"standard","f":["hot","low_stock"],"rec":"CMR"},{"b":"Seagate","m":"ST24000NM002H","c":24.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":37490,"lp":37490,"v":"standard","f":["hot","low_stock"],"rec":"CMR"},{"b":"Seagate","m":"ST30000NM004K","c":30.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":46490,"lp":46490,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"Seagate","m":"ST32000NM004K","c":32.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":49490,"lp":49490,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"WD","m":"WUS721204BLE6L4","c":4.0,"sr":"Ultrastar DC HA340","s":null,"u":"enterprise","ca":256,"r":7200,"w":5,"re":null,"p":9890,"lp":9890,"v":"standard","f":["bundle_only"],"rec":"CMR"},{"b":"WD","m":"WUS721208BLE6L4","c":8.0,"sr":"Ultrastar DC HA340","s":null,"u":"enterprise","ca":256,"r":7200,"w":5,"re":null,"p":15590,"lp":15590,"v":"standard","f":[],"rec":"CMR"},{"b":"WD","m":"WUS721210BLE6L4","c":10.0,"sr":"Ultrastar DC HA340","s":null,"u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":19590,"lp":19590,"v":"standard","f":[],"rec":"CMR"},{"b":"WD","m":"WUS721212BLE6L4","c":12.0,"sr":"Ultrastar DC HA340","s":null,"u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":23490,"lp":23490,"v":"standard","f":[],"rec":"CMR"},{"b":"WD","m":"WUH722016CLE6L4","c":16.0,"sr":"Ultrastar DC HC555","s":null,"u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":35890,"lp":35890,"v":"standard","f":[],"rec":"CMR"},{"b":"WD","m":"WUH722018CLE6L4","c":18.0,"sr":"Ultrastar DC HC555","s":null,"u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":39890,"lp":39890,"v":"standard","f":[],"rec":"CMR"},{"b":"WD","m":"WUH722626ALE6L4","c":26.0,"sr":"Ultrastar DC HC590","s":"Ultrastar DC HC590","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":57890,"lp":57890,"v":"standard","f":[],"rec":"CMR"},{"b":"WD","m":"WD8005FRYZ","c":8.0,"sr":"金標","s":"WD Gold","u":"enterprise","ca":256,"r":7200,"w":5,"re":null,"p":15590,"lp":15590,"v":"standard","f":[],"rec":"CMR"},{"b":"WD","m":"WD103KRYZ","c":10.0,"sr":"金標","s":"WD Gold","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":19590,"lp":19590,"v":"standard","f":[],"rec":"CMR"},{"b":"WD","m":"WD122KRYZ","c":12.0,"sr":"金標","s":"WD Gold","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":23490,"lp":23490,"v":"standard","f":[],"rec":"CMR"},{"b":"WD","m":"WD161KRYZ","c":16.0,"sr":"金標","s":"WD Gold","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":35890,"lp":35890,"v":"standard","f":[],"rec":"CMR"},{"b":"WD","m":"WD161KRYZ","c":16.0,"sr":"金標","s":"WD Gold","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":34590,"lp":34590,"v":"bundle","f":[],"rec":"CMR"},{"b":"WD","m":"WD181KRYZ","c":18.0,"sr":"金標","s":"WD Gold","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":39890,"lp":39890,"v":"standard","f":[],"rec":"CMR"},{"b":"WD","m":"WD203KRYZ","c":20.0,"sr":"金標","s":"WD Gold","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":44690,"lp":44690,"v":"standard","f":[],"rec":"CMR"},{"b":"WD","m":"WD242KRYZ","c":24.0,"sr":"金標","s":"WD Gold","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":53590,"lp":53590,"v":"standard","f":[],"rec":"CMR"},{"b":"WD","m":"WD261KRYZ","c":26.0,"sr":"金標","s":"WD Gold","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":39888,"lp":39888,"v":"standard","f":["low_stock"],"rec":"CMR"},{"b":"Toshiba","m":"MQ04ABF100","c":1.0,"sr":null,"s":null,"u":"laptop","ca":128,"r":5400,"w":2,"re":null,"p":4250,"lp":4250,"v":"standard","f":[],"rec":"SMR"},{"b":"Toshiba","m":"MQ04ABD200","c":2.0,"sr":null,"s":null,"u":"laptop","ca":128,"r":5400,"w":2,"re":null,"p":6790,"lp":6790,"v":"standard","f":[],"rec":"SMR"}];
+// 每一頁共用的價格走勢圖：列裡的縮圖按鈕，點了在下一列展開大圖。
+// 每筆 DATA 的 h 是價格有變動的日子：[[日期, 價格, 1 代表有特價但不知道多少], ...]。
+// 每個價格持續到下一筆為止，最後一筆持續到 TODAY；價格是 null 代表沒有上架。
+// 頁面要先呼叫 startTrend() 再呼叫 start()，並在 rowHtml 裡放 sparkHtml(d) 和 trendRow(d)。
 
+const TODAY = "2026-12-22";
+const OWN_SINCE = "2026-12-15"; // 這天起是自己的快照，之前是匯入的
+const OPEN = new Set(); // 展開走勢圖的品項
+const toNumber = day => Date.parse(day) / 864e5;
+const toDay = number => new Date(number * 864e5).toISOString().slice(0, 10);
+const dayText = day => (day.slice(0, 4) === TODAY.slice(0, 4) ? day.slice(5) : day).split("-").map(Number).join("/");
+
+let RECORD_START; // 最早有紀錄的日子
+let OLD_NOTE;
+let START, SPAN; // 現在顯示的期間：從哪天開始、共幾天。所有圖都用同一個期間，才能互相對照
+const xOf = day => ((toNumber(day) - START) / SPAN) * 100;
+
+// 換期間：重算每個品項在這段期間裡的價格變化
+function showFrom(day) {
+  START = toNumber(day);
+  SPAN = Math.max(1, toNumber(TODAY) - START);
+  for (const d of DATA) {
+    if (!d.h) continue;
+    const before = d.h.filter(point => point[0] <= day).pop();
+    d.view = [...(before ? [[day, ...before.slice(1)]] : []), ...d.h.filter(point => point[0] > day)];
+    const listed = d.view.filter(point => point[1] !== null), prices = listed.map(point => point[1]);
+    d.from = listed[0]; // 期間內整段都沒有上架時是 undefined
+    d.to = listed[listed.length - 1];
+    d.low = prices.length ? Math.min(...prices) : null;
+    d.high = prices.length ? Math.max(...prices) : null;
+    d.change = prices.length ? d.to[1] / d.from[1] - 1 : null;
+  }
+}
+
+const isListed = d => d.view[d.view.length - 1][1] !== null;
+
+function percentText(change) {
+  const percent = Math.round(change * 100);
+  return percent ? `<b class="${percent > 0 ? "up" : "down"}">${percent > 0 ? "+" : "−"}${Math.abs(percent)}%</b>` : "持平";
+}
+const changeText = d => (d.low === d.high ? "沒變" : percentText(d.change));
+
+function yScale(d) {
+  const { low, high } = d;
+  const rough = Math.max(high - low, high * 0.1) / 3, unit = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 5, 10].find(n => n * unit >= rough) * unit;
+  let bottom = Math.max(0, Math.floor(low / step - 0.3) * step), top = Math.ceil(high / step + 0.3) * step;
+  // 範圍至少涵蓋售價的 10%，小幅變動才不會看起來像暴漲暴跌
+  while (top - bottom < high * 0.1) {
+    if (bottom > 0 && low - bottom <= top - high) bottom -= step;
+    else top += step;
+  }
+  const ticks = [];
+  for (let value = bottom; value <= top; value += step) ticks.push(value);
+  return { ticks, y: price => ((top - price) / (top - bottom)) * 100 };
+}
+
+function dateTicks() {
+  const ticks = [];
+  if (SPAN <= 45) {
+    for (let number = START; number <= toNumber(TODAY); number += 7) ticks.push([xOf(toDay(number)), dayText(toDay(number))]);
+    return ticks;
+  }
+  const every = [1, 2, 3, 4, 6, 12].find(n => SPAN / 30 / n <= 9) || 12, date = new Date(START * 864e5);
+  for (date.setUTCDate(1); ; ) {
+    date.setUTCMonth(date.getUTCMonth() + 1);
+    const day = date.toISOString().slice(0, 10), month = date.getUTCMonth();
+    if (day > TODAY) return ticks;
+    if (month % every === 0) ticks.push([xOf(day), month ? month + 1 + "月" : date.getUTCFullYear()]);
+  }
+}
+
+// 每個價格從 from 到 to（都是圖上的橫向百分比）
+const spans = d => d.view.map(([day, price, sale], i) => ({
+  price, sale, from: xOf(day), to: xOf(i + 1 < d.view.length ? d.view[i + 1][0] : TODAY),
+}));
+
+function lineSvg(d, y) {
+  let path = "", before = null;
+  for (const { price, from, to } of spans(d)) {
+    if (price !== null) path += (before !== null && before !== price ? `M${from} ${y(before)}V${y(price)}` : "") + `M${from} ${y(price)}H${to}`;
+    before = price;
+  }
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${path}"/></svg>`;
+}
+
+function chartHtml(d) {
+  const { ticks, y } = yScale(d), last = d.view[d.view.length - 1], [fromDay, fromPrice] = d.from, price = d.to[1];
+  const sales = spans(d).filter(span => span.sale).map(({ from, to }) => `<div class="sale" style="left:${from}%;width:${to - from}%"></div>`).join("");
+
+  const range = d.low === d.high
+    ? `${dayText(fromDay)} 起標價都是 NT$ ${money(price)}` + (isListed(d) ? "" : `，${dayText(last[0])} 下架`)
+    : `${dayText(fromDay)} 的 NT$ ${money(fromPrice)} → ${isListed(d) ? "現在" : dayText(last[0]) + " 下架前"} NT$ ${money(price)}（${changeText(d)}），期間最低 ${money(d.low)}、最高 ${money(d.high)}`;
+  const notes = [];
+  if (sales) notes.push("淡色底是下殺期間，實際售價更低，但沒有記到是多少。");
+  if (d.view.some(point => point[1] === null)) notes.push("線斷開的地方是沒有上架。");
+  if (fromDay < OWN_SINCE) notes.push(OLD_NOTE);
+
+  return `<figure>
+<figcaption>${range}</figcaption>
+<div><div class="frame"><div class="plot" data-at="${d.at}" tabindex="0" role="img" aria-label="${esc(d.m || d.n)} 的價格走勢圖，每次變動列在圖的旁邊。左右方向鍵可以逐次查看。">
+  ${ticks.map(value => `<div class="y" style="top:${y(value)}%"><span>${money(value)}</span></div>`).join("")}
+  ${dateTicks().map(([x, label], i) => `<span class="x${i % 2 ? " odd" : ""}" style="left:${x}%">${label}</span>`).join("")}
+  ${sales}<div class="cross"></div>
+  ${lineSvg(d, y)}
+  ${isListed(d) ? `<span class="dot" style="left:100%;top:${y(price)}%"></span><span class="end" style="top:${y(price)}%">${money(price)}</span>` : ""}
+  <span class="dot here"></span><div class="tip"><b></b><span></span></div>
+</div></div>
+${notes.length ? `<p class="note">${notes.join("")}</p>` : ""}</div>
+<ol class="moves" aria-label="價格變動，新的在前">${movesHtml(d)}</ol>
+</figure>`;
+}
+
+function movesHtml(d) {
+  let last = null; // 上一個有標價的價格
+  return d.view.map(([day, price, sale], i) => {
+    const before = d.view[i - 1];
+    let note = "";
+    if (price === null) note = "沒有上架";
+    else if (!before) note = d.h[0][0] < day ? "期間開始" : day === RECORD_START ? "開始記錄" : "首次上架";
+    else if (last !== null && price !== last) note = price > last ? `<span class="up">↑ ${money(price - last)}</span>` : `<span class="down">↓ ${money(last - price)}</span>`;
+    else if (before[1] === null) note = "重新上架";
+    else if (!sale) note = "下殺結束";
+    if (sale) note += " 下殺中";
+    if (price !== null) last = price;
+    return `<li><span>${dayText(day)}</span><b>${price === null ? "–" : money(price)}</b><span>${note}</span></li>`;
+  }).reverse().join("");
+}
+
+// 縮圖按鈕。沒有歷史價格的品項不放
+const sparkHtml = d => (d.h && d.from
+  ? `<button type="button" class="trend" data-at="${d.at}" aria-expanded="${OPEN.has(d)}" aria-label="${esc(d.m || d.n)} 的價格走勢" title="${dayText(d.from[0])} 起的價格走勢">${lineSvg(d, yScale(d).y)}</button>` : "");
+
+// 展開時接在品項下面的那一列
+const trendRow = d => (OPEN.has(d) && d.h && d.from ? `<tr class="past"><td colspan="${$("table").tHead.rows[0].cells.length}">${chartHtml(d)}</td></tr>` : "");
+
+function showDay(plot, day) {
+  document.querySelectorAll(".plot.on").forEach(other => other.classList.remove("on"));
+  const d = DATA[plot.dataset.at], [, price, sale] = d.view.filter(point => point[0] <= day).pop() || [day, null];
+  const x = xOf(day), tip = plot.querySelector(".tip"), here = plot.querySelector(".here");
+  plot.querySelector(".cross").style.left = x + "%";
+  here.style.left = x + "%";
+  here.style.top = price === null ? "" : yScale(d).y(price) + "%";
+  here.hidden = price === null;
+  tip.style.left = x + "%";
+  tip.style.transform = `translateX(${-x}%)`; // 靠近左右邊緣時不會超出圖外
+  tip.querySelector("b").textContent = price === null ? "沒有上架" : "NT$ " + money(price);
+  tip.querySelector("span").textContent = dayText(day) + (sale ? "，下殺中，實際更低" : "");
+  plot.dataset.day = day;
+  plot.classList.add("on");
+}
+
+function pointAt(event) {
+  const plot = event.target.closest(".plot");
+  if (!plot) return;
+  const box = plot.getBoundingClientRect(), share = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+  showDay(plot, toDay(START + Math.round(share * SPAN)));
+}
+
+// oldNote：看到自己開始存快照以前的價格時，圖下方要加的說明
+function startTrend(oldNote) {
+  OLD_NOTE = oldNote;
+  DATA.forEach((d, at) => { d.at = at; });
+  RECORD_START = DATA.filter(d => d.h).map(d => d.h[0][0]).sort()[0] || TODAY;
+  showFrom(RECORD_START);
+
+  const rows = $("rows");
+  rows.addEventListener("click", event => {
+    const button = event.target.closest(".trend");
+    if (!button) return;
+    const d = DATA[button.dataset.at];
+    if (!OPEN.delete(d)) OPEN.add(d);
+    render();
+    document.querySelector(`.trend[data-at="${d.at}"]`).focus(); // 整張表重畫過，把焦點放回同一個按鈕
+  });
+  rows.addEventListener("pointermove", pointAt);
+  rows.addEventListener("pointerdown", pointAt);
+  rows.addEventListener("pointerout", event => {
+    const plot = event.target.closest(".plot");
+    if (plot && event.pointerType === "mouse" && !plot.contains(event.relatedTarget)) plot.classList.remove("on");
+  });
+  rows.addEventListener("focusin", event => { if (event.target.matches(".plot:focus-visible")) showDay(event.target, TODAY); });
+  rows.addEventListener("focusout", event => { if (event.target.matches(".plot")) event.target.classList.remove("on"); });
+  rows.addEventListener("keydown", event => {
+    if (!event.target.matches(".plot")) return;
+    const days = [...new Set([...DATA[event.target.dataset.at].view.map(point => point[0]), TODAY])], now = event.target.dataset.day || TODAY;
+    const day = { ArrowLeft: days.filter(d => d < now).pop(), ArrowRight: days.find(d => d > now), Home: days[0], End: TODAY }[event.key];
+    if (!day) return;
+    event.preventDefault();
+    showDay(event.target, day);
+  });
+}
+
+// 硬碟頁和歷史價格頁共用：硬碟名稱、規格的顯示和篩選範圍。
+
+const HDD_NOTE = "2026/12/14 以前的調價，部分是從前後幾天的紀錄推算的，日期可能差幾天。";
 const USAGE = { desktop: "桌上型", nas: "NAS", surveillance: "監控", enterprise: "企業級", laptop: "2.5吋筆記型" };
-const FLAG = { low_stock: "少量到貨", bundle_only: "限搭機", oem: "裝機版", hot: "熱賣" };
-
-const GROUPS = {
-  usage: Object.entries(USAGE),
-  brand: uniq("b").map(b => [b, b]),
-  cap: [["s", "4TB 以下"], ["m", "6–10TB"], ["l", "12–18TB"], ["xl", "20TB 以上"]],
-  rec: [["CMR", "CMR"], ["SMR", "SMR"]],
-  rpm: [["slow", "5400 級"], ["fast", "7200 轉"]],
-  cache: uniq("ca").map(n => [String(n), n + "MB"]),
-  war: uniq("w").map(n => [String(n), n + " 年"]),
-};
-const PICK = { usage: d => d.u, brand: d => d.b, rec: d => d.rec, rpm: d => (d.r < 7200 ? "slow" : d.r === 7200 ? "fast" : ""), cache: d => String(d.ca), war: d => String(d.w) };
-const TEST = {
-  cap: { s: d => d.c <= 4, m: d => d.c >= 6 && d.c <= 10, l: d => d.c >= 12 && d.c <= 18, xl: d => d.c >= 20 },
-};
-const SORT_KEY = { ptb: d => d.ptb, price: d => d.p, cap: d => d.c, rpm: d => d.r, war: d => d.w };
-const DEFAULT_DIR = { name: 1, ptb: 1, price: 1, cap: -1, rpm: -1, war: -1 };
-
+const CAPS = [["s", "4TB 以下"], ["m", "6–10TB"], ["l", "12–18TB"], ["xl", "20TB 以上"]];
+const IN_CAP = { s: d => d.c <= 4, m: d => d.c >= 6 && d.c <= 10, l: d => d.c >= 12 && d.c <= 18, xl: d => d.c >= 20 };
 const capText = c => (c < 1 ? c * 1000 + "GB" : c + "TB");
-
+const capHtml = d => `<span class="cap">${d.c < 1 ? d.c * 1000 : d.c}<small>${d.c < 1 ? "GB" : "TB"}</small></span>`;
+const nickHtml = d => (d.s && d.sr && d.sr.toLowerCase() !== d.s.toLowerCase() ? `<span class="nick">${esc(d.sr)}</span>` : "");
+const driveName = d => [d.b, d.s || d.sr].filter(Boolean).join(" ").toLowerCase(); // 排序用
+const driveWords = d => [d.b, d.m, d.s, d.sr, USAGE[d.u]].filter(Boolean).join(" ").toLowerCase(); // 搜尋用
 function seriesLabel(d) {
   const series = d.s || d.sr || "";
   // 「WD」+「WD Blue」會重複品牌，顯示時去掉系列名開頭的品牌
   return series.startsWith(d.b + " ") ? series.slice(d.b.length + 1) : series;
 }
 
+</script>
+<script>
+const DATA = [{"b":"Toshiba","m":"DT02ABA200","c":2.0,"sr":null,"s":null,"u":"desktop","ca":128,"r":5400,"w":3,"re":null,"p":5890,"lp":5890,"v":"standard","f":["oem"],"rec":"SMR","h":[["2026-08-07",4990],["2026-09-08",5490],["2026-10-02",5890]]},{"b":"Toshiba","m":"DT02ABA200","c":2.0,"sr":null,"s":null,"u":"desktop","ca":128,"r":5400,"w":3,"re":null,"p":4990,"lp":4990,"v":"bundle","f":["oem"],"rec":"SMR","h":[["2026-09-08",4990]]},{"b":"Toshiba","m":"HDWD240UZSVA","c":4.0,"sr":"P300系列","s":"P300","u":"desktop","ca":128,"r":5400,"w":3,"re":null,"p":6890,"lp":6890,"v":"standard","f":[],"rec":"SMR","h":[["2026-04-02",5890],["2026-06-01",6190],["2026-07-20",6790],["2026-10-02",6890]]},{"b":"Toshiba","m":"HDWR760UZSVA","c":6.0,"sr":"X300系列","s":"X300","u":"desktop","ca":512,"r":7200,"w":3,"re":null,"p":10990,"lp":10990,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-04-02",9390],["2026-06-01",10990]]},{"b":"Seagate","m":"ST2000DM008","c":2.0,"sr":"新梭魚","s":"BarraCuda","u":"desktop","ca":256,"r":7200,"w":3,"re":null,"p":5550,"lp":5550,"v":"standard","f":["low_stock"],"rec":"SMR","h":[["2026-04-02",3490],["2026-04-08",3950],["2026-06-10",null],["2026-08-29",4990],["2026-10-02",5550],["2026-10-03",4950],["2026-10-05",5550]]},{"b":"Seagate","m":"ST4000DM004","c":4.0,"sr":"新梭魚","s":"BarraCuda","u":"desktop","ca":256,"r":5400,"w":3,"re":null,"p":6750,"lp":6750,"v":"standard","f":["low_stock"],"rec":"SMR","h":[["2026-04-02",4990],["2026-04-13",4950],["2026-05-04",5450],["2026-07-07",6250],["2026-10-02",6750],["2026-10-03",6250],["2026-10-05",6750]]},{"b":"Seagate","m":"ST8000DM004","c":8.0,"sr":"新梭魚","s":"BarraCuda","u":"desktop","ca":256,"r":5400,"w":3,"re":null,"p":10890,"lp":10890,"v":"standard","f":["low_stock"],"rec":"SMR","h":[["2026-04-02",7590],["2026-04-08",7890],["2026-05-04",9390],["2026-07-07",10890],["2026-12-08",9150],["2026-12-15",10890]]},{"b":"Seagate","m":"ST16000DM001","c":16.0,"sr":"新梭魚","s":"BarraCuda","u":"desktop","ca":512,"r":7200,"w":2,"re":null,"p":18890,"lp":18890,"v":"standard","f":["bundle_only"],"rec":"CMR","h":[["2026-09-10",18890],["2026-11-06",14350],["2026-11-13",18890],["2026-12-07",14350],["2026-12-14",null],["2026-12-20",18890]]},{"b":"Seagate","m":"ST20000DM001","c":20.0,"sr":"新梭魚","s":"BarraCuda","u":"desktop","ca":512,"r":7200,"w":2,"re":null,"p":23390,"lp":23390,"v":"standard","f":["bundle_only"],"rec":"CMR","h":[["2026-08-18",23530],["2026-10-02",23390],["2026-11-06",16050],["2026-11-13",23390],["2026-11-14",null],["2026-12-20",23390]]},{"b":"Seagate","m":"ST24000DM001","c":24.0,"sr":"新梭魚","s":"BarraCuda","u":"desktop","ca":512,"r":7200,"w":2,"re":null,"p":27890,"lp":27890,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-07-28",27890],["2026-10-04",null],["2026-10-21",27890],["2026-11-27",27890,1],["2026-12-07",27890]]},{"b":"WD","m":"WD10EARZ","c":1.0,"sr":"藍標","s":"WD Blue","u":"desktop","ca":64,"r":5400,"w":3,"re":null,"p":4890,"lp":4890,"v":"standard","f":["bundle_only"],"rec":"CMR","h":[["2026-04-02",2990],["2026-04-09",3490],["2026-06-02",4290],["2026-07-07",4890]]},{"b":"WD","m":"WD20EZBX","c":2.0,"sr":"藍標","s":"WD Blue","u":"desktop","ca":256,"r":7200,"w":3,"re":null,"p":5890,"lp":5890,"v":"standard","f":["low_stock"],"rec":"SMR","h":[["2026-05-27",4350],["2026-06-02",4890],["2026-07-07",5890]]},{"b":"WD","m":"WD40EZZX","c":4.0,"sr":"藍標","s":"WD Blue","u":"desktop","ca":128,"r":5400,"w":3,"re":null,"p":6890,"lp":6890,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-04-02",4690],["2026-04-09",5590],["2026-06-02",6890]]},{"b":"WD","m":"WD60EZAX","c":6.0,"sr":"藍標","s":"WD Blue","u":"desktop","ca":256,"r":5400,"w":3,"re":null,"p":9090,"lp":9090,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-04-02",6690],["2026-04-09",7590],["2026-06-02",9090]]},{"b":"WD","m":"WD80EAAZ","c":8.0,"sr":"藍標","s":"WD Blue","u":"desktop","ca":256,"r":5640,"w":3,"re":null,"p":12890,"lp":12890,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-05-05",9590],["2026-06-02",11890],["2026-10-19",12890]]},{"b":"WD","m":"WD100EAGZ","c":10.0,"sr":"藍標","s":"WD Blue","u":"desktop","ca":512,"r":7200,"w":3,"re":null,"p":16390,"lp":16390,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-06-17",14890],["2026-10-19",16390],["2026-10-30",null],["2026-11-24",16390]]},{"b":"Toshiba","m":"HDWT720UZSVA","c":2.0,"sr":"S300系列","s":"S300","u":"surveillance","ca":128,"r":5400,"w":3,"re":null,"p":5700,"lp":5990,"v":"standard","f":[],"rec":"SMR","h":[["2026-04-02",4490],["2026-06-01",4990],["2026-07-20",5790],["2026-10-02",5990],["2026-11-23",5700]]},{"b":"Toshiba","m":"HDWT840UZSVA","c":4.0,"sr":"S300系列","s":"S300","u":"surveillance","ca":256,"r":5400,"w":3,"re":null,"p":7890,"lp":7890,"v":"standard","f":[],"rec":"SMR","h":[["2026-04-02",6360],["2026-06-01",6990],["2026-07-20",7790],["2026-10-02",7890]]},{"b":"Toshiba","m":"HDWT860UZSVA","c":6.0,"sr":"S300系列","s":"S300","u":"surveillance","ca":256,"r":5400,"w":3,"re":null,"p":9890,"lp":9890,"v":"standard","f":[],"rec":"SMR","h":[["2026-04-28",8390],["2026-06-01",9390],["2026-07-20",9790],["2026-10-02",9890]]},{"b":"Toshiba","m":"HDWTA40UZSVA","c":4.0,"sr":"S300 Pro系列","s":"S300 Pro","u":"surveillance","ca":512,"r":7200,"w":5,"re":null,"p":9900,"lp":9900,"v":"standard","f":[],"rec":"CMR","h":[["2026-04-30",7390],["2026-06-01",9490],["2026-10-02",9900]]},{"b":"Toshiba","m":"HDWTA60UZSVA","c":6.0,"sr":"S300 Pro系列","s":"S300 Pro","u":"surveillance","ca":512,"r":7200,"w":5,"re":null,"p":12490,"lp":12490,"v":"standard","f":[],"rec":"CMR","h":[["2026-04-02",9590],["2026-06-01",11390],["2026-10-02",12490]]},{"b":"Toshiba","m":"HDWTA80UZSVA","c":8.0,"sr":"S300 Pro系列","s":"S300 Pro","u":"surveillance","ca":512,"r":7200,"w":5,"re":null,"p":13900,"lp":13900,"v":"standard","f":[],"rec":"CMR","h":[["2026-04-30",12100],["2026-06-01",13900]]},{"b":"Toshiba","m":"MG10ADA800E-V","c":8.0,"sr":"S300 AI系列","s":"S300 AI","u":"surveillance","ca":512,"r":7200,"w":5,"re":null,"p":14890,"lp":14890,"v":"standard","f":[],"rec":"CMR","h":[["2026-10-07",14890]]},{"b":"Seagate","m":"ST4000VX016","c":4.0,"sr":"監控鷹","s":"SkyHawk","u":"surveillance","ca":256,"r":5400,"w":3,"re":3,"p":7450,"lp":7450,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-07-28",6850],["2026-10-02",7450],["2026-10-03",6850],["2026-10-05",7450]]},{"b":"Seagate","m":"ST6000VX009","c":6.0,"sr":"監控鷹","s":"SkyHawk","u":"surveillance","ca":256,"r":5400,"w":3,"re":3,"p":11150,"lp":11150,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-04-02",6750],["2026-05-04",8450],["2026-07-07",10350],["2026-10-02",11150],["2026-10-03",10350],["2026-10-05",11150]]},{"b":"Seagate","m":"ST8000VE001","c":8.0,"sr":"監控鷹AI","s":"SkyHawk AI","u":"surveillance","ca":256,"r":7200,"w":5,"re":3,"p":14390,"lp":14390,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-04-02",9390],["2026-04-08",9890],["2026-05-04",11390],["2026-07-07",13390],["2026-10-02",14390],["2026-10-03",13390],["2026-10-05",14390]]},{"b":"Seagate","m":"ST10000VE001","c":10.0,"sr":"監控鷹AI","s":"SkyHawk AI","u":"surveillance","ca":256,"r":7200,"w":5,"re":3,"p":16390,"lp":16390,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-04-02",11990],["2026-05-04",13890],["2026-07-07",15390],["2026-10-02",16390],["2026-10-03",15390],["2026-10-05",16390]]},{"b":"Seagate","m":"ST20000VE003","c":20.0,"sr":"監控鷹AI","s":"SkyHawk AI","u":"surveillance","ca":512,"r":7200,"w":5,"re":3,"p":30390,"lp":30390,"v":"standard","f":["bundle_only"],"rec":"CMR","h":[["2026-07-28",27890],["2026-10-02",29890],["2026-10-03",27890],["2026-10-05",29890],["2026-12-01",30390]]},{"b":"Seagate","m":"ST24000VE002","c":24.0,"sr":"監控鷹AI","s":"SkyHawk AI","u":"surveillance","ca":512,"r":7200,"w":5,"re":3,"p":36490,"lp":36490,"v":"standard","f":["bundle_only"],"rec":"CMR","h":[["2026-11-18",35390],["2026-12-01",36490]]},{"b":"Seagate","m":"ST32000VE000","c":32.0,"sr":"監控鷹AI","s":"SkyHawk AI","u":"surveillance","ca":512,"r":7200,"w":5,"re":3,"p":48490,"lp":48490,"v":"standard","f":["bundle_only"],"rec":"CMR","h":[["2026-11-18",44890],["2026-12-01",48490]]},{"b":"WD","m":"WD23PURZ","c":2.0,"sr":"紫標","s":"WD Purple","u":"surveillance","ca":64,"r":5400,"w":3,"re":null,"p":6090,"lp":6090,"v":"standard","f":[],"rec":"CMR","h":[["2026-05-27",4590],["2026-06-02",5290],["2026-07-07",6090],["2026-11-18",null],["2026-11-24",6090]]},{"b":"WD","m":"WD64PURZ","c":6.0,"sr":"紫標","s":"WD Purple","u":"surveillance","ca":256,"r":5400,"w":3,"re":null,"p":10890,"lp":10890,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-06-17",9890],["2026-12-02",10890]]},{"b":"WD","m":"WD8002PURP","c":8.0,"sr":"紫標PRO","s":"WD Purple Pro","u":"surveillance","ca":256,"r":7200,"w":5,"re":null,"p":15590,"lp":15590,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-04-09",10990],["2026-06-02",14290],["2026-12-02",15590]]},{"b":"WD","m":"WD102PURP","c":10.0,"sr":"紫標PRO","s":"WD Purple Pro","u":"surveillance","ca":512,"r":7200,"w":5,"re":null,"p":19590,"lp":19590,"v":"standard","f":["bundle_only"],"rec":"CMR","h":[["2026-04-05",10990],["2026-04-09",13990],["2026-06-02",17490],["2026-12-02",19590]]},{"b":"WD","m":"WD122PURP","c":12.0,"sr":"紫標PRO","s":"WD Purple Pro","u":"surveillance","ca":512,"r":7200,"w":5,"re":null,"p":23490,"lp":23490,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-04-02",11990],["2026-04-09",16590],["2026-06-02",19890],["2026-12-02",23490]]},{"b":"Toshiba","m":"HDWG740AZSTC","c":4.0,"sr":"NAS碟","s":null,"u":"nas","ca":512,"r":7200,"w":3,"re":null,"p":9700,"lp":9700,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-04-02",7390],["2026-06-01",9590],["2026-10-02",9700]]},{"b":"Toshiba","m":"HDWG760AZSTA","c":6.0,"sr":"NAS碟","s":null,"u":"nas","ca":512,"r":7200,"w":3,"re":null,"p":12490,"lp":12490,"v":"standard","f":["bundle_only"],"rec":"CMR","h":[["2026-04-02",9390],["2026-06-01",12290],["2026-10-02",12490]]},{"b":"Toshiba","m":"HDWG780AZSTA","c":8.0,"sr":"NAS碟","s":null,"u":"nas","ca":512,"r":7200,"w":3,"re":null,"p":14590,"lp":14590,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-04-30",11300],["2026-06-01",14390],["2026-10-02",14590]]},{"b":"Toshiba","m":"HDWG71AAZSTA","c":10.0,"sr":"NAS碟","s":null,"u":"nas","ca":512,"r":7200,"w":3,"re":null,"p":16900,"lp":16900,"v":"standard","f":["bundle_only","hot"],"rec":"CMR","h":[["2026-04-02",12900],["2026-06-01",16700],["2026-10-02",16900]]},{"b":"Toshiba","m":"HDWG51CAZSTA","c":12.0,"sr":"NAS碟","s":null,"u":"nas","ca":512,"r":7200,"w":3,"re":null,"p":19300,"lp":19300,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-04-02",14500],["2026-06-01",18900],["2026-10-02",19300]]},{"b":"Toshiba","m":"HDWG51EAZSTA","c":14.0,"sr":"NAS碟","s":null,"u":"nas","ca":512,"r":7200,"w":3,"re":null,"p":25000,"lp":25000,"v":"standard","f":["bundle_only"],"rec":"CMR","h":[["2026-04-02",18190],["2026-06-01",22700],["2026-10-02",23500],["2026-11-06",25000]]},{"b":"Toshiba","m":"HDWG51GAZSTA","c":16.0,"sr":"NAS碟","s":null,"u":"nas","ca":512,"r":7200,"w":3,"re":null,"p":28900,"lp":28900,"v":"standard","f":["bundle_only","hot"],"rec":"CMR","h":[["2026-04-02",19700],["2026-06-01",24700],["2026-10-02",25700],["2026-11-06",28900]]},{"b":"Toshiba","m":"HDWG51JAZSTA","c":18.0,"sr":"NAS碟","s":null,"u":"nas","ca":512,"r":7200,"w":3,"re":null,"p":36100,"lp":36100,"v":"standard","f":["bundle_only","hot"],"rec":"CMR","h":[["2026-04-02",21700],["2026-06-01",26700],["2026-10-02",27700],["2026-11-06",36100]]},{"b":"Toshiba","m":"HDWG62AAZSTA","c":20.0,"sr":"NAS碟","s":null,"u":"nas","ca":512,"r":7200,"w":3,"re":null,"p":39700,"lp":39700,"v":"standard","f":["bundle_only","hot"],"rec":"CMR","h":[["2026-04-02",24190],["2026-06-01",29700],["2026-10-02",31900],["2026-11-06",39700]]},{"b":"Toshiba","m":"HDWG62CAZSTA","c":22.0,"sr":"NAS碟","s":null,"u":"nas","ca":512,"r":7200,"w":3,"re":null,"p":44300,"lp":44300,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-04-02",25390],["2026-06-01",33000],["2026-10-02",35300],["2026-11-06",44300]]},{"b":"Seagate","m":"ST2000VN003","c":2.0,"sr":"那嘶狼","s":"IronWolf","u":"nas","ca":256,"r":5400,"w":3,"re":3,"p":6150,"lp":6150,"v":"standard","f":["bundle_only"],"rec":"CMR","h":[["2026-04-30",4450],["2026-05-04",4650],["2026-07-07",5550],["2026-10-02",6150],["2026-10-03",5550],["2026-10-05",6150]]},{"b":"Seagate","m":"ST4000VN006","c":4.0,"sr":"那嘶狼","s":"IronWolf","u":"nas","ca":256,"r":5400,"w":3,"re":3,"p":7550,"lp":7550,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-04-02",4990],["2026-04-08",5450],["2026-05-04",5650],["2026-07-07",6950],["2026-10-02",7550],["2026-10-03",6950],["2026-10-05",7550]]},{"b":"Seagate","m":"ST6000VN006","c":6.0,"sr":"那嘶狼","s":"IronWolf","u":"nas","ca":256,"r":5400,"w":3,"re":3,"p":10450,"lp":10450,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-07-25",10450]]},{"b":"Seagate","m":"ST8000VN002","c":8.0,"sr":"那嘶狼","s":"IronWolf","u":"nas","ca":256,"r":5400,"w":3,"re":3,"p":12890,"lp":12890,"v":"standard","f":["hot","low_stock"],"rec":"CMR","h":[["2026-04-02",8390],["2026-04-08",8890],["2026-05-04",9890],["2026-07-07",11890],["2026-10-02",12890],["2026-10-03",11890],["2026-10-05",12890],["2026-12-08",11150],["2026-12-15",12890]]},{"b":"Seagate","m":"ST10000VN000","c":10.0,"sr":"那嘶狼","s":"IronWolf","u":"nas","ca":256,"r":7200,"w":3,"re":3,"p":14890,"lp":14890,"v":"standard","f":["hot","low_stock"],"rec":"CMR","h":[["2026-04-02",9890],["2026-04-08",10890],["2026-05-04",12390],["2026-07-07",13890],["2026-10-02",14890],["2026-10-03",13890],["2026-10-05",14890]]},{"b":"Seagate","m":"ST12000VN0008","c":12.0,"sr":"那嘶狼","s":"IronWolf","u":"nas","ca":256,"r":7200,"w":3,"re":3,"p":17390,"lp":17390,"v":"standard","f":["hot","low_stock"],"rec":"CMR","h":[["2026-04-02",11390],["2026-04-08",12890],["2026-05-04",14890],["2026-07-07",16390],["2026-10-02",17390],["2026-10-03",16390],["2026-10-05",17390]]},{"b":"Seagate","m":"ST4000NT001","c":4.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","ca":256,"r":7200,"w":5,"re":3,"p":8950,"lp":8950,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-04-30",6450],["2026-05-04",7150],["2026-07-07",8450],["2026-10-02",8950],["2026-10-03",8450],["2026-10-05",8950]]},{"b":"Seagate","m":"ST8000NT001","c":8.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","ca":256,"r":7200,"w":5,"re":3,"p":14390,"lp":14390,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-04-02",9390],["2026-04-08",9890],["2026-05-04",11390],["2026-07-07",11890],["2026-08-18",13390],["2026-10-02",14390],["2026-10-03",13390],["2026-10-05",14390]]},{"b":"Seagate","m":"ST12000NT001","c":12.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","ca":256,"r":7200,"w":5,"re":3,"p":18890,"lp":18890,"v":"standard","f":["bundle_only","hot"],"rec":"CMR","h":[["2026-04-02",12390],["2026-04-08",13890],["2026-05-04",16390],["2026-07-07",17890],["2026-10-02",18890],["2026-10-03",17890],["2026-10-05",18890]]},{"b":"Seagate","m":"ST16000NT001","c":16.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","ca":256,"r":7200,"w":5,"re":3,"p":24390,"lp":24390,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-04-02",15890],["2026-04-08",17890],["2026-05-04",20890],["2026-07-07",22890],["2026-10-02",24390],["2026-10-03",22890],["2026-10-05",24390]]},{"b":"Seagate","m":"ST20000NT001","c":20.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","ca":256,"r":7200,"w":5,"re":3,"p":30390,"lp":30390,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-04-02",19390],["2026-04-08",21890],["2026-05-04",25890],["2026-07-07",27890],["2026-10-02",29890],["2026-10-03",27890],["2026-10-05",29890],["2026-12-01",30390]]},{"b":"Seagate","m":"ST24000NT002","c":24.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","ca":512,"r":7200,"w":5,"re":3,"p":36490,"lp":36490,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-04-02",22890],["2026-04-08",25890],["2026-05-04",30890],["2026-07-07",32890],["2026-10-02",35390],["2026-10-03",32890],["2026-10-05",35390],["2026-12-01",36490]]},{"b":"Seagate","m":"ST28000NT000","c":28.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","ca":512,"r":7200,"w":5,"re":3,"p":42490,"lp":42490,"v":"standard","f":["hot","low_stock"],"rec":"CMR","h":[["2026-04-02",26390],["2026-04-08",29390],["2026-05-04",35890],["2026-07-07",37890],["2026-10-02",40890],["2026-10-03",37890],["2026-10-05",40890],["2026-12-01",42490]]},{"b":"Seagate","m":"ST30000NT011","c":30.0,"sr":"那嘶狼 PRO","s":"IronWolf Pro","u":"nas","ca":512,"r":7200,"w":5,"re":3,"p":45490,"lp":45490,"v":"standard","f":["bundle_only"],"rec":"CMR","h":[["2026-04-02",27890],["2026-04-08",31390],["2026-04-23",null],["2026-06-11",38390],["2026-06-27",null],["2026-07-25",39890],["2026-10-02",42890],["2026-10-03",39890],["2026-10-05",42890],["2026-12-01",45490]]},{"b":"WD","m":"WD20EFPX","c":2.0,"sr":"紅標Plus","s":"WD Red Plus","u":"nas","ca":64,"r":5400,"w":3,"re":null,"p":6190,"lp":6190,"v":"standard","f":[],"rec":"CMR","h":[["2026-04-02",3790],["2026-04-09",4290],["2026-06-02",4890],["2026-07-07",6190]]},{"b":"WD","m":"WD40EFZZ","c":4.0,"sr":"紅標Plus","s":"WD Red Plus","u":"nas","ca":128,"r":5400,"w":3,"re":null,"p":7890,"lp":7890,"v":"standard","f":[],"rec":"CMR","h":[["2026-04-02",4990],["2026-04-09",5590],["2026-06-02",7890]]},{"b":"WD","m":"WD80EFPX","c":8.0,"sr":"紅標Plus","s":"WD Red Plus","u":"nas","ca":256,"r":5640,"w":3,"re":null,"p":14390,"lp":14390,"v":"standard","f":[],"rec":"CMR","h":[["2026-05-27",10990],["2026-06-02",13490],["2026-10-19",14390]]},{"b":"WD","m":"WD122KFBX","c":12.0,"sr":"紅標PRO","s":"WD Red Pro","u":"nas","ca":512,"r":7200,"w":5,"re":null,"p":23490,"lp":23490,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-07-20",19890],["2026-10-19",23490]]},{"b":"WD","m":"WD161KFGX","c":16.0,"sr":"紅標PRO","s":"WD Red Pro","u":"nas","ca":512,"r":7200,"w":5,"re":null,"p":35890,"lp":35890,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-04-02",16990],["2026-04-09",20990],["2026-06-02",26890],["2026-10-19",35890]]},{"b":"Toshiba","m":"MG10ADA800E","c":8.0,"sr":"企業級","s":null,"u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":17100,"lp":17100,"v":"standard","f":["bundle_only"],"rec":"CMR","h":[["2026-04-30",12750],["2026-06-01",18700],["2026-10-02",17100]]},{"b":"Toshiba","m":"MG09ACA12TE","c":12.0,"sr":"企業級","s":null,"u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":23900,"lp":23900,"v":"standard","f":["bundle_only"],"rec":"CMR","h":[["2026-04-02",16300],["2026-06-01",21200],["2026-10-02",23900]]},{"b":"Seagate","m":"ST8000NM017B","c":8.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","ca":256,"r":7200,"w":5,"re":null,"p":15390,"lp":15390,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-04-02",10390],["2026-04-08",10890],["2026-05-04",12390],["2026-07-07",14390],["2026-10-02",15390],["2026-10-03",14390],["2026-10-05",15390]]},{"b":"Seagate","m":"ST10000NM017B","c":10.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","ca":256,"r":7200,"w":5,"re":null,"p":17390,"lp":17390,"v":"standard","f":["bundle_only"],"rec":"CMR","h":[["2026-10-21",17390]]},{"b":"Seagate","m":"ST12000NM002H","c":12.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":19890,"lp":19890,"v":"standard","f":["bundle_only"],"rec":"CMR","h":[["2026-04-02",13390],["2026-04-08",14890],["2026-05-04",17390],["2026-07-07",18890],["2026-10-02",19890],["2026-10-03",18890],["2026-10-05",19890]]},{"b":"Seagate","m":"ST20000NM002H","c":20.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":31390,"lp":31390,"v":"standard","f":["hot","low_stock"],"rec":"CMR","h":[["2026-04-02",20390],["2026-04-08",22890],["2026-05-04",26890],["2026-07-07",28890],["2026-10-02",30890],["2026-10-03",28890],["2026-10-05",30890],["2026-12-01",31390]]},{"b":"Seagate","m":"ST24000NM002H","c":24.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":37490,"lp":37490,"v":"standard","f":["hot","low_stock"],"rec":"CMR","h":[["2026-04-02",23890],["2026-04-08",26890],["2026-05-04",31890],["2026-07-07",33890],["2026-10-02",36390],["2026-10-03",33890],["2026-10-05",36390],["2026-12-01",37490]]},{"b":"Seagate","m":"ST30000NM004K","c":30.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":46490,"lp":46490,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-06-11",39390],["2026-07-07",40890],["2026-10-02",43890],["2026-10-03",40890],["2026-10-05",43890],["2026-12-01",46490]]},{"b":"Seagate","m":"ST32000NM004K","c":32.0,"sr":"EXOS企業碟","s":"Exos","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":49490,"lp":49490,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-04-02",31580],["2026-04-08",34390],["2026-04-23",null],["2026-07-25",42890],["2026-10-02",45890],["2026-10-03",42890],["2026-10-05",45890],["2026-12-01",49490]]},{"b":"WD","m":"WUS721204BLE6L4","c":4.0,"sr":"Ultrastar DC HA340","s":null,"u":"enterprise","ca":256,"r":7200,"w":5,"re":null,"p":9890,"lp":9890,"v":"standard","f":["bundle_only"],"rec":"CMR","h":[["2026-12-20",9890]]},{"b":"WD","m":"WUS721208BLE6L4","c":8.0,"sr":"Ultrastar DC HA340","s":null,"u":"enterprise","ca":256,"r":7200,"w":5,"re":null,"p":15590,"lp":15590,"v":"standard","f":[],"rec":"CMR","h":[["2026-04-02",9990],["2026-04-09",11990],["2026-06-02",15290],["2026-12-14",null],["2026-12-20",15590]]},{"b":"WD","m":"WUS721210BLE6L4","c":10.0,"sr":"Ultrastar DC HA340","s":null,"u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":19590,"lp":19590,"v":"standard","f":[],"rec":"CMR","h":[["2026-04-02",12990],["2026-04-09",14990],["2026-05-02",null],["2026-12-20",19590]]},{"b":"WD","m":"WUS721212BLE6L4","c":12.0,"sr":"Ultrastar DC HA340","s":null,"u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":23490,"lp":23490,"v":"standard","f":[],"rec":"CMR","h":[["2026-12-19",23490]]},{"b":"WD","m":"WUH722016CLE6L4","c":16.0,"sr":"Ultrastar DC HC555","s":null,"u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":35890,"lp":35890,"v":"standard","f":[],"rec":"CMR","h":[["2026-12-20",35890]]},{"b":"WD","m":"WUH722018CLE6L4","c":18.0,"sr":"Ultrastar DC HC555","s":null,"u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":39890,"lp":39890,"v":"standard","f":[],"rec":"CMR","h":[["2026-12-20",39890]]},{"b":"WD","m":"WUH722626ALE6L4","c":26.0,"sr":"Ultrastar DC HC590","s":"Ultrastar DC HC590","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":57890,"lp":57890,"v":"standard","f":[],"rec":"CMR","h":[["2026-06-10",43490],["2026-12-19",57890]]},{"b":"WD","m":"WD8005FRYZ","c":8.0,"sr":"金標","s":"WD Gold","u":"enterprise","ca":256,"r":7200,"w":5,"re":null,"p":15590,"lp":15590,"v":"standard","f":[],"rec":"CMR","h":[["2026-04-02",9890],["2026-04-09",11990],["2026-06-02",15290],["2026-10-19",15590]]},{"b":"WD","m":"WD103KRYZ","c":10.0,"sr":"金標","s":"WD Gold","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":19590,"lp":19590,"v":"standard","f":[],"rec":"CMR","h":[["2026-04-02",11990],["2026-04-09",14990],["2026-06-02",18490],["2026-10-19",19590]]},{"b":"WD","m":"WD122KRYZ","c":12.0,"sr":"金標","s":"WD Gold","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":23490,"lp":23490,"v":"standard","f":[],"rec":"CMR","h":[["2026-04-02",13190],["2026-04-09",17590],["2026-06-02",21490],["2026-10-19",23490]]},{"b":"WD","m":"WD161KRYZ","c":16.0,"sr":"金標","s":"WD Gold","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":35890,"lp":35890,"v":"standard","f":[],"rec":"CMR","h":[["2026-04-02",15990],["2026-04-09",21990],["2026-06-02",28490],["2026-10-19",35890]]},{"b":"WD","m":"WD161KRYZ","c":16.0,"sr":"金標","s":"WD Gold","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":34590,"lp":34590,"v":"bundle","f":[],"rec":"CMR","h":[["2026-12-19",34590]]},{"b":"WD","m":"WD181KRYZ","c":18.0,"sr":"金標","s":"WD Gold","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":39890,"lp":39890,"v":"standard","f":[],"rec":"CMR","h":[["2026-04-02",16990],["2026-04-09",24990],["2026-06-02",29890],["2026-10-19",39890]]},{"b":"WD","m":"WD203KRYZ","c":20.0,"sr":"金標","s":"WD Gold","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":44690,"lp":44690,"v":"standard","f":[],"rec":"CMR","h":[["2026-04-02",18990],["2026-04-09",27590],["2026-06-02",33490],["2026-10-19",44690]]},{"b":"WD","m":"WD242KRYZ","c":24.0,"sr":"金標","s":"WD Gold","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":53590,"lp":53590,"v":"standard","f":[],"rec":"CMR","h":[["2026-06-17",39890],["2026-10-19",53590]]},{"b":"WD","m":"WD261KRYZ","c":26.0,"sr":"金標","s":"WD Gold","u":"enterprise","ca":512,"r":7200,"w":5,"re":null,"p":39888,"lp":39888,"v":"standard","f":["low_stock"],"rec":"CMR","h":[["2026-04-02",27990],["2026-04-09",35590],["2026-06-02",43490],["2026-10-19",57890],["2026-11-12",39888]]},{"b":"Toshiba","m":"MQ04ABF100","c":1.0,"sr":null,"s":null,"u":"laptop","ca":128,"r":5400,"w":2,"re":null,"p":4250,"lp":4250,"v":"standard","f":[],"rec":"SMR","h":[["2026-12-19",4250]]},{"b":"Toshiba","m":"MQ04ABD200","c":2.0,"sr":null,"s":null,"u":"laptop","ca":128,"r":5400,"w":2,"re":null,"p":6790,"lp":6790,"v":"standard","f":[],"rec":"SMR","h":[["2026-04-02",4690],["2026-06-01",6190],["2026-07-20",6590],["2026-10-02",6790]]}];
+
+const FLAG = { low_stock: "少量到貨", bundle_only: "限搭機", oem: "裝機版", hot: "熱賣" };
+
+const GROUPS = {
+  usage: Object.entries(USAGE),
+  brand: uniq("b").map(b => [b, b]),
+  cap: CAPS,
+  rec: [["CMR", "CMR"], ["SMR", "SMR"]],
+  rpm: [["slow", "5400 級"], ["fast", "7200 轉"]],
+  cache: uniq("ca").map(n => [String(n), n + "MB"]),
+  war: uniq("w").map(n => [String(n), n + " 年"]),
+};
+const PICK = { usage: d => d.u, brand: d => d.b, rec: d => d.rec, rpm: d => (d.r < 7200 ? "slow" : d.r === 7200 ? "fast" : ""), cache: d => String(d.ca), war: d => String(d.w) };
+const TEST = { cap: IN_CAP };
+const SORT_KEY = { ptb: d => d.ptb, price: d => d.p, cap: d => d.c, rpm: d => d.r, war: d => d.w };
+const DEFAULT_DIR = { name: 1, ptb: 1, price: 1, cap: -1, rpm: -1, war: -1 };
+
 function prepare(d) {
   d.ptb = Math.round(d.p / d.c);
-  d.name = [d.b, d.s || d.sr].filter(Boolean).join(" ").toLowerCase();
-  d.hay = [d.b, d.m, d.s, d.sr, USAGE[d.u]].filter(Boolean).join(" ").toLowerCase();
+  d.name = driveName(d);
+  d.hay = driveWords(d);
   d.sk = d.b + "|" + seriesLabel(d);
 }
 
 function summaryName(d) {
   return [d.b, capText(d.c), seriesLabel(d)].filter(Boolean).join(" ") + `（${d.m}，NT$ ${money(d.p)}）`;
 }
+
 function rowHtml(d, isLowest) {
   const series = seriesLabel(d);
-  const nick = d.s && d.sr && d.sr.toLowerCase() !== d.s.toLowerCase() ? `<span class="nick">${esc(d.sr)}</span>` : "";
   const warranty = `保固 ${d.w} 年`;
   const meta = [USAGE[d.u], capText(d.c), d.r + " 轉", d.ca + "MB", warranty].join(" · ");
 
@@ -466,20 +727,23 @@ function rowHtml(d, isLowest) {
 
   return `<tr>
 <td class="c-name"><div class="name">
-  <span class="l1"><span class="brand">${esc(d.b)}</span>${series ? `<span>${esc(series)}</span>` : ""}${nick}</span>
+  <span class="l1"><span class="brand">${esc(d.b)}</span>${series ? `<span>${esc(series)}</span>` : ""}${nickHtml(d)}</span>
   <span class="model">${esc(d.m)}${d.rec ? `<span class="rec ${d.rec}">${d.rec}</span>` : ""}</span>
   <span class="mmeta">${esc(meta)}</span>
 </div></td>
 <td class="c-use"><span class="use">${esc(USAGE[d.u] || d.u)}</span></td>
-<td class="c-cap num"><span class="cap">${d.c < 1 ? d.c * 1000 : d.c}<small>${d.c < 1 ? "GB" : "TB"}</small></span></td>
+<td class="c-cap num">${capHtml(d)}</td>
 <td class="c-spec num" style="text-align:left">${d.r} 轉<span class="small">快取 ${d.ca}MB</span></td>
 <td class="c-war num" style="text-align:left">${d.w} 年${d.re ? `<span class="small">救援 ${d.re} 年</span>` : ""}</td>
+<td class="c-spark">${sparkHtml(d)}</td>
 <td class="c-price num price"><span class="now"><span class="cur">NT$</span>${money(d.p)}</span>${was}</td>
 <td class="c-ptb num"><div class="ptb"><span class="v">${isLowest ? `<span class="low">最低</span>` : ""}${money(d.ptb)}</span><div class="bar" aria-hidden="true"><i style="width:${width}%"></i></div></div></td>
 <td class="c-status"><div class="pills">${pills.join("")}</div></td>
-</tr>`;
+</tr>${trendRow(d)}`;
 }
 
+startTrend(HDD_NOTE);
+$("since").textContent = dayText(RECORD_START);
 start();
 </script>
 </body>
