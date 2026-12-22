@@ -2,6 +2,21 @@
 
 專案的用法、檔案結構、原價屋改版時怎麼處理，寫在 README.md。
 
+## 動手前先確認這份複本不是舊的
+
+這個專案的 Git 歷史改寫過。改寫前下載的複本和 GitHub 上的是兩套不同的歷史，接不起來。開始工作前先跑：
+
+```
+git fetch origin
+git merge-base main origin/main
+```
+
+有印出提交編號就是正常的。什麼都沒印，或 `git pull` 顯示 `refusing to merge unrelated histories`，就是舊複本，這時候：
+
+1. 不要合併（也不要加 `--allow-unrelated-histories`），不要推任何分支或標籤，否則已經清掉的內容會回到 GitHub 上。
+2. 檢查有沒有還沒推上去的修改。有的話告訴使用者，先把改過的檔案存到別的地方。
+3. 使用者同意後，刪掉整個資料夾，重新下載：`git clone https://github.com/scsa3/coolpc-hdd-tracker.git`，再把修改放回去。
+
 ## 發新版
 
 版號採「主版.次版.修訂」：
