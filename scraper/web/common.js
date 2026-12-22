@@ -1,7 +1,9 @@
-// 兩個比價頁共用的篩選、排序與表格繪製。
+// 每一頁共用的篩選、排序與表格繪製。
 // 每頁自己的 <script> 要定義：DATA、GROUPS（按鈕篩選）、PICK（每組按鈕對應的欄位）、
 // TEST（用範圍判斷的按鈕組，例如容量）、SORT_KEY、DEFAULT_DIR、prepare(d)、rowHtml(d, isLowest)、
-// summaryName(d)，最後呼叫 start()。
+// summaryName(d)，最後呼叫 start()。預設依每 TB 單價排序，摘要顯示最便宜的一筆；
+// 要改就傳給 start({ sort, dir, summary })，這時不需要 summaryName。
+// 「只看可單買」、系列、價格範圍這幾個篩選，頁面上沒有就跳過。
 // 按鈕篩選可以多選：每組存一個 Set，空的代表「全部」；同一組內是「或」，不同組之間是「且」。
 
 const $ = id => document.getElementById(id);
@@ -14,8 +16,11 @@ const byName = (a, b) => a.name.localeCompare(b.name) || a.c - b.c;
 
 let MAX_PTB = 1;
 let state;
+const cheapest = (list, lowest) =>
+  `<span>每 TB 最低：<strong>NT$ ${money(lowest.ptb)}</strong>，${esc(summaryName(lowest))}</span>`;
+const PAGE = { sort: "ptb", dir: 1, summary: cheapest };
 const fresh = () => ({
-  q: "", series: "all", pmin: "", pmax: "", solo: false, sort: "ptb", dir: 1,
+  q: "", series: "all", pmin: "", pmax: "", solo: false, sort: PAGE.sort, dir: PAGE.dir,
   ...Object.fromEntries(Object.keys(GROUPS).map(group => [group, new Set()])),
 });
 
@@ -49,19 +54,18 @@ function matches(d) {
 
 function render() {
   const key = SORT_KEY[state.sort];
+  const missing = d => key !== undefined && key(d) === null; // 沒有值的，不管升冪降冪都排最後
   const order = state.sort === "name" ? byName : (a, b) => key(a) - key(b);
-  const list = DATA.filter(matches).sort((a, b) => order(a, b) * state.dir || a.ptb - b.ptb || a.p - b.p);
+  const list = DATA.filter(matches).sort((a, b) => missing(a) - missing(b) || order(a, b) * state.dir || a.ptb - b.ptb || a.p - b.p);
   const lowest = list.reduce((best, d) => (best === null || d.ptb < best.ptb ? d : best), null);
 
   $("rows").innerHTML = list.map(d => rowHtml(d, d === lowest)).join("");
   $("table").hidden = list.length === 0;
   $("empty").hidden = list.length !== 0;
 
-  $("summary").innerHTML = lowest
-    ? `<span>符合 <strong>${list.length}</strong> 筆</span><span>每 TB 最低：<strong>NT$ ${money(lowest.ptb)}</strong>，${esc(summaryName(lowest))}</span>`
-    : `<span>符合 <strong>0</strong> 筆</span>`;
+  $("summary").innerHTML = `<span>符合 <strong>${list.length}</strong> 筆</span>` + (lowest ? PAGE.summary(list, lowest) : "");
 
-  document.querySelectorAll(".chip").forEach(chip => {
+  document.querySelectorAll(".chip[data-group]").forEach(chip => {
     const picked = state[chip.dataset.group];
     chip.setAttribute("aria-pressed", String(chip.dataset.value === "all" ? picked.size === 0 : picked.has(chip.dataset.value)));
   });
@@ -73,22 +77,23 @@ function render() {
   });
   $("sort").value = state.sort + ":" + state.dir;
   $("q").value = state.q;
-  $("solo").checked = state.solo;
-  $("f-series").value = state.series;
+  if ($("solo")) $("solo").checked = state.solo;
+  if ($("f-series")) $("f-series").value = state.series;
   // 正在輸入的價格欄不要覆寫，游標才不會跳掉
-  for (const id of ["pmin", "pmax"]) if (document.activeElement !== $(id)) $(id).value = state[id];
+  for (const id of ["pmin", "pmax"]) if ($(id) && document.activeElement !== $(id)) $(id).value = state[id];
 }
 
-function start() {
+function start(page) {
+  Object.assign(PAGE, page);
   DATA.forEach(prepare);
   MAX_PTB = Math.max(1, ...DATA.map(d => d.ptb));
   state = fresh();
   buildChips();
-  buildSeries();
+  if ($("f-series")) buildSeries();
   $("total").textContent = DATA.length;
 
   document.querySelector(".filters").addEventListener("click", event => {
-    const chip = event.target.closest(".chip");
+    const chip = event.target.closest(".chip[data-group]");
     if (!chip) return;
     const picked = state[chip.dataset.group], value = chip.dataset.value;
     if (value === "all") picked.clear();
@@ -102,10 +107,10 @@ function start() {
     render();
     event.target.setSelectionRange(position, position);
   });
-  $("solo").addEventListener("change", event => { state.solo = event.target.checked; render(); });
-  $("f-series").addEventListener("change", event => { state.series = event.target.value; render(); });
+  if ($("solo")) $("solo").addEventListener("change", event => { state.solo = event.target.checked; render(); });
+  if ($("f-series")) $("f-series").addEventListener("change", event => { state.series = event.target.value; render(); });
   for (const id of ["pmin", "pmax"]) {
-    $(id).addEventListener("input", event => { state[id] = event.target.value; render(); });
+    if ($(id)) $(id).addEventListener("input", event => { state[id] = event.target.value; render(); });
   }
   $("sort").addEventListener("change", event => {
     const [sort, dir] = event.target.value.split(":");

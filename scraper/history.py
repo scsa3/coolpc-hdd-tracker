@@ -1,23 +1,31 @@
-"""硬碟價格歷史：把匯入的舊報價和每日快照接起來，整理成每個型號的價格變化。
+"""價格歷史：把匯入的舊報價和每日快照接起來，整理成每個型號的價格變化。
 
-開始存快照（2026-12-15）以前的報價，取自 coolpc-crawler，每天一份，存在 data/history/。
-同一天兩邊都有時，用自己的快照。
+開始存快照（2026-12-15）以前的報價存在 data/history/，同一天兩邊都有時用自己的快照。舊報價有兩個來源：
 
-匯入的價格有個限制：coolpc-crawler 只記品項的第一個價格，遇到「$5990↘$5700」記的是調價前的
-5990，而且不留痕跡，所以可能比當時實際售價高。
+- 網路檔案館（web.archive.org）存下的原價屋估價頁：平均五天一份，內容跟自己的快照一樣完整。
+- coolpc-crawler（只用在硬碟）：每天都有，但只記品項的第一個價格，遇到「$5990↘$5700」記的是
+  調價前的 5990，看不出真正的售價。
+
+硬碟以 coolpc-crawler 為主，再用估價頁上的售價修正，見 _with_sale_prices。SSD 常常有一成以上的
+品項標成兩個價格，修正不完，所以只用估價頁。
 """
 from __future__ import annotations
 
 import csv
 import gzip
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Callable, Dict, Iterable, List, Optional, Tuple, Union
 
-from . import extract, fetch
+from . import extract, fetch, ssd
 from .hdd import HddOffer, parse_line
+from .ssd import SsdOffer
 
 IMPORTED = Path("data/history/coolpc-crawler-hdd.csv.gz")
+ARCHIVED_HDD = Path("data/history/wayback-hdd.csv.gz")
+ARCHIVED_SSD = Path("data/history/wayback-ssd.csv.gz")
+Offer = Union[HddOffer, SsdOffer]
 
 
 @dataclass(frozen=True)
@@ -44,16 +52,65 @@ def imported_offers(path: Path = IMPORTED) -> Dict[str, List[HddOffer]]:
     return days
 
 
-def daily_offers(snapshot_dir: Path = fetch.SNAPSHOT_DIR, imported: Path = IMPORTED) -> Dict[str, List[HddOffer]]:
+def _archived_offers(path: Path, parse: Callable[[str, str], Offer]) -> Dict[str, List[Offer]]:
+    """網路檔案館存下的估價頁：{日期: 當天的品項}。"""
+    days: Dict[str, List[Offer]] = {}
+    with gzip.open(path, "rt", encoding="utf-8", newline="") as file:
+        for row in csv.DictReader(file):
+            days.setdefault(row["day"], []).append(parse(row["group"], row["text"]))
+    return days
+
+
+def daily_offers(
+    snapshot_dir: Path = fetch.SNAPSHOT_DIR, imported: Path = IMPORTED, archived: Path = ARCHIVED_HDD
+) -> Dict[str, List[HddOffer]]:
     """匯入的舊報價加上自己的快照：{日期: 當天的品項}。"""
-    days = imported_offers(imported)
+    pages = _archived_offers(archived, parse_line)
+    days = _with_sale_prices({**pages, **imported_offers(imported)}, pages)
     for path in snapshot_dir.glob("*/*.html.gz"):
         products = extract.hdd_products(fetch.load_snapshot(path))
         days[path.name[:10]] = [parse_line(o.group, o.text) for o in products]
     return days
 
 
-def changes(days: Dict[str, List[HddOffer]]) -> Dict[Key, List[Point]]:
+def _with_sale_prices(days: Dict[str, List[HddOffer]], pages: Dict[str, List[HddOffer]]) -> Dict[str, List[HddOffer]]:
+    """days 裡只記到調價前價格的品項，換成 pages（原始估價頁）上的售價。
+
+    沒有估價頁的日子，延用前一份頁面上的售價，直到那個品項的標價變了，或遇到下一份頁面。
+    下殺會寫期限，期限相同就是同一次特價，所以也往前補到那次特價的第一天。
+    """
+    fixed = dict(days)
+    for backwards in (False, True):
+        known: Dict[tuple, int] = {}
+        for day in sorted(fixed, reverse=backwards):
+            if day in pages:
+                marked = [o for o in pages[day] if o.ok and o.price != o.list_price]
+                known = {_listing(o): o.price for o in marked if not backwards or "下殺" in o.raw_text}
+            today = {_listing(o) for o in fixed[day]}
+            known = {listing: price for listing, price in known.items() if listing in today}
+            fixed[day] = [
+                replace(o, price=known[_listing(o)]) if o.price == o.list_price and _listing(o) in known else o
+                for o in fixed[day]
+            ]
+    return fixed
+
+
+def _listing(offer: HddOffer) -> tuple:
+    """同一個品項、同一個標價、同一次下殺。"""
+    sale = re.search(r"下殺[^,$【】]*", offer.raw_text)
+    return offer.model, offer.variant, offer.list_price, sale.group(0).strip() if sale else ""
+
+
+def daily_ssd_offers(snapshot_dir: Path = fetch.SNAPSHOT_DIR, archived: Path = ARCHIVED_SSD) -> Dict[str, List[SsdOffer]]:
+    """SSD 版的 daily_offers。"""
+    days = _archived_offers(archived, ssd.parse_line)
+    for path in snapshot_dir.glob("*/*.html.gz"):
+        products = extract.ssd_products(fetch.load_snapshot(path))
+        days[path.name[:10]] = [ssd.parse_line(o.group, o.text) for o in products]
+    return days
+
+
+def changes(days: Dict[str, List[Offer]]) -> Dict[Key, List[Point]]:
     """每個型號的價格變化，只留有變動的日子。整天沒有資料的日子當作沒有變動。"""
     series: Dict[Key, List[Point]] = {}
     for day in sorted(days):
@@ -66,8 +123,25 @@ def changes(days: Dict[str, List[HddOffer]]) -> Dict[Key, List[Point]]:
     return series
 
 
-def _prices(day: str, offers: Iterable[HddOffer]) -> Dict[Key, Point]:
-    by_key: Dict[Key, List[HddOffer]] = {}
+def latest(days: Dict[str, List[Offer]]) -> Dict[Key, Offer]:
+    """每個型號最後一次上架時的品項，包含現在已經下架的。"""
+    found: Dict[Key, Offer] = {}
+    for day in sorted(days):
+        found.update(_cheapest(days[day]))
+    return found
+
+
+def _prices(day: str, offers: Iterable[Offer]) -> Dict[Key, Point]:
+    points = {}
+    for key, offer in _cheapest(offers).items():
+        sale_unknown = "下殺" in offer.raw_text and offer.price == offer.list_price
+        points[key] = Point(day, offer.price, sale_unknown)
+    return points
+
+
+def _cheapest(offers: Iterable[Offer]) -> Dict[Key, Offer]:
+    """同一天同一型號有好幾列時，取最便宜的那一列。"""
+    by_key: Dict[Key, List[Offer]] = {}
     for offer in offers:
         if offer.ok:  # 解析失敗的多半是廣告列，例如「登錄送電子即享券, $1」
             by_key.setdefault((offer.model, offer.variant), []).append(offer)
@@ -79,9 +153,4 @@ def _prices(day: str, offers: Iterable[HddOffer]) -> Dict[Key, Point]:
             by_key[model, "standard"] = [o for o in found if o not in bundled]
             by_key.setdefault((model, "bundle"), []).extend(bundled)
 
-    points = {}
-    for key, found in by_key.items():
-        cheapest = min(found, key=lambda o: o.price)
-        sale_unknown = "下殺" in cheapest.raw_text and cheapest.price == cheapest.list_price
-        points[key] = Point(day, cheapest.price, sale_unknown)
-    return points
+    return {key: min(found, key=lambda o: o.price) for key, found in by_key.items()}

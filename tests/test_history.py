@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scraper import hdd, history
+from scraper import hdd, history, ssd
 from scraper.history import Point
 
 ROOT = Path(__file__).parent.parent
@@ -61,6 +61,39 @@ class ChangesTest(unittest.TestCase):
         self.assertEqual(history.changes({"2026-04-01": [advert]}), {})
 
 
+class SalePricesTest(unittest.TestCase):
+    """coolpc-crawler 只記到調價前的價格，用原始估價頁上的售價修正。"""
+
+    def prices(self, days, pages):
+        fixed = history._with_sale_prices({day: [o] for day, o in days.items()}, {day: [o] for day, o in pages.items()})
+        return [offers[0].price for _, offers in sorted(fixed.items())]
+
+    def test_markdown_lasts_until_the_listed_price_changes(self) -> None:
+        days = {"2026-11-22": offer("$5990"), "2026-11-23": offer("$5990"), "2026-11-24": offer("$5990"),
+                "2026-11-25": offer("$5490"), "2026-11-26": offer("$5990")}
+        self.assertEqual(self.prices(days, {"2026-11-23": offer("$5990↘$5700")}), [5990, 5700, 5700, 5490, 5990])
+
+    def test_markdown_ends_at_the_next_page_without_it(self) -> None:
+        days = {"2026-11-23": offer("$5990"), "2026-11-24": offer("$5990"), "2026-11-25": offer("$5990")}
+        pages = {"2026-11-23": offer("$5990↘$5700"), "2026-11-25": offer("$5990")}
+        self.assertEqual(self.prices(days, pages), [5700, 5700, 5990])
+
+    def test_dated_sale_is_filled_in_both_directions(self) -> None:
+        sale, other = "▼下殺到 11/12 23:59", "▼下殺到 12/14 23:59"
+        days = {"2026-11-05": offer("$5990"), "2026-11-06": offer("$5990", sale), "2026-11-11": offer("$5990", sale),
+                "2026-11-12": offer("$5990", sale), "2026-11-13": offer("$5990"), "2026-12-07": offer("$5990", other)}
+        pages = {"2026-11-11": offer("$5990↘$4990", sale)}
+        self.assertEqual(self.prices(days, pages), [5990, 4990, 4990, 4990, 5990, 5990])  # 期限不同是另一次特價
+
+    def test_real_history(self) -> None:
+        with tempfile.TemporaryDirectory() as empty:
+            series = history.changes(history.daily_offers(Path(empty), IMPORTED, ROOT / history.ARCHIVED_HDD))
+        self.assertEqual(series["HDWT720UZSVA", "standard"][-1], Point("2026-11-23", 5700))  # 12/16 沒有假的起伏
+        self.assertEqual(series["ST20000DM001", "standard"][2:4], [Point("2026-11-06", 16050), Point("2026-11-13", 23390)])
+        unknown = {key[0] for key, points in series.items() if any(p.sale_unknown for p in points)}
+        self.assertEqual(unknown, {"ST24000DM001"})  # 11/27–12/6 沒有估價頁，查不到
+
+
 class ImportedDataTest(unittest.TestCase):
     """data/history/ 裡真正的匯入資料。"""
 
@@ -87,11 +120,48 @@ class ImportedDataTest(unittest.TestCase):
                 rows.writerow(["scraped_at", "subcategory", "name", "price", "remark"])
                 for day in ("2026-12-14", "2026-12-15"):
                     rows.writerow([day + " 09:00:00", "3.5吋 SATA3 傳統碟", "WD 4TB【藍標】(128M/5400轉/3年保) (WD40EZZX)", "1000", "限組裝"])
+            archived = Path(folder) / "pages.csv.gz"
+            with gzip.open(archived, "wt", encoding="utf-8", newline="") as file:
+                csv.writer(file).writerow(["day", "group", "text"])
             (Path(folder) / "2026").mkdir()
             shutil.copy(FIXTURE, Path(folder) / "2026" / "2026-12-15.html.gz")
-            days = history.daily_offers(Path(folder), imported)
+            days = history.daily_offers(Path(folder), imported, archived)
         self.assertEqual({day: len(offers) for day, offers in days.items()}, {"2026-12-14": 1, "2026-12-15": 81})
         self.assertEqual((days["2026-12-14"][0].price, days["2026-12-14"][0].flags), (1000, ["bundle_only"]))
+
+
+class ImportedSsdTest(unittest.TestCase):
+    """data/history/ 裡真正的 SSD 舊報價。"""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        with tempfile.TemporaryDirectory() as empty:
+            cls.days = history.daily_ssd_offers(Path(empty), ROOT / history.ARCHIVED_SSD)
+
+    def test_every_row_parses_except_the_typo(self) -> None:
+        self.assertEqual((len(self.days), min(self.days), max(self.days)), (55, "2026-04-02", "2026-12-16"))
+        self.assertEqual(sum(map(len, self.days.values())), 10029)
+        failed = {o.raw_text[:9] for offers in self.days.values() for o in offers if not o.ok}
+        self.assertEqual(failed, {"致態小翼e7 50"})  # 店家把 500G 打成 500B
+
+    def test_marked_down_price_is_the_current_one(self) -> None:
+        points = history.changes(self.days)["Kingston|FURY Renegade G5|1000|2280", "standard"]
+        self.assertEqual(points[-1], Point("2026-12-12", 7200))  # 條目寫 $13000↘$7200
+
+    def test_heatsink_and_build_prices_are_separate(self) -> None:
+        def offer(text: str) -> ssd.SsdOffer:
+            return ssd.parse_line("M.2 PCIe 4.0 (Gen4) SSD固態硬碟", text)
+
+        series = history.changes({"2026-08-19": [
+            offer("WD 藍標 SN5100 1TB/Gen4 PCIe 4.0/讀7100/寫6700/QLC【五年保】, $6780"),
+            offer("WD 藍標 SN5100 1TB/Gen4 PCIe 4.0/讀7100/寫6700/QLC【五年保】~組裝價~, $4990"),
+            offer("WD 藍標 SN5100 1TB含散熱片/Gen4 PCIe 4.0/讀7100/寫6700/QLC【五年保】, $7280"),
+        ]})
+        self.assertEqual({key: points[0].price for key, points in series.items()}, {
+            ("WD|SN5100|1000|2280", "standard"): 6780,
+            ("WD|SN5100|1000|2280", "bundle"): 4990,
+            ("WD|SN5100|1000|2280|散熱片", "standard"): 7280,
+        })
 
 
 if __name__ == "__main__":

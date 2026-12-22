@@ -100,10 +100,17 @@ def cmd_site(args: argparse.Namespace) -> int:
     day = path.name[:10]  # 快照檔名開頭就是台灣時間的日期
     folder = Path(args.output)
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "index.html").write_text(site.hdd_page(hdd_offers, products, day), encoding="utf-8")
+    # 重新產生舊快照的網頁時，走勢只畫到那一天
+    past = {d: offers for d, offers in history.daily_offers(Path(args.dir)).items() if d < day}
+    days = {**past, day: hdd_offers}
+    series = history.changes(days)
+    (folder / "index.html").write_text(site.hdd_page(hdd_offers, products, series, day), encoding="utf-8")
+    (folder / "history.html").write_text(site.history_page(series, history.latest(days), day), encoding="utf-8")
     ssd_specs = json.loads(catalog.SSD_PATH.read_text(encoding="utf-8")) if catalog.SSD_PATH.exists() else {}
-    (folder / "ssd.html").write_text(site.ssd_page(ssd_offers, ssd_specs, day), encoding="utf-8")
-    print("已產生網頁：%s（%s，硬碟 %d 筆、SSD %d 筆）" % (folder, day, len(hdd_offers), len(ssd_offers)))
+    ssd_past = {d: offers for d, offers in history.daily_ssd_offers(Path(args.dir)).items() if d < day}
+    ssd_series = history.changes({**ssd_past, day: ssd_offers})
+    (folder / "ssd.html").write_text(site.ssd_page(ssd_offers, ssd_specs, ssd_series, day), encoding="utf-8")
+    print("已產生網頁：%s（%s，硬碟 %d 筆、SSD %d 筆、歷史價格 %d 筆）" % (folder, day, len(hdd_offers), len(ssd_offers), len(series)))
     return 0
 
 

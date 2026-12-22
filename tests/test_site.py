@@ -8,6 +8,7 @@ from pathlib import Path
 
 import scraper
 from scraper import extract, fetch, hdd, site, ssd
+from scraper.history import Point, changes, latest
 
 FIXTURE = Path(__file__).parent / "fixtures" / "coolpc-2026-12-15.html.gz"
 
@@ -15,7 +16,7 @@ FIXTURE = Path(__file__).parent / "fixtures" / "coolpc-2026-12-15.html.gz"
 class SiteTest(unittest.TestCase):
     def test_page_embeds_every_offer_with_its_recording_type(self) -> None:
         offers = [hdd.parse_line(o.group, o.text) for o in extract.hdd_products(fetch.load_snapshot(FIXTURE))]
-        html = site.hdd_page(offers, {"ST8000DM004": {"recording": "SMR"}}, "2026-12-15")
+        html = site.hdd_page(offers, {"ST8000DM004": {"recording": "SMR"}}, changes({"2026-12-15": offers}), "2026-12-15")
 
         data = json.loads(re.search(r"const DATA = (\[.*?\]);\n", html, re.S).group(1))
         self.assertEqual(len(data), 81)
@@ -31,11 +32,55 @@ class SiteTest(unittest.TestCase):
         self.assertNotIn("/*STYLE*/", html)
         self.assertNotIn("/*COMMON*/", html)
 
+    def test_price_history_is_embedded_per_offer(self) -> None:
+        def offer(price: int, note: str = "") -> hdd.HddOffer:
+            return hdd.parse_line("3.5吋 SATA3 傳統碟", "Toshiba 2TB (128M/5400轉/3年保)｛DT02ABA200｝裝機版%s, $%d ◆ ★" % (note, price))
+
+        standard, bundle = offer(4000), offer(3500, "【搭機價】")
+        series = {
+            ("DT02ABA200", "standard"): [Point("2026-04-05", 3000), Point("2026-05-01", None), Point("2026-06-01", 4000, True)],
+            ("DT02ABA200", "bundle"): [Point("2026-11-01", 3500)],
+        }
+
+        def embedded(offers, series):
+            html = site.hdd_page(offers, {}, series, "2026-12-15")
+            return [d["h"] for d in json.loads(re.search(r"const DATA = (\[.*?\]);\n", html, re.S).group(1))]
+
+        self.assertEqual(embedded([standard, bundle], series), [
+            [["2026-04-05", 3000], ["2026-05-01", None], ["2026-06-01", 4000, 1]],
+            [["2026-11-01", 3500]],  # 同型號的搭機價是另一條
+        ])
+        self.assertEqual(embedded([offer(9999)], series), [None])  # 跟現在售價對不上就不畫，不會畫錯
+        self.assertEqual(embedded([standard], {}), [None])
+
+    def test_history_page_keeps_delisted_drives(self) -> None:
+        offers = [hdd.parse_line(o.group, o.text) for o in extract.hdd_products(fetch.load_snapshot(FIXTURE))]
+        gone = next(o for o in offers if o.model == "ST8000DM004")
+        days = {"2026-12-15": offers, "2026-12-16": [o for o in offers if o is not gone]}
+        html = site.history_page(changes(days), latest(days), "2026-12-16")
+
+        data = {(d["m"], d["v"]): d for d in json.loads(re.search(r"const DATA = (\[.*?\]);\n", html, re.S).group(1))}
+        self.assertEqual(data.keys(), changes(days).keys())
+        self.assertEqual(data["ST8000DM004", "standard"]["h"], [["2026-12-15", 10890], ["2026-12-16", None]])
+        self.assertEqual(data["ST8000DM004", "standard"]["b"], "Seagate")  # 下架了還是有品牌、容量
+        self.assertEqual(data["ST8000DM004", "standard"]["c"], 8)
+        self.assertEqual(data["WD80EAAZ", "standard"]["h"][-1][1], next(o.price for o in offers if o.model == "WD80EAAZ"))
+        for placeholder in ("{{DATE}}", "{{VERSION}}", "/*DATA*/", "/*STYLE*/", "/*COMMON*/", "/*TREND_STYLE*/", "/*TREND*/", "/*HDD*/"):
+            self.assertNotIn(placeholder, html)
+
+    def test_every_page_links_to_the_others(self) -> None:
+        pages = {"./": site.hdd_page([], {}, {}, "2026-12-15"), "ssd.html": site.ssd_page([], {}, {}, "2026-12-15"),
+                 "history.html": site.history_page({}, {}, "2026-12-15")}
+        for own, html in pages.items():
+            tabs = re.search(r'<nav class="tabs".*?</nav>', html).group(0)
+            self.assertEqual(re.findall(r'href="([^"]+)"', tabs), list(pages))
+            self.assertIn('href="%s" aria-current="page"' % own, tabs)
+
     def test_ssd_page(self) -> None:
         page = fetch.load_snapshot(FIXTURE)
         offers = [ssd.parse_line(o.group, o.text) for o in extract.ssd_products(page)]
         key = next(o.key for o in offers if o.name == "990 PRO")
-        html = site.ssd_page(offers, {key: {"nand": "TLC", "dram": True, "tbw": 600, "sources": ["https://example.com"], "by": "test"}}, "2026-12-15")
+        html = site.ssd_page(offers, {key: {"nand": "TLC", "dram": True, "tbw": 600, "sources": ["https://example.com"], "by": "test"}}, changes({"2026-12-15": offers}), "2026-12-15")
 
         data = json.loads(re.search(r"const DATA = (\[.*?\]);\n", html, re.S).group(1))
         self.assertEqual(len(data), 146)
@@ -43,8 +88,12 @@ class SiteTest(unittest.TestCase):
         self.assertTrue(with_ai)
         self.assertEqual(with_ai[0]["ai"]["tbw"], 600)
         self.assertIsNone(next(d for d in data if d["n"] == "NV3")["ai"])  # 還沒查的就是 None
-        self.assertIn("function start()", html)  # 共用程式有內嵌進去
-        for placeholder in ("{{DATE}}", "{{VERSION}}", "/*DATA*/", "/*STYLE*/", "/*COMMON*/"):
+        # 990 PRO 有無散熱片價格不同，各自的走勢要接到各自的售價
+        self.assertEqual({(d["hs"], d["p"], d["h"][-1][1]) for d in data if d["n"] == "990 PRO" and d["c"] == 4000},
+                         {(False, 30499, 30499), (True, 23999, 23999)})
+        self.assertTrue(all(d["h"] for d in data))
+        self.assertIn("function start(", html)  # 共用程式有內嵌進去
+        for placeholder in ("{{DATE}}", "{{VERSION}}", "/*DATA*/", "/*STYLE*/", "/*COMMON*/", "/*TREND_STYLE*/", "/*TREND*/"):
             self.assertNotIn(placeholder, html)
 
 

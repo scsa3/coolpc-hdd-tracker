@@ -76,6 +76,11 @@ class SsdOffer:
         """SSD 規格表的鍵。有無散熱片、搭機價都是同一個產品，共用一筆。"""
         return "%s|%s|%s" % (self.brand, self.name, self.capacity_gb)
 
+    @property
+    def model(self) -> str:
+        """價格歷史的鍵。有無散熱片、不同尺寸的價格不一樣，要分開記。"""
+        return "|".join([self.key, str(self.form_factor)] + (["散熱片"] if self.heatsink else []))
+
     def to_dict(self) -> dict:
         data = asdict(self)
         data["ok"] = self.ok
@@ -121,7 +126,7 @@ def parse_line(group: str, text: str) -> SsdOffer:
         value = warranty.group(1)
         offer.warranty_years = _DIGITS.get(value) or int(value)
 
-    if "搭機價" in head:
+    if "搭機價" in head or "組裝價" in head:  # 組裝價是 2026 年 12 月以前的另一種叫法
         offer.variant = "bundle"
     if "限組裝" in head or "限整機" in head:
         offer.flags.append("bundle_only")

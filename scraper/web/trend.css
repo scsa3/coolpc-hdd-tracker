@@ -1,0 +1,52 @@
+/* 價格走勢圖，每一頁共用。縮圖按鈕點了在下一列展開；圖的位置全部用百分比，寬度變了不用重畫 */
+.trend {
+  display: block; padding: 6px 8px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 7px; background: transparent;
+}
+.trend svg { display: block; width: 104px; height: 26px; overflow: visible; }
+.trend:hover, .trend[aria-expanded="true"] { border-color: var(--accent); }
+
+tbody tr:has(+ .past) td { border-bottom: 0; }
+tbody tr.past:hover td { background: none; }
+tbody .past td { padding: 2px 12px 20px; }
+.past figure { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 12px 28px; }
+.past figcaption { grid-column: 1 / -1; font-size: 14px; }
+.past .note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+
+.frame { padding: 8px 66px 26px 60px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.plot { position: relative; height: 190px; cursor: crosshair; touch-action: pan-y; }
+.plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.plot path, .trend path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.plot .sale { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.plot .y { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+.plot .y span { position: absolute; right: calc(100% + 8px); transform: translateY(-50%); }
+.plot .x { position: absolute; top: calc(100% + 6px); transform: translateX(-50%); white-space: nowrap; }
+.plot .dot { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); transform: translate(-50%, -50%); }
+.plot .end { position: absolute; left: calc(100% + 10px); transform: translateY(-50%); font-weight: 600; color: var(--ink); }
+.plot .cross { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--muted); }
+.plot .tip {
+  position: absolute; bottom: calc(100% - 14px); padding: 4px 9px; border-radius: 6px; white-space: nowrap; pointer-events: none;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: 0 2px 8px rgb(0 0 0 / 0.14);
+}
+.plot .tip b { display: block; font-size: 14px; color: var(--ink); }
+.plot:not(.on) :is(.cross, .tip, .here) { display: none; }
+
+.moves { list-style: none; margin: 0; padding: 0; font-size: 12.5px; font-variant-numeric: tabular-nums; max-height: 250px; overflow-y: auto; }
+.moves li { display: grid; grid-template-columns: 5.2em 4.2em 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); color: var(--muted); }
+.moves b { font-weight: 600; color: var(--ink); text-align: right; }
+.up { color: var(--hot); }
+.down { color: var(--good); }
+@media (max-width: 760px) {
+  td.c-spark { grid-column: 1 / -1; }
+  td.c-spark:empty { display: none; }
+  .trend, .trend svg { width: 100%; }
+  tbody tr.past { display: block; padding-top: 0; }
+  tbody tr:has(+ .past) { border-bottom: 0; }
+  tbody .past td { padding: 0; }
+  .past figure { grid-template-columns: minmax(0, 1fr); }
+  .frame { padding-right: 8px; padding-left: 52px; }
+  .plot .end { display: none; }
+}
+@media (max-width: 480px) {
+  .plot .x.odd { display: none; }
+}

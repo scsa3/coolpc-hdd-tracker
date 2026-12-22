@@ -8,14 +8,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-/*STYLE*/</style>
+/*STYLE*/
+/*TREND_STYLE*/</style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <nav class="tabs" aria-label="商品分類"><a href="./" aria-current="page">傳統硬碟</a><a href="ssd.html">SSD</a></nav>
+    <nav class="tabs" aria-label="頁面"><a href="./" aria-current="page">傳統硬碟</a><a href="ssd.html">SSD</a><a href="history.html">歷史價格</a></nav>
     <h1>硬碟比價</h1>
-    <p class="sub">原價屋 {{DATE}} 的傳統內接硬碟報價，共 <span id="total"></span> 筆。</p>
+    <p class="sub">原價屋 {{DATE}} 的傳統內接硬碟報價，共 <span id="total"></span> 筆。走勢是 <span id="since"></span> 以來的價格，點一下放大。</p>
   </header>
 
   <section class="panel filters" aria-label="篩選條件">
@@ -68,6 +69,7 @@
             <th scope="col" class="num" data-sort="cap"><button type="button">容量<span class="arrow"></span></button></th>
             <th scope="col" data-sort="rpm"><button type="button">轉速 · 快取<span class="arrow"></span></button></th>
             <th scope="col" data-sort="war"><button type="button">保固<span class="arrow"></span></button></th>
+            <th scope="col">走勢</th>
             <th scope="col" class="num" data-sort="price"><button type="button">價格<span class="arrow"></span></button></th>
             <th scope="col" class="num" data-sort="ptb"><button type="button">每 TB 單價<span class="arrow"></span></button></th>
             <th scope="col">狀態</th>
@@ -84,6 +86,7 @@
 
   <footer>
     <p>資料來源：<a href="https://www.coolpc.com.tw/evaluate.php">原價屋線上估價</a>，{{DATE}} 的報價，每天更新一次。價格以原價屋現場為準。</p>
+    <p>歷史價格：2026/12/15 起是這個網站每天的紀錄，更早的取自 <a href="https://github.com/TroyWhiteTW/coolpc-crawler">coolpc-crawler</a>（MIT 授權），並用<a href="https://web.archive.org/web/2026*/https://www.coolpc.com.tw/evaluate.php">網路檔案館</a>存下的原價屋估價頁核對售價。</p>
     <p>CMR／SMR 取自原廠資料，由 AI 整理，尚未逐筆人工確認。</p>
     <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v{{VERSION}}">v{{VERSION}}</a>。</p>
   </footer>
@@ -93,48 +96,41 @@
 /*COMMON*/
 </script>
 <script>
+/*TREND*/
+/*HDD*/
+</script>
+<script>
 const DATA = /*DATA*/[];
 
-const USAGE = { desktop: "桌上型", nas: "NAS", surveillance: "監控", enterprise: "企業級", laptop: "2.5吋筆記型" };
 const FLAG = { low_stock: "少量到貨", bundle_only: "限搭機", oem: "裝機版", hot: "熱賣" };
 
 const GROUPS = {
   usage: Object.entries(USAGE),
   brand: uniq("b").map(b => [b, b]),
-  cap: [["s", "4TB 以下"], ["m", "6–10TB"], ["l", "12–18TB"], ["xl", "20TB 以上"]],
+  cap: CAPS,
   rec: [["CMR", "CMR"], ["SMR", "SMR"]],
   rpm: [["slow", "5400 級"], ["fast", "7200 轉"]],
   cache: uniq("ca").map(n => [String(n), n + "MB"]),
   war: uniq("w").map(n => [String(n), n + " 年"]),
 };
 const PICK = { usage: d => d.u, brand: d => d.b, rec: d => d.rec, rpm: d => (d.r < 7200 ? "slow" : d.r === 7200 ? "fast" : ""), cache: d => String(d.ca), war: d => String(d.w) };
-const TEST = {
-  cap: { s: d => d.c <= 4, m: d => d.c >= 6 && d.c <= 10, l: d => d.c >= 12 && d.c <= 18, xl: d => d.c >= 20 },
-};
+const TEST = { cap: IN_CAP };
 const SORT_KEY = { ptb: d => d.ptb, price: d => d.p, cap: d => d.c, rpm: d => d.r, war: d => d.w };
 const DEFAULT_DIR = { name: 1, ptb: 1, price: 1, cap: -1, rpm: -1, war: -1 };
 
-const capText = c => (c < 1 ? c * 1000 + "GB" : c + "TB");
-
-function seriesLabel(d) {
-  const series = d.s || d.sr || "";
-  // 「WD」+「WD Blue」會重複品牌，顯示時去掉系列名開頭的品牌
-  return series.startsWith(d.b + " ") ? series.slice(d.b.length + 1) : series;
-}
-
 function prepare(d) {
   d.ptb = Math.round(d.p / d.c);
-  d.name = [d.b, d.s || d.sr].filter(Boolean).join(" ").toLowerCase();
-  d.hay = [d.b, d.m, d.s, d.sr, USAGE[d.u]].filter(Boolean).join(" ").toLowerCase();
+  d.name = driveName(d);
+  d.hay = driveWords(d);
   d.sk = d.b + "|" + seriesLabel(d);
 }
 
 function summaryName(d) {
   return [d.b, capText(d.c), seriesLabel(d)].filter(Boolean).join(" ") + `（${d.m}，NT$ ${money(d.p)}）`;
 }
+
 function rowHtml(d, isLowest) {
   const series = seriesLabel(d);
-  const nick = d.s && d.sr && d.sr.toLowerCase() !== d.s.toLowerCase() ? `<span class="nick">${esc(d.sr)}</span>` : "";
   const warranty = `保固 ${d.w} 年`;
   const meta = [USAGE[d.u], capText(d.c), d.r + " 轉", d.ca + "MB", warranty].join(" · ");
 
@@ -150,20 +146,23 @@ function rowHtml(d, isLowest) {
 
   return `<tr>
 <td class="c-name"><div class="name">
-  <span class="l1"><span class="brand">${esc(d.b)}</span>${series ? `<span>${esc(series)}</span>` : ""}${nick}</span>
+  <span class="l1"><span class="brand">${esc(d.b)}</span>${series ? `<span>${esc(series)}</span>` : ""}${nickHtml(d)}</span>
   <span class="model">${esc(d.m)}${d.rec ? `<span class="rec ${d.rec}">${d.rec}</span>` : ""}</span>
   <span class="mmeta">${esc(meta)}</span>
 </div></td>
 <td class="c-use"><span class="use">${esc(USAGE[d.u] || d.u)}</span></td>
-<td class="c-cap num"><span class="cap">${d.c < 1 ? d.c * 1000 : d.c}<small>${d.c < 1 ? "GB" : "TB"}</small></span></td>
+<td class="c-cap num">${capHtml(d)}</td>
 <td class="c-spec num" style="text-align:left">${d.r} 轉<span class="small">快取 ${d.ca}MB</span></td>
 <td class="c-war num" style="text-align:left">${d.w} 年${d.re ? `<span class="small">救援 ${d.re} 年</span>` : ""}</td>
+<td class="c-spark">${sparkHtml(d)}</td>
 <td class="c-price num price"><span class="now"><span class="cur">NT$</span>${money(d.p)}</span>${was}</td>
 <td class="c-ptb num"><div class="ptb"><span class="v">${isLowest ? `<span class="low">最低</span>` : ""}${money(d.ptb)}</span><div class="bar" aria-hidden="true"><i style="width:${width}%"></i></div></div></td>
 <td class="c-status"><div class="pills">${pills.join("")}</div></td>
-</tr>`;
+</tr>${trendRow(d)}`;
 }
 
+startTrend(HDD_NOTE);
+$("since").textContent = dayText(RECORD_START);
 start();
 </script>
 </body>
