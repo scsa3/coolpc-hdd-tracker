@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原價屋記憶體比價</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* 版面：上方一條篩選列，下方一張密集的規格報價表；數字一律靠右、等寬數字 */
+  --bg: #eef1f4;
+  --surface: #ffffff;
+  --ink: #17212b;
+  --muted: #5d6a78;
+  --line: #d9dee4;
+  --accent: #0e5a8a;
+  --accent-soft: #dbe9f3;
+  --good: #1b7a4b;
+  --warn: #9a5700;
+  --hot: #c2362b;
+  --font-body: "IBM Plex Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #11161c;
+    --surface: #19212a;
+    --ink: #e6ebf0;
+    --muted: #93a0ad;
+    --line: #2a3440;
+    --accent: #6bb6e6;
+    --accent-soft: #1d3447;
+    --good: #57c08a;
+    --warn: #e0a24a;
+    --hot: #f0776b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #11161c;
+  --surface: #19212a;
+  --ink: #e6ebf0;
+  --muted: #93a0ad;
+  --line: #2a3440;
+  --accent: #6bb6e6;
+  --accent-soft: #1d3447;
+  --good: #57c08a;
+  --warn: #e0a24a;
+  --hot: #f0776b;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+.wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 48px; display: flex; flex-direction: column; gap: 18px; }
+
+.tabs { display: flex; gap: 6px; flex-basis: 100%; margin-bottom: 4px; }
+.tabs a { font-size: 14px; padding: 5px 13px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.tabs a:hover { border-color: var(--accent); }
+.tabs a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+header.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: 0.02em; text-wrap: balance; }
+.sub { margin: 0; color: var(--muted); font-size: 14px; flex-basis: 100%; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+
+.filters { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.frow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.flabel { flex: 0 0 3.2em; font-size: 13px; color: var(--muted); line-height: 1.25; }
+.flabel small { display: block; font-size: 10.5px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 0; min-width: 0; }
+.chip {
+  font: inherit; font-size: 13px; line-height: 1.3;
+  padding: 5px 11px; border-radius: 999px;
+  border: 1px solid var(--line); background: transparent; color: var(--ink);
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+.search { flex: 1 1 240px; min-width: 0; }
+.search input, .sortbox select, .sortbox input {
+  font: inherit; font-size: 14px; color: var(--ink);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 7px;
+  padding: 8px 11px; width: 100%;
+}
+.sortbox { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; }
+.sortbox label { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.sortbox select { width: auto; max-width: 100%; }
+.sortbox input { width: 6.5em; }
+.more { gap: 10px 18px; }
+.more .sortbox { min-width: 0; flex-wrap: wrap; }
+.toggle { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.toggle input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; font-size: 14px; color: var(--muted); padding: 0 2px; }
+.summary strong { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.tablewrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  text-align: left; font-size: 12px; font-weight: 500; color: var(--muted);
+  padding: 11px 12px; border-bottom: 1px solid var(--line); white-space: nowrap;
+}
+th.num, td.num { text-align: right; }
+th button {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+th button:hover { color: var(--accent); }
+th[aria-sort="ascending"] button, th[aria-sort="descending"] button { color: var(--accent); font-weight: 600; }
+th button .arrow { font-size: 10px; width: 1em; display: inline-block; }
+tbody td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.name .l1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; }
+.name .brand { font-weight: 600; }
+.name .nick { font-size: 12px; color: var(--muted); }
+.name .model { font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.rec { margin-left: 7px; font-family: var(--font-body, inherit); font-size: 11.5px; font-weight: 600; padding: 0 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.mmeta { display: none; font-size: 12.5px; color: var(--muted); }
+
+/* AI 查詢的規格：虛線框，跟原價屋的資料（實線框）分開 */
+.ai { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11.5px; }
+.ai b { font-weight: 600; font-size: 10.5px; color: var(--surface); background: var(--muted); border-radius: 3px; padding: 0 5px; }
+.ai span { padding: 0 6px; border: 1px dashed var(--muted); border-radius: 4px; color: var(--muted); white-space: nowrap; }
+.ai span.diff { border-color: var(--warn); color: var(--warn); }
+.ai a { font-size: 11.5px; }
+
+.use { font-size: 12.5px; padding: 2px 9px; border-radius: 4px; background: var(--accent-soft); color: var(--ink); white-space: nowrap; }
+.cap { font-size: 16px; font-weight: 600; }
+.cap small, .price small.unit { font-size: 11px; font-weight: 400; color: var(--muted); margin-left: 2px; }
+.small { display: block; font-size: 12px; color: var(--muted); }
+.price .now { font-size: 16px; font-weight: 600; }
+.price .cur { font-size: 11px; color: var(--muted); margin-right: 3px; font-weight: 400; }
+.price .was { display: block; font-size: 12px; color: var(--muted); }
+.price .was s { margin-right: 6px; }
+.price .down { color: var(--good); font-weight: 600; }
+.price .up { color: var(--hot); font-weight: 600; }
+
+.ptb { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; min-width: 96px; }
+.ptb .v { font-weight: 600; }
+.ptb .low { font-size: 11px; font-weight: 600; color: var(--surface); background: var(--good); border-radius: 3px; padding: 0 5px; margin-right: 6px; vertical-align: 1px; }
+.bar { width: 100%; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+
+.pills { display: flex; flex-wrap: wrap; gap: 5px; }
+.pill { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.pill.low_stock { color: var(--warn); border-color: var(--warn); }
+.pill.hot { color: var(--hot); border-color: var(--hot); }
+.pill.bundle, .pill.bundle_only { color: var(--accent); border-color: var(--accent); }
+
+[hidden] { display: none !important; }
+.empty { padding: 44px 20px; text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.empty p { margin: 0; }
+.btn { font: inherit; font-size: 14px; font-weight: 600; padding: 7px 16px; border-radius: 7px; border: 1px solid var(--accent); background: var(--accent); color: var(--surface); cursor: pointer; }
+
+footer { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; max-width: 65ch; }
+footer p { margin: 0; }
+a { color: var(--accent); }
+
+@media (max-width: 760px) {
+  .wrap { padding: 20px 16px 40px; gap: 14px; }
+  h1 { font-size: 22px; }
+  .flabel { flex-basis: 100%; }
+  .tablewrap { overflow-x: visible; }
+  thead { display: none; }
+  table, tbody { display: block; }
+  tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; padding: 14px; border-bottom: 1px solid var(--line); }
+  tbody tr:last-child { border-bottom: 0; }
+  tbody td { display: block; padding: 0; border: 0; }
+  tbody tr:hover td { background: none; }
+  td.c-use, td.c-cap, td.c-spec, td.c-war { display: none; }
+  td.c-name { grid-column: 1; grid-row: 1 / span 2; }
+  td.c-price { grid-column: 2; grid-row: 1; }
+  td.c-ptb { grid-column: 2; grid-row: 2; }
+  td.c-status, td.c-ai { grid-column: 1 / -1; }
+  td.c-ai:empty { display: none; }
+  td.c-status:empty { display: none; }
+  .mmeta { display: block; margin-top: 3px; }
+  .ptb { min-width: 84px; }
+  .ptb .v::before { content: "每 TB "; font-size: 11px; font-weight: 400; color: var(--muted); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar i { transition: width 0.2s ease; }
+}
+
+/* 價格走勢圖，每一頁共用。縮圖按鈕點了在下一列展開；圖的位置全部用百分比，寬度變了不用重畫 */
+.trend {
+  display: block; padding: 6px 8px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 7px; background: transparent;
+}
+.trend svg { display: block; width: 104px; height: 26px; overflow: visible; }
+.trend:hover, .trend[aria-expanded="true"] { border-color: var(--accent); }
+
+tbody tr:has(+ .past) td { border-bottom: 0; }
+tbody tr.past:hover td { background: none; }
+tbody .past td { padding: 2px 12px 20px; }
+.past figure { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 12px 28px; }
+.past figcaption { grid-column: 1 / -1; font-size: 14px; }
+.past .note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+
+.frame { padding: 8px 66px 26px 60px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.plot { position: relative; height: 190px; cursor: crosshair; touch-action: pan-y; }
+.plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.plot path, .trend path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.plot .sale { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.plot .y { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+.plot .y span { position: absolute; right: calc(100% + 8px); transform: translateY(-50%); }
+.plot .x { position: absolute; top: calc(100% + 6px); transform: translateX(-50%); white-space: nowrap; }
+.plot .dot { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); transform: translate(-50%, -50%); }
+.plot .end { position: absolute; left: calc(100% + 10px); transform: translateY(-50%); font-weight: 600; color: var(--ink); }
+.plot .cross { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--muted); }
+.plot .tip {
+  position: absolute; bottom: calc(100% - 14px); padding: 4px 9px; border-radius: 6px; white-space: nowrap; pointer-events: none;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: 0 2px 8px rgb(0 0 0 / 0.14);
+}
+.plot .tip b { display: block; font-size: 14px; color: var(--ink); }
+.plot:not(.on) :is(.cross, .tip, .here) { display: none; }
+
+.moves { list-style: none; margin: 0; padding: 0; font-size: 12.5px; font-variant-numeric: tabular-nums; max-height: 250px; overflow-y: auto; }
+.moves li { display: grid; grid-template-columns: 5.2em 4.2em 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); color: var(--muted); }
+.moves b { font-weight: 600; color: var(--ink); text-align: right; }
+.up { color: var(--hot); }
+.down { color: var(--good); }
+@media (max-width: 760px) {
+  td.c-spark { grid-column: 1 / -1; }
+  td.c-spark:empty { display: none; }
+  .trend, .trend svg { width: 100%; }
+  tbody tr.past { display: block; padding-top: 0; }
+  tbody tr:has(+ .past) { border-bottom: 0; }
+  tbody .past td { padding: 0; }
+  .past figure { grid-template-columns: minmax(0, 1fr); }
+  .frame { padding-right: 8px; padding-left: 52px; }
+  .plot .end { display: none; }
+}
+@media (max-width: 480px) {
+  .plot .x.odd { display: none; }
+}
+
+.name .bare .rec:first-child { margin-left: 0; }
+.name .plain { color: var(--muted); }
+@media (max-width: 760px) {
+  .ptb .v::before { content: "每 GB "; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <nav class="tabs" aria-label="頁面"><a href="./">傳統硬碟</a><a href="ssd.html">SSD</a><a href="ram.html" aria-current="page">記憶體</a><a href="history.html">歷史價格</a></nav>
+    <h1>記憶體比價</h1>
+    <p class="sub">原價屋 2026-12-22 的記憶體報價，共 <span id="total"></span> 筆。走勢是 <span id="since"></span> 以來的價格，點一下放大。</p>
+  </header>
+
+  <section class="panel filters" aria-label="篩選條件">
+    <div class="frow">
+      <div class="search">
+        <input id="q" type="search" placeholder="搜尋產品名、品牌或料號，例如 Trident Z5、焰鋒戟、金士頓" aria-label="搜尋產品名、品牌或料號" autocomplete="off">
+      </div>
+      <div class="sortbox">
+        <label for="sort">排序</label>
+        <select id="sort">
+          <option value="kind:1">種類，同種類依每 GB 單價</option>
+          <option value="kind:-1">種類（倒過來）</option>
+          <option value="ptb:1">每 GB 單價：低到高</option>
+          <option value="ptb:-1">每 GB 單價：高到低</option>
+          <option value="name:1">名稱：A 到 Z</option>
+          <option value="name:-1">名稱：Z 到 A</option>
+          <option value="price:1">價格：低到高</option>
+          <option value="price:-1">價格：高到低</option>
+          <option value="cap:-1">容量：大到小</option>
+          <option value="cap:1">容量：小到大</option>
+          <option value="speed:-1">時脈：快到慢</option>
+          <option value="speed:1">時脈：慢到快</option>
+          <option value="cl:1">CL：低到高</option>
+        </select>
+      </div>
+    </div>
+    <div class="frow"><span class="flabel">用途</span><div class="chips" id="f-use"></div></div>
+    <div class="frow"><span class="flabel">世代</span><div class="chips" id="f-gen"></div></div>
+    <div class="frow"><span class="flabel">總容量</span><div class="chips" id="f-cap"></div></div>
+    <div class="frow"><span class="flabel">條數</span><div class="chips" id="f-sticks"></div>
+      <label class="toggle" for="solo" style="margin-left:auto"><input id="solo" type="checkbox">只看可單買</label>
+    </div>
+    <div class="frow"><span class="flabel">時脈</span><div class="chips" id="f-speed"></div></div>
+    <div class="frow"><span class="flabel">品牌</span><div class="chips" id="f-brand"></div></div>
+    <div class="frow"><span class="flabel">顏色</span><div class="chips" id="f-color"></div></div>
+    <div class="frow"><span class="flabel">RGB</span><div class="chips" id="f-rgb"></div></div>
+    <div class="frow more">
+      <div class="sortbox"><label for="f-series">產品</label><select id="f-series"></select></div>
+      <div class="sortbox"><label for="pmin">價格 NT$</label><input id="pmin" type="number" min="0" step="500" inputmode="numeric" placeholder="最低" aria-label="最低價格"><span aria-hidden="true">–</span><input id="pmax" type="number" min="0" step="500" inputmode="numeric" placeholder="最高" aria-label="最高價格"></div>
+    </div>
+  </section>
+
+  <div class="summary" id="summary" aria-live="polite"></div>
+
+  <section class="panel">
+    <div class="tablewrap">
+      <table id="table">
+        <thead>
+          <tr>
+            <th scope="col" data-sort="name"><button type="button">記憶體<span class="arrow"></span></button></th>
+            <th scope="col" data-sort="kind"><button type="button">種類<span class="arrow"></span></button></th>
+            <th scope="col" class="num" data-sort="cap"><button type="button">容量<span class="arrow"></span></button></th>
+            <th scope="col" class="num" data-sort="speed"><button type="button">時脈<span class="arrow"></span></button></th>
+            <th scope="col">走勢</th>
+            <th scope="col" class="num" data-sort="price"><button type="button">價格<span class="arrow"></span></button></th>
+            <th scope="col" class="num" data-sort="ptb"><button type="button">每 GB 單價<span class="arrow"></span></button></th>
+            <th scope="col">狀態</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="empty" hidden>
+      <p>沒有符合條件的記憶體。試著放寬容量或時脈。</p>
+      <button type="button" class="btn" id="reset">清除篩選</button>
+    </div>
+  </section>
+
+  <footer>
+    <p>資料來源：<a href="https://www.coolpc.com.tw/evaluate.php">原價屋線上估價</a>，2026-12-22 的報價，每天更新一次。價格以原價屋現場為準。</p>
+    <p>規格都是原價屋條目上寫的，或從條目上的原廠料號看出來的；沒寫的就不顯示。「最低」是同一種類裡每 GB 最便宜的，DDR3、DDR4、DDR5 和桌上型、筆電、伺服器之間不能互換，所以分開比。</p>
+    <p>歷史價格：2026/12/15 起是這個網站每天的紀錄，更早的取自<a href="https://web.archive.org/web/*/https://www.coolpc.com.tw/evaluate.php">網路檔案館</a>存下的原價屋估價頁，平均四天一份。店家換過好幾次寫法，這裡把品牌、系列和規格都相同的當作同一個產品。</p>
+    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v4.0.0">v4.0.0</a>。</p>
+  </footer>
+</div>
+
+<script>
+// 每一頁共用的篩選、排序與表格繪製。
+// 每頁自己的 <script> 要定義：DATA、GROUPS（按鈕篩選）、PICK（每組按鈕對應的欄位）、
+// TEST（用範圍判斷的按鈕組，例如容量）、SORT_KEY、DEFAULT_DIR、prepare(d)、rowHtml(d, isLowest)、
+// summaryName(d)，最後呼叫 start()。預設依每 TB 單價排序，摘要顯示最便宜的一筆；
+// 要改就傳給 start({ sort, dir, summary, peers })，這時不需要 summaryName。
+// d.ptb 是單位容量的價格：硬碟和 SSD 是每 TB，記憶體是每 GB。
+// peers(d) 相同的品項才互相比最低價（例如 DDR4 和 DDR5 不能互換）；預設全部一起比。
+// 「只看可單買」、系列、價格範圍這幾個篩選，頁面上沒有就跳過。
+// 按鈕篩選可以多選：每組存一個 Set，空的代表「全部」；同一組內是「或」，不同組之間是「且」。
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+const money = n => n.toLocaleString("zh-TW");
+// 當天資料裡出現過的值，排序後當按鈕選項；出現新的值時不用改網頁
+const uniq = key => [...new Set(DATA.map(d => d[key]))].sort((a, b) => (a > b) - (a < b));
+// 名稱排序：名稱相同時依容量由小到大
+const byName = (a, b) => a.name.localeCompare(b.name) || a.c - b.c;
+
+let MAX_PTB = 1;
+let state;
+const cheapest = (list, [lowest]) =>
+  `<span>每 TB 最低：<strong>NT$ ${money(lowest.ptb)}</strong>，${esc(summaryName(lowest))}</span>`;
+const PAGE = { sort: "ptb", dir: 1, summary: cheapest, peers: () => "" };
+const fresh = () => ({
+  q: "", series: "all", pmin: "", pmax: "", solo: false, sort: PAGE.sort, dir: PAGE.dir,
+  ...Object.fromEntries(Object.keys(GROUPS).map(group => [group, new Set()])),
+});
+
+function buildChips() {
+  for (const [group, options] of Object.entries(GROUPS)) {
+    $("f-" + group).innerHTML = [["all", "全部"], ...options]
+      .map(([value, label]) => `<button type="button" class="chip" data-group="${group}" data-value="${esc(value)}" aria-pressed="false">${esc(label)}</button>`)
+      .join("");
+  }
+}
+
+function buildSeries() {
+  const option = (value, label) => `<option value="${esc(value)}">${esc(label)}</option>`;
+  $("f-series").innerHTML = option("all", "全部") + [...new Set(DATA.map(d => d.sk))].sort((a, b) => a.localeCompare(b))
+    .map(key => option(key, key.replace("|", " ").trim() + (key.endsWith("|") ? " （未標示）" : ""))).join("");
+}
+
+function matches(d) {
+  for (const group in PICK) if (state[group].size && !state[group].has(PICK[group](d))) return false;
+  for (const group in TEST) if (state[group].size && ![...state[group]].some(key => TEST[group][key](d))) return false;
+  if (state.solo && (d.v === "bundle" || d.f.includes("bundle_only"))) return false;
+  if (state.series !== "all" && d.sk !== state.series) return false;
+  if (state.pmin !== "" && d.p < Number(state.pmin)) return false;
+  if (state.pmax !== "" && d.p > Number(state.pmax)) return false;
+  if (state.q) {
+    const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.every(word => d.hay.includes(word))) return false;
+  }
+  return true;
+}
+
+function render() {
+  const key = SORT_KEY[state.sort];
+  const missing = d => key !== undefined && key(d) === null; // 沒有值的，不管升冪降冪都排最後
+  const order = state.sort === "name" ? byName : (a, b) => key(a) - key(b);
+  const list = DATA.filter(matches).sort((a, b) => missing(a) - missing(b) || order(a, b) * state.dir || a.ptb - b.ptb || a.p - b.p);
+  const lowest = new Map(); // 每一種裡單價最低的那一筆
+  for (const d of list) {
+    const kind = PAGE.peers(d);
+    if (!lowest.has(kind) || d.ptb < lowest.get(kind).ptb) lowest.set(kind, d);
+  }
+
+  $("rows").innerHTML = list.map(d => rowHtml(d, d === lowest.get(PAGE.peers(d)))).join("");
+  $("table").hidden = list.length === 0;
+  $("empty").hidden = list.length !== 0;
+
+  $("summary").innerHTML = `<span>符合 <strong>${list.length}</strong> 筆</span>` + (list.length ? PAGE.summary(list, [...lowest.values()]) : "");
+
+  document.querySelectorAll(".chip[data-group]").forEach(chip => {
+    const picked = state[chip.dataset.group];
+    chip.setAttribute("aria-pressed", String(chip.dataset.value === "all" ? picked.size === 0 : picked.has(chip.dataset.value)));
+  });
+  document.querySelectorAll("th[data-sort]").forEach(th => {
+    const active = th.dataset.sort === state.sort;
+    if (active) th.setAttribute("aria-sort", state.dir === 1 ? "ascending" : "descending");
+    else th.removeAttribute("aria-sort");
+    th.querySelector(".arrow").textContent = active ? (state.dir === 1 ? "▲" : "▼") : "";
+  });
+  $("sort").value = state.sort + ":" + state.dir;
+  $("q").value = state.q;
+  if ($("solo")) $("solo").checked = state.solo;
+  if ($("f-series")) $("f-series").value = state.series;
+  // 正在輸入的價格欄不要覆寫，游標才不會跳掉
+  for (const id of ["pmin", "pmax"]) if ($(id) && document.activeElement !== $(id)) $(id).value = state[id];
+}
+
+function start(page) {
+  Object.assign(PAGE, page);
+  DATA.forEach(prepare);
+  MAX_PTB = Math.max(1, ...DATA.map(d => d.ptb));
+  state = fresh();
+  buildChips();
+  if ($("f-series")) buildSeries();
+  $("total").textContent = DATA.length;
+
+  document.querySelector(".filters").addEventListener("click", event => {
+    const chip = event.target.closest(".chip[data-group]");
+    if (!chip) return;
+    const picked = state[chip.dataset.group], value = chip.dataset.value;
+    if (value === "all") picked.clear();
+    else if (picked.has(value)) picked.delete(value);
+    else picked.add(value);
+    render();
+  });
+  $("q").addEventListener("input", event => {
+    state.q = event.target.value;
+    const position = event.target.selectionStart;
+    render();
+    event.target.setSelectionRange(position, position);
+  });
+  if ($("solo")) $("solo").addEventListener("change", event => { state.solo = event.target.checked; render(); });
+  if ($("f-series")) $("f-series").addEventListener("change", event => { state.series = event.target.value; render(); });
+  for (const id of ["pmin", "pmax"]) {
+    if ($(id)) $(id).addEventListener("input", event => { state[id] = event.target.value; render(); });
+  }
+  $("sort").addEventListener("change", event => {
+    const [sort, dir] = event.target.value.split(":");
+    state.sort = sort;
+    state.dir = Number(dir);
+    render();
+  });
+  document.querySelectorAll("th[data-sort] button").forEach(button => {
+    button.addEventListener("click", () => {
+      const sort = button.closest("th").dataset.sort;
+      if (state.sort === sort) state.dir = -state.dir;
+      else { state.sort = sort; state.dir = DEFAULT_DIR[sort]; }
+      render();
+    });
+  });
+  $("reset").addEventListener("click", () => { state = fresh(); render(); });
+
+  render();
+}
+
+</script>
+<script>
+// 每一頁共用的價格走勢圖：列裡的縮圖按鈕，點了在下一列展開大圖。
+// 每筆 DATA 的 h 是價格有變動的日子：[[日期, 價格, 1 代表有特價但不知道多少], ...]。
+// 每個價格持續到下一筆為止，最後一筆持續到 TODAY；價格是 null 代表沒有上架。
+// 頁面要先呼叫 startTrend() 再呼叫 start()，並在 rowHtml 裡放 sparkHtml(d) 和 trendRow(d)。
+
+const TODAY = "2026-12-22";
+const OWN_SINCE = "2026-12-15"; // 這天起是自己的快照，之前是匯入的
+const OPEN = new Set(); // 展開走勢圖的品項
+const toNumber = day => Date.parse(day) / 864e5;
+const toDay = number => new Date(number * 864e5).toISOString().slice(0, 10);
+const dayText = day => (day.slice(0, 4) === TODAY.slice(0, 4) ? day.slice(5) : day).split("-").map(Number).join("/");
+
+let RECORD_START; // 最早有紀錄的日子
+let OLD_NOTE;
+let START, SPAN; // 現在顯示的期間：從哪天開始、共幾天。所有圖都用同一個期間，才能互相對照
+const xOf = day => ((toNumber(day) - START) / SPAN) * 100;
+
+// 換期間：重算每個品項在這段期間裡的價格變化
+function showFrom(day) {
+  START = toNumber(day);
+  SPAN = Math.max(1, toNumber(TODAY) - START);
+  for (const d of DATA) {
+    if (!d.h) continue;
+    const before = d.h.filter(point => point[0] <= day).pop();
+    d.view = [...(before ? [[day, ...before.slice(1)]] : []), ...d.h.filter(point => point[0] > day)];
+    const listed = d.view.filter(point => point[1] !== null), prices = listed.map(point => point[1]);
+    d.from = listed[0]; // 期間內整段都沒有上架時是 undefined
+    d.to = listed[listed.length - 1];
+    d.low = prices.length ? Math.min(...prices) : null;
+    d.high = prices.length ? Math.max(...prices) : null;
+    d.change = prices.length ? d.to[1] / d.from[1] - 1 : null;
+  }
+}
+
+const isListed = d => d.view[d.view.length - 1][1] !== null;
+
+function percentText(change) {
+  const percent = Math.round(change * 100);
+  return percent ? `<b class="${percent > 0 ? "up" : "down"}">${percent > 0 ? "+" : "−"}${Math.abs(percent)}%</b>` : "持平";
+}
+const changeText = d => (d.low === d.high ? "沒變" : percentText(d.change));
+
+function yScale(d) {
+  const { low, high } = d;
+  const rough = Math.max(high - low, high * 0.1) / 3, unit = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 5, 10].find(n => n * unit >= rough) * unit;
+  let bottom = Math.max(0, Math.floor(low / step - 0.3) * step), top = Math.ceil(high / step + 0.3) * step;
+  // 範圍至少涵蓋售價的 10%，小幅變動才不會看起來像暴漲暴跌
+  while (top - bottom < high * 0.1) {
+    if (bottom > 0 && low - bottom <= top - high) bottom -= step;
+    else top += step;
+  }
+  const ticks = [];
+  for (let value = bottom; value <= top; value += step) ticks.push(value);
+  return { ticks, y: price => ((top - price) / (top - bottom)) * 100 };
+}
+
+function dateTicks() {
+  const ticks = [];
+  if (SPAN <= 45) {
+    for (let number = START; number <= toNumber(TODAY); number += 7) ticks.push([xOf(toDay(number)), dayText(toDay(number))]);
+    return ticks;
+  }
+  const every = [1, 2, 3, 4, 6, 12].find(n => SPAN / 30 / n <= 9) || 12, date = new Date(START * 864e5);
+  for (date.setUTCDate(1); ; ) {
+    date.setUTCMonth(date.getUTCMonth() + 1);
+    const day = date.toISOString().slice(0, 10), month = date.getUTCMonth();
+    if (day > TODAY) return ticks;
+    if (month % every === 0) ticks.push([xOf(day), month ? month + 1 + "月" : date.getUTCFullYear()]);
+  }
+}
+
+// 每個價格從 from 到 to（都是圖上的橫向百分比）
+const spans = d => d.view.map(([day, price, sale], i) => ({
+  price, sale, from: xOf(day), to: xOf(i + 1 < d.view.length ? d.view[i + 1][0] : TODAY),
+}));
+
+function lineSvg(d, y) {
+  let path = "", before = null;
+  for (const { price, from, to } of spans(d)) {
+    if (price !== null) path += (before !== null && before !== price ? `M${from} ${y(before)}V${y(price)}` : "") + `M${from} ${y(price)}H${to}`;
+    before = price;
+  }
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${path}"/></svg>`;
+}
+
+function chartHtml(d) {
+  const { ticks, y } = yScale(d), last = d.view[d.view.length - 1], [fromDay, fromPrice] = d.from, price = d.to[1];
+  const sales = spans(d).filter(span => span.sale).map(({ from, to }) => `<div class="sale" style="left:${from}%;width:${to - from}%"></div>`).join("");
+
+  const range = d.low === d.high
+    ? `${dayText(fromDay)} 起標價都是 NT$ ${money(price)}` + (isListed(d) ? "" : `，${dayText(last[0])} 下架`)
+    : `${dayText(fromDay)} 的 NT$ ${money(fromPrice)} → ${isListed(d) ? "現在" : dayText(last[0]) + " 下架前"} NT$ ${money(price)}（${changeText(d)}），期間最低 ${money(d.low)}、最高 ${money(d.high)}`;
+  // 窄螢幕隔一個顯示一個日期，留下的那一半要包含年份（年份是數字，月份是文字）
+  const dates = dateTicks(), kept = Math.max(0, dates.findIndex(([, label]) => typeof label === "number")) % 2;
+  const notes = [];
+  if (sales) notes.push("淡色底是下殺期間，實際售價更低，但沒有記到是多少。");
+  if (d.view.some(point => point[1] === null)) notes.push("線斷開的地方是沒有上架。");
+  if (fromDay < OWN_SINCE) notes.push(OLD_NOTE);
+
+  return `<figure>
+<figcaption>${range}</figcaption>
+<div><div class="frame"><div class="plot" data-at="${d.at}" tabindex="0" role="img" aria-label="${esc(d.m || d.n)} 的價格走勢圖，每次變動列在圖的旁邊。左右方向鍵可以逐次查看。">
+  ${ticks.map(value => `<div class="y" style="top:${y(value)}%"><span>${money(value)}</span></div>`).join("")}
+  ${dates.map(([x, label], i) => `<span class="x${i % 2 === kept ? "" : " odd"}" style="left:${x}%">${label}</span>`).join("")}
+  ${sales}<div class="cross"></div>
+  ${lineSvg(d, y)}
+  ${isListed(d) ? `<span class="dot" style="left:100%;top:${y(price)}%"></span><span class="end" style="top:${y(price)}%">${money(price)}</span>` : ""}
+  <span class="dot here"></span><div class="tip"><b></b><span></span></div>
+</div></div>
+${notes.length ? `<p class="note">${notes.join("")}</p>` : ""}</div>
+<ol class="moves" aria-label="價格變動，新的在前">${movesHtml(d)}</ol>
+</figure>`;
+}
+
+function movesHtml(d) {
+  let last = null; // 上一個有標價的價格
+  return d.view.map(([day, price, sale], i) => {
+    const before = d.view[i - 1];
+    let note = "";
+    if (price === null) note = "沒有上架";
+    else if (!before) note = d.h[0][0] < day ? "期間開始" : day === RECORD_START ? "開始記錄" : "首次上架";
+    else if (last !== null && price !== last) note = price > last ? `<span class="up">↑ ${money(price - last)}</span>` : `<span class="down">↓ ${money(last - price)}</span>`;
+    else if (before[1] === null) note = "重新上架";
+    else if (!sale) note = "下殺結束";
+    if (sale) note += " 下殺中";
+    if (price !== null) last = price;
+    return `<li><span>${dayText(day)}</span><b>${price === null ? "–" : money(price)}</b><span>${note}</span></li>`;
+  }).reverse().join("");
+}
+
+// 縮圖按鈕。沒有歷史價格的品項不放
+const sparkHtml = d => (d.h && d.from
+  ? `<button type="button" class="trend" data-at="${d.at}" aria-expanded="${OPEN.has(d)}" aria-label="${esc(d.m || d.n)} 的價格走勢" title="${dayText(d.from[0])} 起的價格走勢">${lineSvg(d, yScale(d).y)}</button>` : "");
+
+// 展開時接在品項下面的那一列
+const trendRow = d => (OPEN.has(d) && d.h && d.from ? `<tr class="past"><td colspan="${$("table").tHead.rows[0].cells.length}">${chartHtml(d)}</td></tr>` : "");
+
+function showDay(plot, day) {
+  document.querySelectorAll(".plot.on").forEach(other => other.classList.remove("on"));
+  const d = DATA[plot.dataset.at], [, price, sale] = d.view.filter(point => point[0] <= day).pop() || [day, null];
+  const x = xOf(day), tip = plot.querySelector(".tip"), here = plot.querySelector(".here");
+  plot.querySelector(".cross").style.left = x + "%";
+  here.style.left = x + "%";
+  here.style.top = price === null ? "" : yScale(d).y(price) + "%";
+  here.hidden = price === null;
+  tip.style.left = x + "%";
+  tip.style.transform = `translateX(${-x}%)`; // 靠近左右邊緣時不會超出圖外
+  tip.querySelector("b").textContent = price === null ? "沒有上架" : "NT$ " + money(price);
+  tip.querySelector("span").textContent = dayText(day) + (sale ? "，下殺中，實際更低" : "");
+  plot.dataset.day = day;
+  plot.classList.add("on");
+}
+
+function pointAt(event) {
+  const plot = event.target.closest(".plot");
+  if (!plot) return;
+  const box = plot.getBoundingClientRect(), share = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+  showDay(plot, toDay(START + Math.round(share * SPAN)));
+}
+
+// oldNote：看到自己開始存快照以前的價格時，圖下方要加的說明
+function startTrend(oldNote) {
+  OLD_NOTE = oldNote;
+  DATA.forEach((d, at) => { d.at = at; });
+  RECORD_START = DATA.filter(d => d.h).map(d => d.h[0][0]).sort()[0] || TODAY;
+  showFrom(RECORD_START);
+
+  const rows = $("rows");
+  rows.addEventListener("click", event => {
+    const button = event.target.closest(".trend");
+    if (!button) return;
+    const d = DATA[button.dataset.at];
+    if (!OPEN.delete(d)) OPEN.add(d);
+    render();
+    document.querySelector(`.trend[data-at="${d.at}"]`).focus(); // 整張表重畫過，把焦點放回同一個按鈕
+  });
+  rows.addEventListener("pointermove", pointAt);
+  rows.addEventListener("pointerdown", pointAt);
+  rows.addEventListener("pointerout", event => {
+    const plot = event.target.closest(".plot");
+    if (plot && event.pointerType === "mouse" && !plot.contains(event.relatedTarget)) plot.classList.remove("on");
+  });
+  rows.addEventListener("focusin", event => { if (event.target.matches(".plot:focus-visible")) showDay(event.target, TODAY); });
+  rows.addEventListener("focusout", event => { if (event.target.matches(".plot")) event.target.classList.remove("on"); });
+  rows.addEventListener("keydown", event => {
+    if (!event.target.matches(".plot")) return;
+    const days = [...new Set([...DATA[event.target.dataset.at].view.map(point => point[0]), TODAY])], now = event.target.dataset.day || TODAY;
+    const day = { ArrowLeft: days.filter(d => d < now).pop(), ArrowRight: days.find(d => d > now), Home: days[0], End: TODAY }[event.key];
+    if (!day) return;
+    event.preventDefault();
+    showDay(event.target, day);
+  });
+}
+
+</script>
+<script>
+const DATA = [{"b":"UMAX","s":null,"pn":null,"u":"desktop","g":5,"e":null,"c":32,"k":1,"sp":4800,"cl":40,"co":null,"rgb":false,"ch":null,"p":13500,"lp":13500,"v":"standard","f":[],"x":"｛UMAX 單條32GB DDR5-4800｝/CL40","h":[["2025-01-07",2288],["2025-01-16",2259],["2025-03-06",2199],["2025-06-04",2099],["2025-08-30",2150],["2025-10-23",2990],["2025-11-02",3300],["2025-11-12",5300],["2025-12-04",7250],["2025-12-20",8799],["2026-02-04",8888],["2026-03-21",10500],["2026-07-16",10900],["2026-07-29",null],["2026-08-10",12000],["2026-09-12",13500]]},{"b":"UMAX","s":null,"pn":null,"u":"desktop","g":5,"e":null,"c":8,"k":1,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":4200,"lp":3990,"v":"standard","f":[],"x":"｛UMAX 單條8GB DDR5-5600｝/CL46","h":[["2025-01-07",639],["2025-01-16",629],["2025-08-03",690],["2025-10-23",890],["2025-11-02",970],["2025-11-12",1399],["2025-11-18",1450],["2025-11-30",1550],["2025-12-04",1899],["2025-12-20",2899],["2025-12-24",2950],["2026-02-04",2990],["2026-03-21",3100],["2026-05-27",3250],["2026-08-10",3550],["2026-09-12",3990],["2026-11-17",4200]]},{"b":"UMAX","s":null,"pn":null,"u":"desktop","g":5,"e":null,"c":16,"k":1,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":7300,"lp":7300,"v":"standard","f":["hot"],"x":"｛UMAX 單條16GB DDR5-5600｝/CL46","h":[["2025-01-07",1150],["2025-01-16",1099],["2025-08-03",1150],["2025-10-23",1650],["2025-11-02",1750],["2025-11-12",2750],["2025-11-18",2800],["2025-11-30",2900],["2025-12-04",3600],["2025-12-13",3650],["2025-12-20",4799],["2025-12-24",4850],["2026-02-04",4990],["2026-02-08",5100],["2026-03-21",5950],["2026-08-10",6300],["2026-09-12",7300]]},{"b":"ADATA","s":null,"pn":"AD5U56008G-S","u":"desktop","g":5,"e":null,"c":8,"k":1,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":4199,"lp":4199,"v":"standard","f":[],"x":"威剛 單條8GB DDR5-5600/CL46｛AD5U56008G-S｝","h":[["2025-01-07",829],["2025-08-20",899],["2025-10-23",999],["2025-11-12",1699],["2025-11-30",1899],["2025-12-17",2999],["2026-01-30",3099],["2026-03-19",3299],["2026-05-12",3799],["2026-07-31",3999],["2026-09-10",4199]]},{"b":"ADATA","s":null,"pn":"AD5U400016G-S","u":"desktop","g":5,"e":null,"c":16,"k":1,"sp":4000,"cl":32,"co":null,"rgb":false,"ch":null,"p":5999,"lp":5999,"v":"standard","f":["hot"],"x":"威剛 單條16GB DDR5-4000/CL32｛AD5U400016G-S｝","h":[["2026-05-30",4999],["2026-07-31",5499],["2026-09-10",5999]]},{"b":"ADATA","s":null,"pn":"AD5U400016G-S","u":"desktop","g":5,"e":null,"c":16,"k":1,"sp":4000,"cl":32,"co":null,"rgb":false,"ch":null,"p":5499,"lp":5499,"v":"bundle","f":["hot"],"x":"威剛 單條16GB DDR5-4000/CL32｛AD5U400016G-S｝~組裝價~","h":[["2026-10-01",5499]]},{"b":"ADATA","s":null,"pn":"AD5U480016G-S","u":"desktop","g":5,"e":null,"c":16,"k":1,"sp":4800,"cl":40,"co":null,"rgb":false,"ch":null,"p":6999,"lp":6999,"v":"standard","f":[],"x":"威剛 單條16GB DDR5-4800/CL40｛AD5U480016G-S｝","h":[["2025-01-07",1139],["2025-01-20",1099],["2025-04-04",1199],["2025-06-04",1100],["2025-08-20",1299],["2025-10-23",1699],["2025-11-06",1899],["2025-11-12",2999],["2025-11-30",3699],["2025-12-17",4699],["2026-01-30",4999],["2026-04-28",5300],["2026-05-15",null],["2026-06-12",5250],["2026-07-31",5999],["2026-09-10",6999]]},{"b":"ADATA","s":null,"pn":"AD5U560016G-S","u":"desktop","g":5,"e":null,"c":16,"k":1,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":7999,"lp":7999,"v":"standard","f":[],"x":"威剛 單條16GB DDR5-5600/CL46｛AD5U560016G-S｝","h":[["2025-01-07",1269],["2025-01-20",1199],["2025-02-22",null],["2025-03-05",1199],["2025-04-04",1299],["2025-06-04",1200],["2025-08-20",1399],["2025-08-30",1350],["2025-10-09",1399],["2025-10-23",1799],["2025-11-06",1999],["2025-11-12",3099],["2025-11-30",3799],["2025-12-17",4999],["2026-01-30",5299],["2026-03-19",6299],["2026-07-31",6999],["2026-09-10",7999]]},{"b":"ADATA","s":"Lancer Blade","pn":"AX5U5600C4616G-SLABBK","u":"desktop","g":5,"e":null,"c":16,"k":1,"sp":5600,"cl":46,"co":"黑","rgb":false,"ch":null,"p":8199,"lp":8199,"v":"standard","f":[],"x":"威剛 單條16GB DDR5-5600/CL46 LancerBlade矮 黑｛AX5U5600C4616G-SLABBK｝","h":[["2025-01-07",1249],["2025-04-04",1299],["2025-06-04",1200],["2025-07-20",1299],["2025-10-23",1899],["2025-11-06",2199],["2025-11-12",3199],["2025-11-30",3899],["2025-12-17",5099],["2026-01-30",5399],["2026-03-19",6399],["2026-07-31",7299],["2026-09-10",8199]]},{"b":"ADATA","s":"Lancer Blade","pn":"AX5U6000C4816G-SLABBK","u":"desktop","g":5,"e":null,"c":16,"k":1,"sp":6000,"cl":48,"co":"黑","rgb":false,"ch":null,"p":8399,"lp":8399,"v":"standard","f":[],"x":"威剛 單條16GB DDR5-6000/CL48 LancerBlade矮 黑｛AX5U6000C4816G-SLABBK｝","h":[["2025-01-07",1349],["2025-10-23",1999],["2025-11-06",2299],["2025-11-12",3299],["2025-11-30",3999],["2025-12-17",5199],["2026-01-30",5499],["2026-03-19",6499],["2026-07-31",7499],["2026-09-10",8399]]},{"b":"ADATA","s":null,"pn":"AD5U560032G-S","u":"desktop","g":5,"e":null,"c":32,"k":1,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":14999,"lp":14999,"v":"standard","f":[],"x":"威剛 單條32GB DDR5-5600/CL46｛AD5U560032G-S｝","h":[["2025-01-07",2449],["2025-01-20",2380],["2025-04-04",2499],["2025-06-04",2400],["2025-08-20",2599],["2025-08-30",2500],["2025-10-09",2599],["2025-10-23",3399],["2025-11-12",6199],["2025-11-30",7099],["2025-12-17",9299],["2026-01-30",9999],["2026-03-19",12599],["2026-07-31",13599],["2026-09-10",14999]]},{"b":"Kingston","s":null,"pn":null,"u":"desktop","g":5,"e":null,"c":16,"k":1,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":9200,"lp":8500,"v":"standard","f":[],"x":"｛金士頓 單條16GB DDR5-5600｝/CL46","h":[["2025-01-07",1388],["2025-02-14",1380],["2025-03-22",1280],["2025-05-22",1250],["2025-08-15",1300],["2025-08-30",1399],["2025-09-12",1280],["2025-09-24",1488],["2025-10-23",1850],["2025-11-02",2050],["2025-11-06",2450],["2025-11-12",null],["2025-11-16",2550],["2025-11-19",2950],["2025-11-30",3150],["2025-12-06",3250],["2025-12-13",3750],["2025-12-17",4350],["2026-01-07",4900],["2026-01-21",5350],["2026-01-30",6500],["2026-04-02",7300],["2026-05-27",7150],["2026-07-29",7300],["2026-08-10",7500],["2026-09-12",7999],["2026-10-10",8500],["2026-12-12",9200]]},{"b":"Kingston","s":null,"pn":null,"u":"desktop","g":5,"e":null,"c":32,"k":1,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":19500,"lp":17300,"v":"standard","f":[],"x":"｛金士頓 單條32GB DDR5-5600｝/CL46","h":[["2025-01-07",2650],["2025-02-14",2600],["2025-03-22",2480],["2025-05-22",2400],["2025-08-30",2500],["2025-09-24",2700],["2025-10-23",3500],["2025-10-26",3700],["2025-11-02",3990],["2025-11-06",4650],["2025-11-12",null],["2025-11-16",4950],["2025-11-19",5500],["2025-11-30",6150],["2025-12-06",6250],["2025-12-13",7350],["2025-12-17",8550],["2026-01-07",9650],["2026-01-21",10500],["2026-01-30",12900],["2026-04-02",14800],["2026-08-10",15500],["2026-10-06",16500],["2026-11-11",17300],["2026-12-12",19500]]},{"b":"Kingston","s":"FURY Beast","pn":null,"u":"desktop","g":5,"e":null,"c":8,"k":1,"sp":5600,"cl":36,"co":null,"rgb":false,"ch":null,"p":5500,"lp":4990,"v":"standard","f":[],"x":"｛金士頓 單條8GB DDR5-5600｝(CL36) FURY Beast (獸獵者)","h":[["2026-03-05",3800],["2026-04-02",4200],["2026-05-11",4300],["2026-08-10",4800],["2026-09-10",4990],["2026-12-12",5500]]},{"b":"Kingston","s":"FURY Beast","pn":null,"u":"desktop","g":5,"e":null,"c":16,"k":1,"sp":5600,"cl":36,"co":null,"rgb":false,"ch":null,"p":8500,"lp":8500,"v":"standard","f":["hot"],"x":"｛金士頓 單條16GB DDR5-5600｝(CL36) FURY Beast (獸獵者)","h":[["2025-01-07",1490],["2025-02-14",1400],["2025-03-22",1350],["2025-07-20",1300],["2025-09-12",1330],["2025-09-24",1450],["2025-10-23",1900],["2025-11-02",1999],["2025-11-06",2400],["2025-11-12",3199],["2025-11-16",2650],["2025-11-19",2900],["2025-11-30",3300],["2025-12-06",3400],["2025-12-13",3900],["2025-12-17",4350],["2026-01-07",4990],["2026-01-21",5400],["2026-01-30",6600],["2026-04-02",7300],["2026-07-16",7500],["2026-08-10",7550],["2026-09-10",7350],["2026-09-12",8300],["2026-10-10",8500]]},{"b":"Kingston","s":"FURY Beast","pn":null,"u":"desktop","g":5,"e":null,"c":16,"k":1,"sp":6000,"cl":30,"co":"黑","rgb":false,"ch":null,"p":9500,"lp":8888,"v":"standard","f":[],"x":"｛金士頓 單條16GB DDR5-6000｝(CL30) FURY Beast Black (獸獵者)","h":[["2025-01-07",1680],["2025-03-22",1600],["2025-05-22",1700],["2025-09-12",1950],["2025-10-23",2300],["2025-10-26",2380],["2025-11-06",2780],["2025-11-12",null],["2025-11-18",2990],["2025-11-19",3100],["2025-11-30",3600],["2025-12-06",3700],["2025-12-13",4200],["2025-12-17",4700],["2026-01-07",5300],["2026-01-21",5700],["2026-01-30",6800],["2026-04-02",7300],["2026-07-16",7500],["2026-08-10",8800],["2026-09-12",9300],["2026-10-01",8888],["2026-12-12",9500]]},{"b":"KLEVV","s":null,"pn":null,"u":"desktop","g":5,"e":null,"c":16,"k":1,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":7388,"lp":7388,"v":"standard","f":[],"x":"｛KLEVV(科賦) 單條16GB DDR5-5600｝/CL46","h":[["2025-01-07",1200],["2025-10-23",1750],["2025-11-06",null],["2025-11-12",2950],["2025-12-04",3699],["2025-12-17",4588],["2026-01-30",null],["2026-02-03",4588],["2026-02-17",5188],["2026-04-02",6250],["2026-06-12",5900],["2026-06-19",6250],["2026-10-01",null],["2026-10-14",7388]]},{"b":"TeamGroup","s":"T-Create Expert","pn":null,"u":"desktop","g":5,"e":null,"c":24,"k":1,"sp":6000,"cl":28,"co":"黑","rgb":false,"ch":null,"p":9999,"lp":9999,"v":"standard","f":[],"x":"十銓｛T-CREATE EXPERT 引領者 24G DDR5-6000｝/CL28 黑","h":[["2026-04-30",9999],["2026-05-06",8888],["2026-05-15",null],["2026-09-10",9999]]},{"b":"TeamGroup","s":"T-Create Expert","pn":null,"u":"desktop","g":5,"e":null,"c":24,"k":1,"sp":6000,"cl":28,"co":"白","rgb":false,"ch":null,"p":9999,"lp":9999,"v":"standard","f":[],"x":"十銓｛T-CREATE EXPERT 引領者 24G DDR5-6000｝/CL28 白","h":[["2026-04-30",9999],["2026-05-06",8888],["2026-05-15",null],["2026-09-10",9999]]},{"b":"UMAX","s":null,"pn":null,"u":"desktop","g":5,"e":null,"c":16,"k":2,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":8200,"lp":8200,"v":"standard","f":[],"x":"｛UMAX 16GB(雙通8GB*2) DDR5 5600｝/CL46 含散熱片","h":[["2025-01-07",1350],["2025-08-03",1450],["2025-08-30",1550],["2025-10-23",1900],["2025-11-12",2900],["2025-11-18",3680],["2025-12-04",3850],["2025-12-20",5850],["2025-12-24",5950],["2026-02-04",6150],["2026-05-27",6500],["2026-07-08",6350],["2026-08-10",6999],["2026-09-12",8200],["2026-10-14",null],["2026-10-21",8200],["2026-10-31",null],["2026-11-17",8200]]},{"b":"UMAX","s":null,"pn":null,"u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":14700,"lp":14500,"v":"standard","f":[],"x":"｛UMAX 32GB(雙通16GB*2) DDR5 5600｝/CL46 含散熱片","h":[["2025-01-07",2399],["2025-01-16",2299],["2025-08-03",2400],["2025-10-23",3350],["2025-11-02",3600],["2025-11-12",5500],["2025-11-18",5700],["2025-12-04",7250],["2025-12-20",9699],["2026-01-20",9888],["2026-02-11",10500],["2026-03-21",11800],["2026-08-10",12300],["2026-09-12",14500],["2026-12-12",14700]]},{"b":"ADATA","s":"Lancer Blade","pn":"AX5U5600C4616G-DTLABBK","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":5600,"cl":46,"co":"黑","rgb":false,"ch":null,"p":16399,"lp":16399,"v":"standard","f":["hot"],"x":"威剛 32G(雙通16G*2)D5-5600/CL46 LancerBlade矮 黑｛AX5U5600C4616G-DTLABBK｝","h":[["2025-01-07",2499],["2025-04-04",2598],["2025-10-23",3599],["2025-11-02",3699],["2025-11-12",6399],["2025-11-30",7199],["2025-12-17",9999],["2026-01-30",10599],["2026-03-19",12799],["2026-07-31",14599],["2026-09-10",16399]]},{"b":"ADATA","s":"Lancer Blade","pn":"AX5U5600C4616G-DTLABBK","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":5600,"cl":46,"co":"黑","rgb":false,"ch":null,"p":15499,"lp":15499,"v":"bundle","f":["hot"],"x":"威剛 32G(雙通16G*2)D5-5600/CL46 LancerBlade矮 黑｛AX5U5600C4616G-DTLABBK｝~組裝價","h":[["2025-11-02",3599],["2025-11-12",5700],["2025-11-30",null],["2026-07-31",12799],["2026-09-10",null],["2026-11-17",15499]]},{"b":"ADATA","s":"Lancer Blade","pn":"AX5U5600C4616G-DTLABWH","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":5600,"cl":46,"co":"白","rgb":false,"ch":null,"p":16399,"lp":16399,"v":"standard","f":["hot"],"x":"威剛 32G(雙通16G*2)D5-5600/CL46 LancerBlade矮 白｛AX5U5600C4616G-DTLABWH｝","h":[["2025-01-07",2499],["2025-04-04",2598],["2025-10-23",3599],["2025-11-02",null],["2025-11-12",6399],["2025-11-30",7199],["2025-12-17",9999],["2026-01-30",10599],["2026-03-19",12799],["2026-07-31",14599],["2026-09-10",16399]]},{"b":"ADATA","s":"Lancer Blade","pn":"AX5U5600C4616G-DTLABWH","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":5600,"cl":46,"co":"白","rgb":false,"ch":null,"p":15499,"lp":15499,"v":"bundle","f":["hot"],"x":"威剛 32G(雙通16G*2)D5-5600/CL46 LancerBlade矮 白｛AX5U5600C4616G-DTLABWH｝~組裝價","h":[["2025-11-12",5700],["2025-11-30",null],["2026-07-31",12799],["2026-09-10",null],["2026-11-17",15499]]},{"b":"ADATA","s":"Lancer Blade","pn":"AX5U6000C4816G-DTLABBK","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":48,"co":"黑","rgb":false,"ch":null,"p":17299,"lp":17299,"v":"standard","f":["hot"],"x":"威剛 32G(雙通16G*2)D5-6000/CL48 LancerBlade矮 黑｛AX5U6000C4816G-DTLABBK｝","h":[["2025-01-07",2699],["2025-10-23",3749],["2025-11-12",6599],["2025-11-30",7399],["2025-12-17",10199],["2026-01-30",10799],["2026-03-19",12999],["2026-07-31",14999],["2026-09-10",17299]]},{"b":"ADATA","s":"Lancer Blade","pn":"AX5U6000C4816G-DTLABWH","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":48,"co":"白","rgb":false,"ch":null,"p":17299,"lp":17299,"v":"standard","f":["hot"],"x":"威剛 32G(雙通16G*2)D5-6000/CL48 LancerBlade矮 白｛AX5U6000C4816G-DTLABWH｝","h":[["2025-01-07",2699],["2025-10-23",3749],["2025-11-12",6599],["2025-11-30",7399],["2025-12-17",10199],["2026-01-30",10799],["2026-03-19",12999],["2026-07-31",14999],["2026-09-10",17299]]},{"b":"ADATA","s":"Lancer Blade","pn":"AX5U6000C3616G-DTLABBK","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":36,"co":"黑","rgb":false,"ch":null,"p":15999,"lp":17799,"v":"standard","f":["hot"],"x":"威剛 32G(雙通16G*2)D5-6000/CL36 LancerBlade矮 黑｛AX5U6000C3616G-DTLABBK｝","h":[["2025-09-12",2899],["2025-10-23",3799],["2025-11-12",6799],["2025-11-30",7599],["2025-12-17",10399],["2026-01-30",10999],["2026-03-19",13199],["2026-07-31",15999],["2026-09-10",17799],["2026-12-16",15999]]},{"b":"ADATA","s":"Lancer Blade","pn":"AX5U6000C3616G-DTLABWH","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":36,"co":"白","rgb":false,"ch":null,"p":15999,"lp":17799,"v":"standard","f":["hot"],"x":"威剛 32G(雙通16G*2)D5-6000/CL36 LancerBlade矮 白｛AX5U6000C3616G-DTLABWH｝","h":[["2025-09-12",2899],["2025-10-23",3799],["2025-11-12",6799],["2025-11-30",7599],["2025-12-17",10399],["2026-01-30",10999],["2026-03-19",13199],["2026-07-31",15999],["2026-09-10",17799],["2026-12-16",15999]]},{"b":"ADATA","s":"Lancer Blade","pn":"AX5U6000C3016G-DTLABBK","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":30,"co":"黑","rgb":false,"ch":null,"p":18799,"lp":18799,"v":"standard","f":["hot"],"x":"威剛 32G(雙通16G*2)D5-6000/CL30 LancerBlade矮 黑｛AX5U6000C3016G-DTLABBK｝","h":[["2025-01-07",3049],["2025-01-18",2999],["2025-02-27",3049],["2025-04-04",3359],["2025-05-11",3199],["2025-06-25",3359],["2025-08-20",3299],["2025-09-24",3359],["2025-10-23",4099],["2025-11-12",6999],["2025-11-30",7799],["2025-12-17",10499],["2026-01-30",11199],["2026-03-19",13399],["2026-07-31",16999],["2026-09-10",18799]]},{"b":"ADATA","s":"Lancer Blade","pn":"AX5U6000C3016G-DTLABWH","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":30,"co":"白","rgb":false,"ch":null,"p":18799,"lp":18799,"v":"standard","f":["hot"],"x":"威剛 32G(雙通16G*2)D5-6000/CL30 LancerBlade矮 白｛AX5U6000C3016G-DTLABWH｝","h":[["2025-01-07",3049],["2025-01-18",2999],["2025-02-27",3049],["2025-04-04",3359],["2025-05-11",3199],["2025-06-25",3359],["2025-08-20",3299],["2025-09-24",3359],["2025-10-23",4099],["2025-11-12",6999],["2025-11-30",7799],["2025-12-17",10499],["2026-01-30",11199],["2026-03-19",13399],["2026-07-31",16999],["2026-09-10",18799]]},{"b":"ADATA","s":"Lancer Blade","pn":"AX5U6000C3616G-DTLABRBK","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":36,"co":"黑","rgb":true,"ch":null,"p":18099,"lp":18099,"v":"standard","f":[],"x":"威剛 32G(雙通16G*2)D5-6000/CL36 LancerBlade矮RGB黑｛AX5U6000C3616G-DTLABRBK｝","h":[["2025-09-12",3099],["2025-10-23",3999],["2025-11-12",6990],["2025-11-30",7799],["2025-12-17",10599],["2026-01-30",11199],["2026-03-19",13399],["2026-07-31",16299],["2026-09-10",18099]]},{"b":"ADATA","s":"Lancer Blade","pn":"AX5U6000C3616G-DTLABRWH","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":36,"co":"白","rgb":true,"ch":null,"p":18099,"lp":18099,"v":"standard","f":[],"x":"威剛 32G(雙通16G*2)D5-6000/CL36 LancerBlade矮RGB白｛AX5U6000C3616G-DTLABRWH｝","h":[["2025-09-12",3099],["2025-10-23",3999],["2025-11-12",6990],["2025-11-30",7799],["2025-12-17",10599],["2026-01-30",11199],["2026-03-19",13399],["2026-07-31",16299],["2026-09-10",18099]]},{"b":"ADATA","s":"Lancer Blade","pn":"AX5U6000C3016G-DTLABRBK","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":30,"co":"黑","rgb":true,"ch":null,"p":19099,"lp":19099,"v":"standard","f":[],"x":"威剛 32G(雙通16G*2)D5-6000/CL30 LancerBlade矮RGB黑｛AX5U6000C3016G-DTLABRBK｝","h":[["2025-01-07",3299],["2025-01-18",3199],["2025-02-27",3299],["2025-04-04",3599],["2025-05-11",3359],["2025-06-25",3599],["2025-08-20",3449],["2025-09-24",3599],["2025-10-23",4299],["2025-11-12",7199],["2025-11-30",7999],["2025-12-17",10699],["2026-01-30",11399],["2026-03-19",13599],["2026-07-31",17299],["2026-09-10",19099]]},{"b":"ADATA","s":"Lancer Blade","pn":"AX5U6000C3016G-DTLABRWH","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":30,"co":"白","rgb":true,"ch":null,"p":19099,"lp":19099,"v":"standard","f":[],"x":"威剛 32G(雙通16G*2)D5-6000/CL30 LancerBlade矮RGB白｛AX5U6000C3016G-DTLABRWH｝","h":[["2025-01-07",3299],["2025-01-18",3199],["2025-02-27",3299],["2025-04-04",3599],["2025-05-11",3359],["2025-06-25",3599],["2025-08-20",3449],["2025-09-24",3599],["2025-10-23",4299],["2025-11-12",7199],["2025-11-30",7999],["2025-12-17",10699],["2026-01-30",11399],["2026-03-19",13599],["2026-07-31",17299],["2026-09-10",19099]]},{"b":"ADATA","s":"Lancer","pn":"AX5U6000C3016G-DCLARBK","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":30,"co":"黑","rgb":true,"ch":null,"p":19399,"lp":19399,"v":"standard","f":[],"x":"威剛 32G(雙通16G*2)D5-6000/CL30 Lancer RGB黑｛AX5U6000C3016G-DCLARBK｝","h":[["2025-01-07",3399],["2025-01-18",3299],["2025-02-27",3399],["2025-04-04",3699],["2025-05-11",3459],["2025-06-25",3699],["2025-10-23",4449],["2025-11-12",7399],["2025-11-30",8199],["2025-12-17",10899],["2026-01-30",11599],["2026-03-19",13999],["2026-07-31",17499],["2026-09-10",19399]]},{"b":"ADATA","s":"Lancer","pn":"AX5U6000C3016G-DCLARWH","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":30,"co":"白","rgb":true,"ch":null,"p":19399,"lp":19399,"v":"standard","f":[],"x":"威剛 32G(雙通16G*2)D5-6000/CL30 Lancer RGB白｛AX5U6000C3016G-DCLARWH｝","h":[["2025-01-07",3399],["2025-01-18",3299],["2025-02-27",3399],["2025-04-04",3699],["2025-05-11",3459],["2025-06-25",3699],["2025-10-23",4449],["2025-11-12",7399],["2025-11-30",8199],["2025-12-17",10899],["2026-01-30",11599],["2026-03-19",13999],["2026-07-31",17499],["2026-09-10",19399]]},{"b":"ADATA","s":"Lancer Blade","pn":"AX5U6400C3216G-DTLABBK","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6400,"cl":32,"co":"黑","rgb":false,"ch":null,"p":16999,"lp":16999,"v":"standard","f":[],"x":"威剛 32G(雙通16G*2)D5-6400/CL32 LancerBlade矮 黑｛AX5U6400C3216G-DTLABBK｝","h":[["2025-01-07",3399],["2025-04-04",3799],["2025-10-23",3999],["2025-11-12",7599],["2025-11-30",8188],["2025-12-17",10699],["2026-01-30",11399],["2026-03-19",13999],["2026-07-31",16999]]},{"b":"ADATA","s":"Lancer Blade","pn":"AX5U5600C4632G-DTLABBK","u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":5600,"cl":46,"co":"黑","rgb":false,"ch":null,"p":31999,"lp":31999,"v":"standard","f":[],"x":"威剛 64G(雙通32G*2)D5-5600/CL46 LancerBlade矮 黑｛AX5U5600C4632G-DTLABBK｝","h":[["2025-01-07",4799],["2025-04-04",4899],["2025-10-23",5999],["2025-11-02",6199],["2025-11-12",9999],["2025-11-30",13999],["2025-12-17",19999],["2026-01-30",20499],["2026-03-19",25599],["2026-07-31",26999],["2026-09-10",31999]]},{"b":"ADATA","s":"Lancer Blade","pn":"AX5U6000C3032G-DTLABBK","u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":30,"co":"黑","rgb":false,"ch":null,"p":37599,"lp":37599,"v":"standard","f":["hot"],"x":"威剛 64G(雙通32G*2)D5-6000/CL30 LancerBlade矮 黑｛AX5U6000C3032G-DTLABBK｝","h":[["2025-01-07",5899],["2025-01-18",5799],["2025-02-27",5899],["2025-04-04",6489],["2025-05-11",6380],["2025-06-25",6489],["2025-10-23",7299],["2025-11-12",10199],["2025-11-30",14999],["2025-12-17",20499],["2026-01-30",20999],["2026-03-19",26799],["2026-07-31",35999],["2026-09-10",37599]]},{"b":"ADATA","s":"Lancer Blade","pn":"AX5U6000C3032G-DTLABWH","u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":30,"co":"白","rgb":false,"ch":null,"p":37599,"lp":37599,"v":"standard","f":["hot"],"x":"威剛 64G(雙通32G*2)D5-6000/CL30 LancerBlade矮 白｛AX5U6000C3032G-DTLABWH｝","h":[["2025-01-07",5899],["2025-01-18",5799],["2025-02-27",5899],["2025-04-04",6489],["2025-05-11",6380],["2025-06-25",6489],["2025-10-23",7299],["2025-11-12",10199],["2025-11-30",14999],["2025-12-17",20499],["2026-01-30",20999],["2026-03-19",26799],["2026-07-31",35999],["2026-09-10",37599]]},{"b":"ADATA","s":"Lancer Blade","pn":"AX5U6000C3032G-DTLABRBK","u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":30,"co":"黑","rgb":true,"ch":null,"p":38199,"lp":38199,"v":"standard","f":[],"x":"威剛 64G(雙通32G*2)D5-6000/CL30 LancerBlade矮RGB黑｛AX5U6000C3032G-DTLABRBK｝","h":[["2025-01-07",6288],["2025-01-18",6189],["2025-02-27",6288],["2025-04-04",6899],["2025-05-11",6799],["2025-06-25",6899],["2025-10-23",7599],["2025-11-12",10399],["2025-11-30",15199],["2025-12-17",20699],["2026-01-30",21199],["2026-03-19",27198],["2026-07-31",36299],["2026-09-10",38199]]},{"b":"ADATA","s":"Lancer Blade","pn":"AX5U6000C3032G-DTLABRWH","u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":30,"co":"白","rgb":true,"ch":null,"p":38199,"lp":38199,"v":"standard","f":[],"x":"威剛 64G(雙通32G*2)D5-6000/CL30 LancerBlade矮RGB白｛AX5U6000C3032G-DTLABRWH｝","h":[["2025-01-07",6288],["2025-01-18",6189],["2025-02-27",6288],["2025-04-04",6899],["2025-05-11",6799],["2025-06-25",6899],["2025-10-23",7599],["2025-11-12",10399],["2025-11-30",15199],["2025-12-17",20699],["2026-01-30",21199],["2026-03-19",27198],["2026-07-31",36299],["2026-09-10",38199]]},{"b":"ADATA","s":"Lancer","pn":"AX5U6000C3032G-DCLABK","u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":30,"co":"黑","rgb":false,"ch":null,"p":38199,"lp":38199,"v":"standard","f":[],"x":"威剛 64G(雙通32G*2)D5-6000/CL30 Lancer黑｛AX5U6000C3032G-DCLABK｝","h":[["2025-01-07",6089],["2025-01-18",5999],["2025-02-27",6089],["2025-04-04",6699],["2025-05-11",6599],["2025-06-25",6699],["2025-10-23",7499],["2025-11-12",10399],["2025-11-30",15199],["2025-12-17",20699],["2026-01-30",21399],["2026-03-19",27599],["2026-07-31",36499],["2026-09-10",38199]]},{"b":"ADATA","s":"Lancer","pn":"AX5U6000C3032G-DCLABK","u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":30,"co":"黑","rgb":false,"ch":null,"p":32999,"lp":32999,"v":"bundle","f":["hot"],"x":"威剛 64G(雙通32G*2)D5-6000/CL30 Lancer黑｛AX5U6000C3032G-DCLABK｝~組裝價~","h":[["2025-11-12",9500],["2025-11-30",null],["2026-07-31",31000],["2026-08-10",null],["2026-11-17",32999]]},{"b":"ADATA","s":"Lancer","pn":"AX5U6000C3032G-DCLAWH","u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":30,"co":"白","rgb":false,"ch":null,"p":38199,"lp":38199,"v":"standard","f":[],"x":"威剛 64G(雙通32G*2)D5-6000/CL30 Lancer白｛AX5U6000C3032G-DCLAWH｝","h":[["2025-01-07",6089],["2025-01-18",5999],["2025-02-27",6089],["2025-04-04",6699],["2025-05-11",6599],["2025-06-25",6699],["2025-10-23",7499],["2025-11-12",10399],["2025-11-30",15199],["2025-12-17",20699],["2026-01-30",21399],["2026-03-19",27599],["2026-07-31",36499],["2026-09-10",38199]]},{"b":"ADATA","s":"Lancer","pn":"AX5U6000C3032G-DCLAWH","u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":30,"co":"白","rgb":false,"ch":null,"p":32999,"lp":32999,"v":"bundle","f":["hot"],"x":"威剛 64G(雙通32G*2)D5-6000/CL30 Lancer白｛AX5U6000C3032G-DCLAWH｝~組裝價~","h":[["2025-11-12",9500],["2025-11-30",null],["2026-07-31",31000],["2026-08-10",null],["2026-11-17",32999]]},{"b":"ADATA","s":"Lancer","pn":"AX5U6000C3032G-DCLARBK","u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":30,"co":"黑","rgb":true,"ch":null,"p":38799,"lp":38799,"v":"standard","f":[],"x":"威剛 64G(雙通32G*2)D5-6000/CL30 Lancer RGB黑｛AX5U6000C3032G-DCLARBK｝","h":[["2025-01-07",6380],["2025-01-18",6289],["2025-02-27",6380],["2025-04-04",7019],["2025-05-11",6899],["2025-06-25",7019],["2025-10-23",7699],["2025-11-12",10599],["2025-11-30",15399],["2025-12-17",20899],["2026-01-30",21599],["2026-03-19",27999],["2026-07-31",36699],["2026-09-10",38799]]},{"b":"ADATA","s":"Lancer","pn":"AX5U6000C3032G-DCLARBK","u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":30,"co":"黑","rgb":true,"ch":null,"p":33599,"lp":33599,"v":"bundle","f":["hot"],"x":"威剛 64G(雙通32G*2)D5-6000/CL30 Lancer RGB黑｛AX5U6000C3032G-DCLARBK｝~組裝價~","h":[["2025-11-12",9800],["2025-11-30",null],["2026-11-17",33599]]},{"b":"ADATA","s":"Lancer","pn":"AX5U6000C3032G-DCLARWH","u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":30,"co":"白","rgb":true,"ch":null,"p":38799,"lp":38799,"v":"standard","f":[],"x":"威剛 64G(雙通32G*2)D5-6000/CL30 Lancer RGB白｛AX5U6000C3032G-DCLARWH｝","h":[["2025-01-07",6380],["2025-01-18",6289],["2025-02-27",6380],["2025-04-04",7019],["2025-05-11",6899],["2025-06-25",7019],["2025-10-23",7699],["2025-11-12",10599],["2025-11-30",15399],["2025-12-17",20899],["2026-01-30",21599],["2026-03-19",27999],["2026-07-31",36699],["2026-09-10",38799]]},{"b":"ADATA","s":"Lancer","pn":"AX5U6000C3032G-DCLARWH","u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":30,"co":"白","rgb":true,"ch":null,"p":33599,"lp":33599,"v":"bundle","f":["hot"],"x":"威剛 64G(雙通32G*2)D5-6000/CL30 Lancer RGB白｛AX5U6000C3032G-DCLARWH｝~組裝價~","h":[["2025-11-12",9800],["2025-11-30",null],["2026-11-17",33599]]},{"b":"Biwin","s":"Black Opal DW100","pn":null,"u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":28,"co":"黑","rgb":true,"ch":null,"p":15990,"lp":15990,"v":"standard","f":[],"x":"｛Biwin 佰維 Black Opal DW100 RGB 32GB(雙通16GBx2) DDR5-6000｝CL28 黑","h":[["2026-06-24",14900],["2026-08-10",15990]]},{"b":"Biwin","s":"Black Opal DW100","pn":null,"u":"desktop","g":5,"e":null,"c":48,"k":2,"sp":6000,"cl":28,"co":"黑","rgb":true,"ch":null,"p":21890,"lp":21890,"v":"standard","f":[],"x":"｛Biwin 佰維 Black Opal DW100 RGB 48GB(雙通24GBx2) DDR5-6000｝CL28 黑","h":[["2025-06-13",4999],["2025-11-06",null],["2025-12-17",9990],["2025-12-20",15299],["2026-06-09",16599],["2026-08-10",21890]]},{"b":"Biwin","s":"Black Opal DW100","pn":null,"u":"desktop","g":5,"e":null,"c":48,"k":2,"sp":6000,"cl":28,"co":"白","rgb":true,"ch":null,"p":21800,"lp":21800,"v":"standard","f":[],"x":"｛Biwin 佰維 Black Opal DW100 RGB 48GB(雙通24GBx2) DDR5-6000｝CL28 白","h":[["2025-06-13",4999],["2025-11-02",null],["2025-12-17",9990],["2025-12-20",15299],["2026-06-09",16599],["2026-08-10",21800]]},{"b":"Origin Code","s":"Vortex","pn":null,"u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6200,"cl":26,"co":"銀","rgb":true,"ch":null,"p":18690,"lp":18690,"v":"standard","f":[],"x":"｛Origin code Vortex RGB 32GB(雙通16GBx2) DDR5-6200｝(CL26)銀(獨立風扇)","h":[["2026-03-19",18690]]},{"b":"Origin Code","s":"Vortex","pn":null,"u":"desktop","g":5,"e":null,"c":48,"k":2,"sp":6000,"cl":26,"co":"銀","rgb":true,"ch":null,"p":28490,"lp":28490,"v":"standard","f":["hot"],"x":"｛Origin code Vortex RGB 48GB(雙通24GBx2) DDR5-6000｝(CL26)銀(獨立風扇)","h":[["2025-12-31",14990],["2026-03-05",20990],["2026-08-10",28490]]},{"b":"KLEVV","s":"CRAS V","pn":null,"u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":30,"co":"黑","rgb":true,"ch":null,"p":17488,"lp":17488,"v":"standard","f":[],"x":"｛KLEVV(科賦)32GB(雙通道16GB*2)DDR5 6000/CL30 CRAS V RGB｝晶燦黑","h":[["2025-01-07",3399],["2025-10-23",4299],["2025-11-12",7050],["2025-12-04",8159],["2025-12-17",10788],["2026-02-17",11558],["2026-03-21",null],["2026-04-02",13950],["2026-08-04",null],["2026-09-12",15888],["2026-10-01",null],["2026-11-11",17488]]},{"b":"KLEVV","s":"CRAS V","pn":null,"u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":30,"co":"白","rgb":true,"ch":null,"p":17488,"lp":17488,"v":"standard","f":[],"x":"｛KLEVV(科賦)32GB(雙通道16GB*2)DDR5 6000/CL30 CRAS V RGB｝晶燦白","h":[["2025-01-07",3399],["2025-10-23",4299],["2025-11-12",7050],["2025-11-18",null],["2025-11-30",7050],["2025-12-04",8159],["2025-12-10",null],["2026-03-21",11558],["2026-04-02",13950],["2026-04-13",null],["2026-08-04",13950],["2026-08-10",null],["2026-09-12",15888],["2026-10-01",17488]]},{"b":"KLEVV","s":"CRAS V","pn":null,"u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":30,"co":"黑","rgb":true,"ch":null,"p":34388,"lp":34388,"v":"standard","f":[],"x":"｛KLEVV(科賦)64GB(雙通道32GB*2)DDR5 6000/CL30 CRAS V RGB｝曜石黑","h":[["2025-01-07",6359],["2025-03-22",null],["2025-06-04",6359],["2025-10-23",7599],["2025-11-12",10100],["2025-12-04",15299],["2025-12-17",20788],["2026-02-17",21558],["2026-04-02",27950],["2026-06-12",25200],["2026-06-19",27950],["2026-09-10",null],["2026-09-12",27950],["2026-10-01",34388]]},{"b":"KLEVV","s":"CRAS V","pn":null,"u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":30,"co":"白","rgb":true,"ch":null,"p":34388,"lp":34388,"v":"standard","f":[],"x":"｛KLEVV(科賦)64GB(雙通道32GB*2)DDR5 6000/CL30 CRAS V RGB｝晶燦白","h":[["2025-01-07",6359],["2025-03-22",null],["2025-04-04",6359],["2025-10-23",7599],["2025-11-12",10100],["2025-11-18",null],["2025-11-30",10100],["2025-12-04",15299],["2025-12-17",20788],["2026-02-17",21558],["2026-04-02",27950],["2026-06-12",25200],["2026-06-19",27950],["2026-09-10",null],["2026-09-12",27950],["2026-10-01",null],["2026-12-17",34388]]},{"b":"KLEVV","s":"BOLT V","pn":null,"u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":30,"co":null,"rgb":false,"ch":null,"p":16888,"lp":16888,"v":"standard","f":[],"x":"｛KLEVV(科賦)32GB(雙通道16GB*2) DDR5 6000/CL30 BOLT V｝","h":[["2025-01-07",2888],["2025-01-16",null],["2025-01-26",2888],["2025-05-07",null],["2025-08-03",2999],["2025-10-23",4300],["2025-11-12",6660],["2025-12-04",null],["2026-02-03",10588],["2026-02-17",11288],["2026-03-25",null],["2026-09-12",14588],["2026-09-16",null],["2026-10-01",16888]]},{"b":"KLEVV","s":"CRAS V","pn":null,"u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6400,"cl":32,"co":"黑","rgb":true,"ch":null,"p":17788,"lp":17788,"v":"standard","f":[],"x":"｛KLEVV(科賦)32GB(雙通道16GB*2) DDR5 6400/CL32 CRAS V RGB｝曜石黑","h":[["2025-01-07",3599],["2025-06-13",3318],["2025-06-25",3599],["2025-10-23",4499],["2025-11-12",7620],["2025-12-04",8559],["2025-12-17",10688],["2025-12-20",11088],["2026-02-17",11788],["2026-04-02",14150],["2026-09-10",null],["2026-09-12",16088],["2026-10-01",17788]]},{"b":"KLEVV","s":"CRAS V","pn":null,"u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6400,"cl":32,"co":"白","rgb":true,"ch":null,"p":17788,"lp":17788,"v":"standard","f":[],"x":"｛KLEVV(科賦)32GB(雙通道16GB*2) DDR5 6400/CL32 CRAS V RGB｝晶燦白","h":[["2025-01-07",3599],["2025-06-13",3318],["2025-06-25",3599],["2025-10-23",4499],["2025-11-12",7620],["2025-12-04",8559],["2025-12-17",11088],["2026-02-17",11788],["2026-04-02",14150],["2026-08-18",null],["2026-09-12",16088],["2026-10-01",17788]]},{"b":"KLEVV","s":"CRAS V","pn":null,"u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6400,"cl":32,"co":"黑","rgb":true,"ch":null,"p":34888,"lp":34888,"v":"standard","f":[],"x":"｛KLEVV(科賦)64GB(雙通道32GB*2) DDR5 6400/CL32 CRAS V RGB｝曜石黑","h":[["2025-01-07",6799],["2025-10-23",7799],["2025-11-12",11430],["2025-12-04",15499],["2025-12-17",21888],["2026-02-17",22400],["2026-04-02",28300],["2026-06-12",25600],["2026-06-19",28300],["2026-09-10",null],["2026-09-12",28300],["2026-10-01",34888]]},{"b":"KLEVV","s":"CRAS V","pn":null,"u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6400,"cl":32,"co":"白","rgb":true,"ch":null,"p":34888,"lp":34888,"v":"standard","f":[],"x":"｛KLEVV(科賦)64GB(雙通道32GB*2) DDR5 6400/CL32 CRAS V RGB｝晶燦白","h":[["2025-01-07",6799],["2025-10-23",7799],["2025-11-12",null],["2025-11-30",11430],["2025-12-04",15499],["2025-12-17",21888],["2026-02-17",22400],["2026-04-02",28300],["2026-06-12",25600],["2026-06-19",28300],["2026-09-10",null],["2026-09-12",28300],["2026-10-01",34888]]},{"b":"KLEVV","s":"URBANE V","pn":null,"u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":28,"co":null,"rgb":true,"ch":null,"p":17388,"lp":17388,"v":"standard","f":[],"x":"｛KLEVV(科賦)32GB(雙通16GB*2) DDR5 6000/CL28 URBANE V RGB｝(低矮散熱)","h":[["2025-09-12",3399],["2025-10-23",4550],["2025-11-12",7420],["2025-12-04",8169],["2025-12-17",10588],["2026-02-17",11488],["2026-04-02",13950],["2026-08-18",null],["2026-09-12",15488],["2026-10-01",17388]]},{"b":"KLEVV","s":"URBANE V","pn":null,"u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6400,"cl":32,"co":null,"rgb":true,"ch":null,"p":17588,"lp":17588,"v":"standard","f":[],"x":"｛KLEVV(科賦)32GB(雙通16GB*2) DDR5 6400/CL32 URBANE V RGB｝(低矮散熱)","h":[["2025-09-12",3499],["2025-10-23",4750],["2025-11-12",7500],["2025-12-04",8199],["2025-12-17",10588],["2026-02-17",11688],["2026-04-02",14150],["2026-09-10",null],["2026-09-12",15688],["2026-10-01",17588]]},{"b":"KLEVV","s":"URBANE V","pn":null,"u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6400,"cl":30,"co":null,"rgb":true,"ch":null,"p":17888,"lp":17888,"v":"standard","f":[],"x":"｛KLEVV(科賦)32GB(雙通16GB*2) DDR5 6400/CL30 URBANE V RGB｝(低矮散熱)","h":[["2025-09-12",3599],["2025-10-23",4899],["2025-11-12",8000],["2025-12-04",8399],["2025-12-17",10788],["2026-02-17",11888],["2026-04-02",14350],["2026-08-26",null],["2026-10-01",17888]]},{"b":"KLEVV","s":"URBANE V","pn":null,"u":"desktop","g":5,"e":null,"c":48,"k":2,"sp":6400,"cl":32,"co":null,"rgb":true,"ch":null,"p":22688,"lp":22688,"v":"standard","f":[],"x":"｛KLEVV(科賦)48GB(雙通24GB*2) DDR5 6400/CL32 URBANE V RGB｝(低矮散熱)","h":[["2025-09-12",4799],["2025-10-23",4899],["2025-11-12",null],["2025-11-30",7900],["2025-12-04",13900],["2025-12-17",14888],["2026-02-17",16588],["2026-04-02",19550],["2026-09-10",21688],["2026-10-01",22688]]},{"b":"Kingston","s":"FURY Beast","pn":null,"u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":5600,"cl":36,"co":"黑","rgb":false,"ch":null,"p":18300,"lp":18300,"v":"standard","f":[],"x":"｛金士頓 32GB(雙通16GB*2) DDR5-5600/CL36 FURY Beast｝黑","h":[["2025-01-07",2979],["2025-02-14",2900],["2025-03-22",2780],["2025-05-11",2700],["2025-08-03",2600],["2025-09-12",2650],["2025-09-24",2990],["2025-10-07",3150],["2025-10-23",3400],["2025-10-26",4100],["2025-11-06",4500],["2025-11-12",6399],["2025-11-30",6500],["2025-12-06",6800],["2025-12-13",7800],["2025-12-20",8800],["2026-01-04",null],["2026-01-11",9999],["2026-01-21",10800],["2026-01-30",13200],["2026-04-02",13800],["2026-07-16",13900],["2026-07-29",15300],["2026-08-10",16000],["2026-10-01",18300]]},{"b":"Kingston","s":"FURY Beast","pn":null,"u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":5600,"cl":36,"co":"白","rgb":false,"ch":null,"p":18300,"lp":18300,"v":"standard","f":[],"x":"｛金士頓 32GB(雙通16GB*2) DDR5-5600/CL36 FURY Beast｝白","h":[["2025-01-07",2979],["2025-02-14",2900],["2025-03-22",2780],["2025-05-11",2700],["2025-08-03",2600],["2025-09-12",2650],["2025-09-24",2990],["2025-10-07",3150],["2025-10-23",3400],["2025-10-26",4100],["2025-11-06",4500],["2025-11-12",6399],["2025-11-30",6500],["2025-12-06",6800],["2025-12-13",7800],["2025-12-20",8800],["2026-01-06",null],["2026-01-11",9999],["2026-01-21",10800],["2026-01-30",13200],["2026-04-02",13800],["2026-07-16",13900],["2026-07-29",15300],["2026-08-10",16000],["2026-10-01",18300]]},{"b":"Kingston","s":"FURY Beast","pn":null,"u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":5600,"cl":36,"co":"黑","rgb":true,"ch":null,"p":18500,"lp":18500,"v":"standard","f":[],"x":"｛金士頓 32GB(雙通16GB*2) DDR5-5600/CL36 FURY Beast RGB｝黑","h":[["2025-01-07",3139],["2025-02-20",2699],["2025-03-11",null],["2025-03-12",3139],["2025-03-22",3100],["2025-05-22",3080],["2025-07-20",2699],["2025-08-20",2999],["2025-09-24",3450],["2025-10-07",3500],["2025-10-23",3600],["2025-10-26",4250],["2025-11-06",4800],["2025-11-12",6500],["2025-11-30",6800],["2025-12-06",7100],["2025-12-13",8100],["2025-12-20",9100],["2026-01-07",10300],["2026-01-21",11000],["2026-01-30",13500],["2026-04-02",13990],["2026-07-29",15500],["2026-08-10",16200],["2026-10-01",18500]]},{"b":"Kingston","s":"FURY Beast","pn":null,"u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":30,"co":"黑","rgb":false,"ch":null,"p":19000,"lp":19000,"v":"standard","f":[],"x":"｛金士頓 32GB(雙通16GB*2) DDR5-6000/CL30 FURY Beast｝黑 (獸獵者)","h":[["2025-01-07",3088],["2025-03-22",3288],["2025-04-30",3450],["2025-09-24",3650],["2025-10-07",3850],["2025-10-23",4288],["2025-10-26",4450],["2025-11-02",4580],["2025-11-06",5450],["2025-11-12",6990],["2025-11-30",7100],["2025-12-06",7400],["2025-12-13",8400],["2025-12-20",9400],["2026-01-07",null],["2026-01-11",10650],["2026-01-21",11350],["2026-01-30",13800],["2026-04-02",13990],["2026-04-30",14200],["2026-07-16",14300],["2026-07-29",15900],["2026-08-10",16500],["2026-09-10",17500],["2026-10-01",19000]]},{"b":"Kingston","s":"FURY Beast","pn":null,"u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":5600,"cl":36,"co":"黑","rgb":false,"ch":null,"p":39800,"lp":34800,"v":"standard","f":[],"x":"｛金士頓 64GB(雙通32GB*2) DDR5-5600/CL36 FURY Beast｝黑 (獸獵者)","h":[["2025-01-07",5688],["2025-02-14",5500],["2025-03-22",5250],["2025-04-26",4599],["2025-04-30",4750],["2025-05-22",4800],["2025-08-20",4888],["2025-09-12",5200],["2025-09-24",5650],["2025-10-23",5850],["2025-10-26",7350],["2025-11-06",8888],["2025-11-12",9999],["2025-11-19",11000],["2025-11-30",13000],["2025-12-06",13600],["2025-12-13",15200],["2025-12-20",17200],["2026-01-07",19600],["2026-01-30",21000],["2026-02-08",25800],["2026-04-02",26500],["2026-05-27",27500],["2026-07-16",28200],["2026-07-29",29300],["2026-08-10",30600],["2026-10-01",33000],["2026-10-06",34800],["2026-11-17",39800]]},{"b":"Kingston","s":"FURY Beast","pn":null,"u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":5600,"cl":36,"co":"白","rgb":false,"ch":null,"p":39800,"lp":34800,"v":"standard","f":[],"x":"｛金士頓 64GB(雙通32GB*2) DDR5-5600/CL36 FURY Beast｝白 (獸獵者)","h":[["2025-01-07",5688],["2025-02-14",5500],["2025-03-22",5250],["2025-04-26",4599],["2025-04-30",4750],["2025-05-22",4800],["2025-08-20",4888],["2025-09-12",5200],["2025-09-24",5650],["2025-10-23",5850],["2025-10-26",7350],["2025-11-06",8888],["2025-11-12",9999],["2025-11-19",11000],["2025-11-30",13000],["2025-12-06",13600],["2025-12-13",15200],["2025-12-20",17200],["2026-01-07",19600],["2026-01-30",21000],["2026-02-08",25800],["2026-04-02",26500],["2026-05-27",27500],["2026-07-16",28200],["2026-07-29",29300],["2026-08-10",30600],["2026-10-01",33000],["2026-10-06",34800],["2026-11-17",39800]]},{"b":"Kingston","s":"FURY Beast","pn":null,"u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":30,"co":"黑","rgb":false,"ch":null,"p":41500,"lp":38500,"v":"standard","f":[],"x":"｛金士頓 64GB(雙通32GB*2) DDR5-6000/CL30 FURY Beast｝黑 (獸獵者)","h":[["2025-01-07",6088],["2025-02-14",5888],["2025-02-20",6088],["2025-03-22",6188],["2025-03-29",6350],["2025-05-22",6500],["2025-09-24",7200],["2025-10-23",7990],["2025-10-26",8500],["2025-11-06",10199],["2025-11-12",10399],["2025-11-16",11000],["2025-11-19",12200],["2025-11-30",14200],["2025-12-06",14800],["2025-12-13",16400],["2025-12-20",18400],["2026-01-07",20900],["2026-01-30",21500],["2026-02-08",26800],["2026-04-02",27500],["2026-05-27",27800],["2026-07-16",28600],["2026-07-29",31500],["2026-08-10",32800],["2026-08-18",32900],["2026-09-10",35400],["2026-10-10",38500],["2026-11-17",41500]]},{"b":"Kingston","s":"FURY Beast","pn":null,"u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":30,"co":"白","rgb":false,"ch":null,"p":41500,"lp":38500,"v":"standard","f":[],"x":"｛金士頓 64GB(雙通32GB*2) DDR5-6000/CL30 FURY Beast｝白 (獸獵者)","h":[["2025-01-07",6088],["2025-03-22",6188],["2025-03-29",6350],["2025-05-22",6500],["2025-09-24",7200],["2025-10-23",7990],["2025-10-26",8500],["2025-11-06",10199],["2025-11-12",10399],["2025-11-16",11000],["2025-11-19",12200],["2025-11-30",14200],["2025-12-06",14800],["2025-12-13",16400],["2025-12-20",18400],["2026-01-07",20900],["2026-01-30",21500],["2026-02-08",26800],["2026-04-02",27500],["2026-05-27",27800],["2026-07-16",28600],["2026-07-29",31500],["2026-08-10",32800],["2026-08-18",32900],["2026-09-10",35400],["2026-10-10",38500],["2026-11-17",41500]]},{"b":"Kingston","s":"FURY Beast","pn":null,"u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":30,"co":"黑","rgb":true,"ch":null,"p":42000,"lp":38700,"v":"standard","f":[],"x":"｛金士頓 64GB(雙通32GB*2) DDR5-6000/CL30 FURY Beast RGB｝黑","h":[["2025-01-07",6300],["2025-03-22",6350],["2025-03-29",6500],["2025-05-22",6750],["2025-09-24",7700],["2025-10-23",8600],["2025-10-26",8990],["2025-11-06",10300],["2025-11-12",10500],["2025-11-16",11400],["2025-11-19",12400],["2025-11-30",14500],["2025-12-06",15100],["2025-12-13",16700],["2025-12-20",18700],["2026-01-07",21200],["2026-01-30",22200],["2026-02-08",27500],["2026-04-02",28000],["2026-07-16",29000],["2026-07-29",31900],["2026-08-04",null],["2026-10-01",35700],["2026-10-10",38700],["2026-11-17",42000]]},{"b":"Crucial","s":"Pro OC","pn":null,"u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":5600,"cl":46,"co":"黑","rgb":false,"ch":null,"p":29999,"lp":29999,"v":"standard","f":[],"x":"美光｛Micron Crucial PRO 超頻 64GB(雙通32GB*2) DDR5 5600｝/CL46 黑色散熱片","h":[["2026-11-11",29999]]},{"b":"Crucial","s":"Pro OC","pn":null,"u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6400,"cl":40,"co":"白","rgb":false,"ch":null,"p":30888,"lp":30888,"v":"standard","f":[],"x":"美光｛Micron Crucial PRO 超頻 64GB(雙通32GB*2) DDR5 6400｝/CL40 白色散熱片","h":[["2025-04-26",5399],["2025-10-23",7999],["2025-11-06",9599],["2025-11-12",15999],["2025-12-17",22999],["2026-02-03",29999],["2026-04-19",28500],["2026-08-10",29999],["2026-10-21",30888]]},{"b":"Corsair","s":"Vengeance","pn":"CMK32GX5M2E6000Z36","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":36,"co":"灰","rgb":false,"ch":null,"p":18190,"lp":18190,"v":"standard","f":[],"x":"海盜船 VENGEANCE 32G(16G*2)DDR5-6000/CL36 灰｛CMK32GX5M2E6000Z36｝","h":[["2025-01-16",2990],["2025-04-26",2691],["2025-06-04",2990],["2025-10-23",3190],["2025-10-26",null],["2025-11-30",8500],["2025-12-04",12500],["2025-12-13",12590],["2026-04-02",null],["2026-04-13",13490],["2026-08-26",15490],["2026-09-10",null],["2026-09-15",15490],["2026-09-18",null],["2026-10-01",15490],["2026-10-21",18190]]},{"b":"Corsair","s":"Vengeance","pn":"CMH32GX5M2E6000Z36","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":36,"co":"灰","rgb":true,"ch":null,"p":18390,"lp":18390,"v":"standard","f":[],"x":"海盜船 VENGEANCE 32G(16G*2)DDR5-6000/CL36 灰RGB｛CMH32GX5M2E6000Z36｝","h":[["2025-01-16",3190],["2025-04-26",2871],["2025-06-04",3190],["2025-10-23",4390],["2025-11-12",6690],["2025-11-30",8900],["2025-12-04",12900],["2026-04-13",13800],["2026-08-26",15990],["2026-10-14",null],["2026-10-21",18390]]},{"b":"Corsair","s":"Vengeance","pn":"CMK32GX5M2B6000Z30","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":30,"co":"灰","rgb":false,"ch":null,"p":19990,"lp":19990,"v":"standard","f":[],"x":"海盜船 VENGEANCE 32G(16G*2)DDR5-6000/CL30 灰｛CMK32GX5M2B6000Z30｝","h":[["2025-01-16",3490],["2025-04-26",3141],["2025-06-04",3490],["2025-10-07",null],["2025-10-23",4790],["2025-11-12",7190],["2025-11-30",9500],["2025-12-04",13400],["2025-12-13",13490],["2026-08-26",17590],["2026-10-21",19990]]},{"b":"Corsair","s":"Vengeance","pn":"CMH32GX5M2B6400Z36","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6400,"cl":36,"co":"灰","rgb":true,"ch":null,"p":16990,"lp":16990,"v":"standard","f":[],"x":"海盜船 VENGEANCE 32G(16G*2)DDR5-6400/CL36 灰RGB｛CMH32GX5M2B6400Z36｝","h":[["2025-01-16",3390],["2025-04-26",3051],["2025-06-04",3390],["2025-10-23",4690],["2025-11-12",6690],["2025-11-18",6990],["2025-11-30",9200],["2025-12-04",12900],["2026-04-13",14300],["2026-08-26",16990]]},{"b":"Corsair","s":"Vengeance","pn":"CMH32GX5M2B6400Z32","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6400,"cl":32,"co":"灰","rgb":true,"ch":null,"p":17290,"lp":17290,"v":"standard","f":[],"x":"海盜船 VENGEANCE 32G(16G*2)DDR5-6400/CL32 灰RGB｛CMH32GX5M2B6400Z32｝","h":[["2025-01-16",3649],["2025-04-26",3284],["2025-06-04",3649],["2025-10-23",4990],["2025-11-12",7690],["2025-11-18",7990],["2025-11-30",9999],["2025-12-04",13900],["2026-04-13",14500],["2026-08-26",17290]]},{"b":"Corsair","s":"Vengeance","pn":"CMK128GX5M2D6000C40","u":"desktop","g":5,"e":null,"c":128,"k":2,"sp":6000,"cl":40,"co":"黑","rgb":false,"ch":null,"p":88888,"lp":88888,"v":"standard","f":[],"x":"海盜船 VENGEANCE 128G(64G*2)DDR5-6000/CL40 黑｛CMK128GX5M2D6000C40｝","h":[["2025-12-20",48000],["2026-01-23",null],["2026-01-30",48800],["2026-03-19",52500],["2026-04-13",null],["2026-04-19",52500],["2026-04-28",55000],["2026-05-11",null],["2026-06-12",59000],["2026-07-16",null],["2026-08-10",59900],["2026-08-11",81000],["2026-09-12",null],["2026-09-15",83500],["2026-10-16",88888],["2026-10-21",null],["2026-11-11",88888]]},{"b":"Corsair","s":"Dominator Titanium","pn":"CMP32GX5M2B6000Z30","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":30,"co":"灰","rgb":true,"ch":null,"p":19200,"lp":19200,"v":"standard","f":[],"x":"海盜船 DOMINATOR TITANIUM 32G(16G*2) D5-6000/CL30 灰RGB｛CMP32GX5M2B6000Z30｝","h":[["2025-11-18",7890],["2025-11-30",null],["2025-12-13",15090],["2026-04-13",19200]]},{"b":"Corsair","s":"Dominator Titanium","pn":"CMP32GX5M2X7200C3","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":7200,"cl":34,"co":"黑","rgb":true,"ch":null,"p":21990,"lp":21990,"v":"standard","f":["hot"],"x":"海盜船 DOMINATOR TITANIUM 32G(16G*2) D5-7200/CL34 黑RGB｛CMP32GX5M2X7200C3｝","h":[["2025-01-16",5999],["2025-04-26",5399],["2025-06-04",5999],["2025-10-07",5590],["2025-10-23",6290],["2025-11-12",9990],["2025-11-30",12000],["2025-12-04",16200],["2026-04-13",17800],["2026-08-26",21990]]},{"b":"G.Skill","s":"Flare X5","pn":"F5-6000J2836G16GX2-FX5","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":28,"co":"黑","rgb":false,"ch":null,"p":19500,"lp":19500,"v":"standard","f":[],"x":"芝奇Flare X5 烈焰槍32GB(雙通16G*2)D5-6000 CL28黑｛F5-6000J2836G16GX2-FX5｝","h":[["2025-07-20",4390],["2025-09-17",4780],["2025-10-09",5990],["2025-10-23",7500],["2025-11-02",10600],["2025-11-12",11659],["2025-12-04",15500],["2026-01-07",19500],["2026-08-04",21900],["2026-08-10",19500]]},{"b":"G.Skill","s":"Flare X5","pn":"F5-6000J2836G16GX2-FX5W","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":28,"co":"白","rgb":false,"ch":null,"p":19500,"lp":19500,"v":"standard","f":[],"x":"芝奇Flare X5 烈焰槍32GB(雙通16G*2)D5-6000 CL28白｛F5-6000J2836G16GX2-FX5W｝","h":[["2025-11-30",11659],["2025-12-04",15500],["2026-01-07",19500],["2026-08-04",21900],["2026-08-10",19500]]},{"b":"G.Skill","s":"Flare X5","pn":"F5-6000J3040G32GX2-FX5","u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":30,"co":"黑","rgb":false,"ch":null,"p":39900,"lp":39900,"v":"standard","f":["hot"],"x":"芝奇Flare X5烈焰槍 64GB(雙通32G*2)D5-6000/CL30黑｛F5-6000J3040G32GX2-FX5｝","h":[["2025-09-24",6890],["2025-10-09",7800],["2025-10-23",12700],["2025-11-02",18200],["2025-11-12",20720],["2025-12-04",26800],["2026-01-07",34800],["2026-08-10",37900],["2026-09-10",35900],["2026-10-06",38900],["2026-11-17",39900]]},{"b":"G.Skill","s":"Flare X5","pn":"F5-6000J3040G32GX2-FX5W","u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":30,"co":"白","rgb":false,"ch":null,"p":39900,"lp":39900,"v":"standard","f":["hot"],"x":"芝奇Flare X5烈焰槍 64GB(雙通32G*2)D5-6000/CL30白｛F5-6000J3040G32GX2-FX5W｝","h":[["2025-09-24",6890],["2025-10-09",7800],["2025-10-23",12700],["2025-11-02",18200],["2025-11-12",20720],["2025-12-04",26800],["2026-01-07",34800],["2026-08-10",37900],["2026-09-10",35900],["2026-10-06",38900],["2026-11-17",39900]]},{"b":"G.Skill","s":"Flare X5","pn":"F5-6000J2836G32GX2-FX5","u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":28,"co":"黑","rgb":false,"ch":null,"p":41500,"lp":41500,"v":"standard","f":[],"x":"芝奇Flare X5 烈焰槍64GB(雙通32G*2)D5-6000 CL28黑｛F5-6000J2836G32GX2-FX5｝","h":[["2025-07-20",8290],["2025-08-30",8600],["2025-09-12",8650],["2025-09-17",8990],["2025-09-24",9100],["2025-10-09",9800],["2025-10-23",14400],["2025-11-02",20700],["2025-11-12",22820],["2025-12-04",30500],["2026-01-07",37500],["2026-08-10",38900],["2026-10-06",39900],["2026-11-11",41500]]},{"b":"G.Skill","s":"Flare X5","pn":"F5-6000J3036F48GX2-FX5","u":"desktop","g":5,"e":null,"c":96,"k":2,"sp":6000,"cl":30,"co":"黑","rgb":false,"ch":null,"p":59980,"lp":59980,"v":"standard","f":[],"x":"芝奇Flare X5 烈焰槍96GB(雙通48G*2)D5-6000 CL30黑｛F5-6000J3036F48GX2-FX5｝","h":[["2026-09-10",59980],["2026-11-22",null],["2026-12-12",59980]]},{"b":"G.Skill","s":"Flare X5","pn":"F5-6000J3036F48GX2-FX5W","u":"desktop","g":5,"e":null,"c":96,"k":2,"sp":6000,"cl":30,"co":"白","rgb":false,"ch":null,"p":59980,"lp":59980,"v":"standard","f":[],"x":"芝奇Flare X5 烈焰槍96GB(雙通48G*2)D5-6000 CL30白｛F5-6000J3036F48GX2-FX5W｝","h":[["2026-09-10",59980]]},{"b":"G.Skill","s":"Ripjaws S5","pn":"F5-6000J3636F16GX2-RS5K","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":36,"co":"黑","rgb":false,"ch":null,"p":17500,"lp":17500,"v":"standard","f":[],"x":"芝奇 Ripjaws S5焰刃32GB(雙通16G*2)D5-6000/CL36黑｛ F5-6000J3636F16GX2-RS5K｝","h":[["2025-01-07",2990],["2025-01-16",2890],["2025-04-04",2990],["2025-05-22",2890],["2025-08-09",3100],["2025-08-30",3200],["2025-09-24",3350],["2025-10-23",5990],["2025-11-02",8150],["2025-11-12",9250],["2025-12-04",12300],["2025-12-13",13500],["2026-01-07",14500],["2026-08-10",15500],["2026-10-06",15600],["2026-10-14",17500]]},{"b":"G.Skill","s":"Ripjaws M5","pn":"F5-6000J3636F16GX2-RM5RK","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":36,"co":"黑","rgb":true,"ch":null,"p":19400,"lp":19400,"v":"standard","f":[],"x":"芝奇 RipjawsM5 RGB焰刃32GB(16G*2)D5-6000/CL36黑｛F5-6000J3636F16GX2-RM5RK｝","h":[["2025-01-07",2990],["2025-04-04",3250],["2025-05-22",2990],["2025-06-04",3100],["2025-07-20",3200],["2025-08-09",3350],["2025-08-30",3450],["2025-09-24",3600],["2025-10-07",3990],["2025-10-09",4800],["2025-10-23",6250],["2025-11-02",8400],["2025-11-12",9450],["2025-12-04",12600],["2026-01-07",15000],["2026-08-04",16000],["2026-10-01",19400]]},{"b":"G.Skill","s":"Ripjaws M5 Neo","pn":"F5-6000J3636F32GX2-RM5NRK","u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":36,"co":"黑","rgb":true,"ch":null,"p":34000,"lp":34000,"v":"standard","f":[],"x":"芝奇 烈焰槍RGB 64GB(雙通32G*2)D5-6000/CL36黑｛F5-6000J3636F32GX2-RM5NRK｝","h":[["2025-01-07",5990],["2025-03-05",5790],["2025-04-04",5890],["2025-05-22",5690],["2025-06-13",5580],["2025-07-20",5650],["2025-08-03",5850],["2025-08-09",6100],["2025-08-30",6250],["2025-09-17",6450],["2025-09-24",6500],["2025-10-09",8800],["2025-10-23",11900],["2025-11-02",16200],["2025-11-12",18370],["2025-12-04",24500],["2026-01-07",29300],["2026-08-10",34000]]},{"b":"G.Skill","s":"Ripjaws M5 Neo","pn":"F5-6000J3636F32GX2-RM5NRW","u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":36,"co":"白","rgb":true,"ch":null,"p":34000,"lp":34000,"v":"standard","f":[],"x":"芝奇 烈焰槍RGB 64GB(雙通32G*2)D5-6000/CL36白｛F5-6000J3636F32GX2-RM5NRW｝","h":[["2025-01-07",5990],["2025-03-05",5790],["2025-04-04",5890],["2025-05-22",5690],["2025-06-13",5580],["2025-07-20",5650],["2025-08-03",5850],["2025-08-09",6100],["2025-08-30",6250],["2025-09-24",6500],["2025-10-09",8800],["2025-10-23",11900],["2025-11-02",16200],["2025-11-12",18370],["2025-12-04",24500],["2026-01-07",29300],["2026-08-10",34000]]},{"b":"G.Skill","s":"Trident Z5","pn":"F5-6000J3040F16GX2-TZ5RK","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":30,"co":"黑","rgb":true,"ch":null,"p":21000,"lp":21000,"v":"standard","f":[],"x":"芝奇 幻鋒戟RGB 32GB(雙通16G*2) D5-6000/CL30黑｛F5-6000J3040F16GX2-TZ5RK｝","h":[["2025-02-15",3690],["2025-04-04",3900],["2025-05-22",3790],["2025-06-04",3890],["2025-07-20",3980],["2025-08-09",3690],["2025-10-23",6500],["2025-11-02",8500],["2025-11-12",9500],["2025-12-04",12500],["2025-12-13",13500],["2026-01-07",14500],["2026-09-10",null],["2026-11-11",21000]]},{"b":"G.Skill","s":"Trident Z5","pn":"F5-6400J3239G16GX2-TZ5RK","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6400,"cl":32,"co":"黑","rgb":true,"ch":null,"p":21500,"lp":21500,"v":"standard","f":[],"x":"芝奇 幻鋒戟RGB 32GB(雙通16G*2) D5-6400/CL32黑｛F5-6400J3239G16GX2-TZ5RK｝","h":[["2025-01-07",4090],["2025-01-16",3990],["2025-04-04",4190],["2025-05-22",3990],["2025-08-15",4100],["2025-08-30",4200],["2025-10-09",4800],["2025-10-23",6900],["2025-11-02",9750],["2025-11-12",10850],["2025-12-04",13800],["2026-01-07",18000],["2026-09-16",21500]]},{"b":"G.Skill","s":"Trident Z5 Neo","pn":"F5-6000J3038F16GX2-TZ5NR","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6000,"cl":30,"co":"黑","rgb":true,"ch":null,"p":21400,"lp":19400,"v":"standard","f":[],"x":"芝奇 焰鋒戟RGB 32GB(雙通16GB*2) D5-6000/CL30黑｛F5-6000J3038F16GX2-TZ5NR｝","h":[["2025-01-07",4090],["2025-05-22",3990],["2025-07-20",4100],["2025-09-17",4450],["2025-10-07",4880],["2025-10-09",5650],["2025-10-23",7100],["2025-11-02",9800],["2025-11-06",10200],["2025-11-12",10890],["2025-12-04",14200],["2026-01-07",15500],["2026-01-20",18000],["2026-06-09",18200],["2026-08-04",19400],["2026-11-17",21400]]},{"b":"G.Skill","s":"Trident Z5 Neo","pn":"F5-6000J3040G32GX2-TZ5NR","u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":30,"co":"黑","rgb":true,"ch":null,"p":39000,"lp":39000,"v":"standard","f":[],"x":"芝奇 焰鋒戟RGB 64GB(雙通32GB*2)D5-6000/CL30黑｛F5-6000J3040G32GX2-TZ5NR｝","h":[["2025-01-07",7790],["2025-01-16",7590],["2025-05-22",7490],["2025-09-17",7950],["2025-10-09",9500],["2025-10-23",13300],["2025-11-02",18800],["2025-11-12",21300],["2025-12-04",27500],["2026-01-07",29900],["2026-06-09",32000],["2026-08-04",37000],["2026-09-16",37900],["2026-11-11",39000]]},{"b":"G.Skill","s":"Trident Z5 Neo","pn":"F5-6400J3039G16GX2-TZ5NRW","u":"desktop","g":5,"e":null,"c":32,"k":2,"sp":6400,"cl":30,"co":"白","rgb":true,"ch":null,"p":19800,"lp":19800,"v":"standard","f":[],"x":"芝奇 焰鋒戟RGB 32GB(雙通16GB*2)D5-6400/CL30白｛F5-6400J3039G16GX2-TZ5NRW｝","h":[["2025-01-07",4690],["2025-01-16",4590],["2025-04-04",4700],["2025-05-22",4490],["2025-06-04",4590],["2025-07-20",4650],["2025-08-03",4850],["2025-08-15",4900],["2025-09-24",5100],["2025-10-09",5900],["2025-10-23",7850],["2025-11-02",11000],["2025-11-12",12050],["2025-12-04",15500],["2026-01-07",19800],["2026-10-21",null],["2026-12-22",19800]]},{"b":"G.Skill","s":"Trident Z5 Neo","pn":"F5-6000J3444F64GX2-TZ5NR","u":"desktop","g":5,"e":null,"c":128,"k":2,"sp":6000,"cl":34,"co":"黑","rgb":true,"ch":null,"p":98000,"lp":98000,"v":"standard","f":[],"x":"芝奇 焰鋒戟RGB 128GB(雙通64GB*2)D5-6000/CL34黑｛F5-6000J3444F64GX2-TZ5NR｝","h":[["2025-07-20",14490],["2025-09-12",14800],["2025-09-17",15000],["2025-10-07",16900],["2025-10-09",18000],["2025-10-23",22600],["2025-11-02",null],["2025-11-12",35000],["2025-12-04",49500],["2025-12-10",49900],["2025-12-20",53000],["2025-12-24",54000],["2026-01-07",59500],["2026-04-02",68500],["2026-05-06",69500],["2026-06-09",78500],["2026-07-08",86500],["2026-10-01",95500],["2026-11-11",98000]]},{"b":"G.Skill","s":"Trident Z5 Royal Neo","pn":"F5-6000J2836F24GX2-TR5NS","u":"desktop","g":5,"e":null,"c":48,"k":2,"sp":6000,"cl":28,"co":"銀","rgb":true,"ch":null,"p":38000,"lp":38000,"v":"standard","f":[],"x":"芝奇 皇家戟RGB 48GB(雙通24GB*2)D5-6000 CL28銀｛F5-6000J2836F24GX2-TR5NS｝","h":[["2026-09-10",37890],["2026-11-11",38000]]},{"b":"G.Skill","s":"Trident Z5 Royal Neo","pn":"F5-6000J2836G32GX2-TR5NS","u":"desktop","g":5,"e":null,"c":64,"k":2,"sp":6000,"cl":28,"co":"銀","rgb":true,"ch":null,"p":48800,"lp":45800,"v":"standard","f":[],"x":"芝奇 皇家戟RGB 64GB(雙通32GB*2)D5-6000/CL28銀｛F5-6000J2836G32GX2-TR5NS｝","h":[["2025-06-04",9490],["2025-06-13",9170],["2025-08-03",9400],["2025-08-09",9800],["2025-08-30",9900],["2025-09-12",8990],["2025-10-09",12000],["2025-10-23",15500],["2025-11-02",21800],["2025-11-12",24330],["2025-12-04",32000],["2025-12-24",36000],["2026-01-07",38600],["2026-07-08",39900],["2026-08-04",42900],["2026-09-16",43800],["2026-10-14",45800],["2026-11-17",48800]]},{"b":"G.Skill","s":"Flare X5","pn":"F5-6000J3444F64GX4-FX5","u":"desktop","g":5,"e":null,"c":256,"k":4,"sp":6000,"cl":34,"co":"黑","rgb":false,"ch":null,"p":193500,"lp":189000,"v":"standard","f":[],"x":"芝奇Flare X5 烈焰槍256GB(\"雙通\"四根64G*4)D5-6000 CL34黑｛F5-6000J3444F64GX4-FX5｝","h":[["2025-11-12",61500],["2025-11-16",69000],["2025-11-18",null],["2025-11-19",69000],["2025-11-30",null],["2025-12-13",100500],["2026-01-07",118000],["2026-01-26",null],["2026-03-05",118000],["2026-03-25",136500],["2026-05-15",156500],["2026-06-19",170000],["2026-06-21",172000],["2026-08-18",null],["2026-09-18",189000],["2026-10-31",null],["2026-11-11",189000],["2026-12-12",null],["2026-12-20",193500]]},{"b":"UMAX","s":null,"pn":null,"u":"laptop","g":5,"e":null,"c":16,"k":1,"sp":4800,"cl":40,"co":null,"rgb":false,"ch":null,"p":7500,"lp":7500,"v":"standard","f":[],"x":"｛UMAX NB 16GB DDR5 4800｝/CL40","h":[["2025-01-07",1189],["2025-01-16",1159],["2025-06-04",1039],["2025-08-03",1150],["2025-10-23",1550],["2025-11-02",1800],["2025-11-12",2750],["2025-11-18",3100],["2025-12-04",3650],["2025-12-20",4699],["2026-03-19",5100],["2026-03-21",5700],["2026-06-24",null],["2026-08-10",5999],["2026-09-12",null],["2026-09-18",7500]]},{"b":"UMAX","s":null,"pn":null,"u":"laptop","g":5,"e":null,"c":32,"k":1,"sp":4800,"cl":40,"co":null,"rgb":false,"ch":null,"p":14500,"lp":14500,"v":"standard","f":[],"x":"｛UMAX NB 32GB DDR5 4800｝/CL40","h":[["2025-01-07",2299],["2025-01-16",2259],["2025-06-04",2099],["2025-08-03",2200],["2025-10-23",2990],["2025-11-02",3600],["2025-11-12",5300],["2025-11-18",6100],["2025-12-04",7250],["2025-12-20",8799],["2026-03-21",9999],["2026-08-10",11000],["2026-09-12",14500]]},{"b":"UMAX","s":null,"pn":null,"u":"laptop","g":5,"e":null,"c":8,"k":1,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":4200,"lp":4100,"v":"standard","f":[],"x":"｛UMAX NB 8GB DDR5 5600｝/CL46","h":[["2025-01-07",679],["2025-01-16",649],["2025-08-03",690],["2025-10-23",899],["2025-11-02",970],["2025-11-12",1399],["2025-11-18",1550],["2025-12-04",1880],["2025-12-20",2899],["2026-02-04",2999],["2026-03-21",3200],["2026-05-27",3399],["2026-07-16",null],["2026-08-10",3700],["2026-09-12",4100],["2026-12-12",4200]]},{"b":"UMAX","s":null,"pn":null,"u":"laptop","g":5,"e":null,"c":16,"k":1,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":7500,"lp":7500,"v":"standard","f":["hot"],"x":"｛UMAX NB 16GB DDR5 5600｝/CL46","h":[["2025-01-07",1199],["2025-01-16",1169],["2025-10-23",1569],["2025-11-02",1800],["2025-11-12",2750],["2025-11-18",3150],["2025-12-04",3680],["2025-12-20",4799],["2026-03-19",5200],["2026-03-21",5900],["2026-04-02",6259],["2026-05-27",6100],["2026-08-10",6300],["2026-09-12",7500]]},{"b":"UMAX","s":null,"pn":null,"u":"laptop","g":5,"e":null,"c":32,"k":1,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":14500,"lp":14800,"v":"standard","f":[],"x":"｛UMAX NB 32GB DDR5 5600｝/CL46","h":[["2025-01-07",2399],["2025-01-16",2299],["2025-08-03",2250],["2025-10-23",3100],["2025-11-02",3600],["2025-11-12",5300],["2025-11-18",6150],["2025-12-04",7300],["2025-12-20",8899],["2026-02-11",9500],["2026-03-21",11500],["2026-05-27",11900],["2026-08-10",12500],["2026-09-12",14800],["2026-12-12",14500]]},{"b":"ADATA","s":null,"pn":"AD5S480032G-S","u":"laptop","g":5,"e":null,"c":32,"k":1,"sp":4800,"cl":40,"co":null,"rgb":false,"ch":null,"p":14500,"lp":14500,"v":"standard","f":["hot"],"x":"威剛 NB 32GB DDR5-4800/CL40｛AD5S480032G-S｝","h":[["2025-01-07",2299],["2025-01-20",2189],["2025-04-04",2299],["2025-06-04",2200],["2025-08-20",2380],["2025-08-30",2350],["2025-10-09",2380],["2025-10-23",3299],["2025-11-02",3600],["2025-11-12",5999],["2025-11-30",6999],["2025-12-13",null],["2025-12-24",8999],["2026-01-30",9699],["2026-07-31",11000],["2026-09-12",14500]]},{"b":"ADATA","s":null,"pn":"AD5S56008G-S","u":"laptop","g":5,"e":null,"c":8,"k":1,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":4199,"lp":4199,"v":"standard","f":[],"x":"威剛 NB 8GB DDR5-5600/CL46｛AD5S56008G-S｝","h":[["2025-01-07",829],["2025-08-20",899],["2025-10-23",999],["2025-11-12",1699],["2025-11-30",1899],["2025-12-08",null],["2025-12-24",2999],["2026-01-30",3099],["2026-03-19",3299],["2026-05-12",3799],["2026-07-31",3999],["2026-09-10",4199]]},{"b":"ADATA","s":null,"pn":"AD5S560016G-S","u":"laptop","g":5,"e":null,"c":16,"k":1,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":7288,"lp":7288,"v":"standard","f":[],"x":"威剛 NB 16GB DDR5-5600/CL46｛AD5S560016G-S｝","h":[["2025-01-07",1269],["2025-01-20",1199],["2025-04-04",1299],["2025-06-13",1250],["2025-08-20",1399],["2025-08-30",1250],["2025-10-09",1399],["2025-10-23",1799],["2025-11-02",1800],["2025-11-12",3099],["2025-11-30",3799],["2025-12-13",null],["2025-12-24",4999],["2026-01-30",5299],["2026-03-19",6299],["2026-07-31",6999],["2026-09-10",7999],["2026-11-17",7288]]},{"b":"ADATA","s":null,"pn":"AD5S560032G-S","u":"laptop","g":5,"e":null,"c":32,"k":1,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":14999,"lp":14999,"v":"standard","f":[],"x":"威剛 NB 32GB DDR5-5600/CL46｛AD5S560032G-S｝","h":[["2025-01-07",2449],["2025-01-20",2380],["2025-04-04",2499],["2025-06-04",2400],["2025-06-13",2350],["2025-08-20",2599],["2025-08-30",2388],["2025-10-09",2599],["2025-10-23",3399],["2025-11-02",3600],["2025-11-12",6199],["2025-11-30",7099],["2025-12-13",null],["2025-12-24",9299],["2026-01-30",9999],["2026-03-19",12599],["2026-07-31",13599],["2026-09-10",14999]]},{"b":"Kingston","s":null,"pn":"KVR56S46BS8-16","u":"laptop","g":5,"e":null,"c":16,"k":1,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":8600,"lp":8600,"v":"standard","f":[],"x":"金士頓 NB 16GB DDR5 5600｛KVR56S46BS8-16｝/CL46","h":[["2025-01-07",1388],["2025-02-14",1350],["2025-03-29",1300],["2025-05-22",1250],["2025-08-09",1300],["2025-08-15",1250],["2025-08-30",1300],["2025-09-24",1500],["2025-10-07",1550],["2025-10-23",1799],["2025-10-26",1950],["2025-11-02",2100],["2025-11-06",2450],["2025-11-12",3099],["2025-11-30",3100],["2025-12-06",null],["2025-12-24",4250],["2026-01-07",4900],["2026-01-21",5300],["2026-04-02",6990],["2026-04-30",7300],["2026-08-18",7800],["2026-09-10",8600]]},{"b":"Kingston","s":null,"pn":"KVR56S46BD8-32","u":"laptop","g":5,"e":null,"c":32,"k":1,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":18500,"lp":18500,"v":"standard","f":[],"x":"金士頓 NB 32GB DDR5 5600｛KVR56S46BD8-32｝/CL46","h":[["2025-01-07",2630],["2025-01-18",2600],["2025-03-06",2550],["2025-03-29",2500],["2025-06-13",2350],["2025-08-09",2450],["2025-08-15",2350],["2025-08-30",2450],["2025-09-24",2950],["2025-10-23",3488],["2025-10-26",3850],["2025-11-02",3990],["2025-11-06",4750],["2025-11-12",6199],["2025-12-06",null],["2025-12-24",8400],["2026-01-07",9600],["2026-01-21",10500],["2026-04-02",13900],["2026-04-13",14600],["2026-05-15",14700],["2026-10-31",18500]]},{"b":"Crucial","s":null,"pn":null,"u":"laptop","g":5,"e":null,"c":64,"k":1,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":28888,"lp":28888,"v":"standard","f":[],"x":"美光｛Micron Crucial NB 64GB DDR5 5600｝/CL46","h":[["2025-04-26",4999],["2025-08-03",4789],["2025-10-07",5799],["2025-10-23",7599],["2025-11-06",9199],["2025-11-12",14799],["2025-12-13",null],["2025-12-24",19599],["2026-02-03",20999],["2026-03-25",23999],["2026-08-10",27999],["2026-10-21",28888]]},{"b":"Crucial","s":null,"pn":null,"u":"laptop","g":5,"e":null,"c":32,"k":2,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":15999,"lp":15999,"v":"standard","f":[],"x":"美光｛Micron Crucial NB 雙通16G*2 DDR5 5600｝/CL46","h":[["2025-01-07",2399],["2025-10-07",2999],["2025-10-23",null],["2025-11-12",7399],["2025-12-13",null],["2025-12-24",9799],["2026-02-03",11999],["2026-05-11",11400],["2026-08-26",13999],["2026-10-04",15999]]},{"b":"UMAX","s":null,"pn":null,"u":"desktop","g":4,"e":null,"c":8,"k":1,"sp":2666,"cl":19,"co":null,"rgb":false,"ch":1024,"p":2100,"lp":2150,"v":"standard","f":[],"x":"｛UMAX 8GB DDR4-2666｝(1024*8)CL19","h":[["2025-01-07",450],["2025-01-16",399],["2025-06-25",420],["2025-06-28",460],["2025-08-30",490],["2025-10-23",740],["2025-11-02",780],["2025-11-12",950],["2025-11-30",1050],["2025-12-04",1250],["2025-12-20",1650],["2026-01-11",1700],["2026-01-15",1750],["2026-02-04",1900],["2026-03-21",2099],["2026-05-20",null],["2026-05-27",1980],["2026-07-08",null],["2026-07-16",1980],["2026-09-12",2150],["2026-12-12",2100]]},{"b":"UMAX","s":null,"pn":null,"u":"desktop","g":4,"e":null,"c":8,"k":1,"sp":3200,"cl":16,"co":null,"rgb":false,"ch":1024,"p":2190,"lp":2190,"v":"standard","f":[],"x":"｛UMAX 8GB DDR4-3200｝(1024*8)超頻CL16","h":[["2025-01-07",460],["2025-01-16",399],["2025-06-25",430],["2025-06-28",470],["2025-08-03",540],["2025-08-09",499],["2025-10-23",750],["2025-11-02",799],["2025-11-12",990],["2025-11-30",1100],["2025-12-04",1290],["2025-12-06",1350],["2025-12-20",1680],["2026-01-11",1800],["2026-01-15",1850],["2026-01-20",null],["2026-01-25",1850],["2026-02-04",1950],["2026-03-21",2150],["2026-05-27",1990],["2026-06-21",null],["2026-07-16",1990],["2026-09-12",2190]]},{"b":"UMAX","s":null,"pn":null,"u":"desktop","g":4,"e":null,"c":16,"k":1,"sp":2666,"cl":19,"co":null,"rgb":false,"ch":1024,"p":3590,"lp":3750,"v":"standard","f":[],"x":"｛UMAX 16GB DDR4-2666｝(1024*8)CL19","h":[["2025-01-07",799],["2025-01-16",779],["2025-03-06",749],["2025-06-28",790],["2025-08-03",820],["2025-08-30",890],["2025-10-23",1500],["2025-11-02",1580],["2025-11-12",1950],["2025-11-30",1990],["2025-12-04",2300],["2025-12-20",3299],["2026-02-04",3550],["2026-03-21",4250],["2026-05-27",3900],["2026-07-08",3500],["2026-09-12",3850],["2026-10-04",null],["2026-10-14",3850],["2026-11-03",3750],["2026-11-11",null],["2026-11-17",3750],["2026-12-12",3590]]},{"b":"UMAX","s":null,"pn":null,"u":"desktop","g":4,"e":null,"c":16,"k":1,"sp":3200,"cl":16,"co":null,"rgb":false,"ch":1024,"p":4100,"lp":4250,"v":"standard","f":[],"x":"｛UMAX 16GB DDR4-3200｝(1024*8)超頻CL16","h":[["2025-01-07",799],["2025-01-16",639],["2025-06-28",830],["2025-07-04",800],["2025-07-20",850],["2025-08-30",930],["2025-10-23",1550],["2025-11-02",1580],["2025-11-12",1950],["2025-11-30",2200],["2025-12-04",2350],["2025-12-06",2400],["2025-12-20",3350],["2026-01-20",null],["2026-01-25",3350],["2026-02-04",3600],["2026-03-21",4350],["2026-05-27",3900],["2026-07-08",3600],["2026-09-12",4250],["2026-12-12",4100]]},{"b":"UMAX","s":null,"pn":null,"u":"desktop","g":4,"e":null,"c":16,"k":1,"sp":3200,"cl":22,"co":null,"rgb":false,"ch":1024,"p":3888,"lp":3950,"v":"standard","f":[],"x":"｛UMAX 16GB DDR4-3200｝(1024*8)CL22","h":[["2026-06-19",3900],["2026-06-24",2988],["2026-08-10",3190],["2026-09-12",3950],["2026-12-12",3888]]},{"b":"UMAX","s":null,"pn":null,"u":"desktop","g":4,"e":null,"c":16,"k":1,"sp":3200,"cl":22,"co":null,"rgb":false,"ch":1024,"p":3388,"lp":3388,"v":"bundle","f":[],"x":"｛UMAX 16GB DDR4-3200｝(1024*8)CL22~組裝價~","h":[["2026-12-12",3388]]},{"b":"UMAX","s":null,"pn":null,"u":"desktop","g":4,"e":null,"c":32,"k":1,"sp":3200,"cl":22,"co":null,"rgb":false,"ch":2048,"p":8800,"lp":8888,"v":"standard","f":[],"x":"｛UMAX 32GB DDR4-3200｝(2048*8)CL22","h":[["2025-11-06",3099],["2025-11-12",3880],["2025-11-30",3990],["2025-12-04",4780],["2025-12-20",6750],["2026-02-04",6950],["2026-03-21",8700],["2026-05-27",8500],["2026-06-19",7150],["2026-08-10",7800],["2026-09-12",8888],["2026-12-12",8800]]},{"b":"UMAX","s":null,"pn":null,"u":"desktop","g":4,"e":null,"c":32,"k":1,"sp":3200,"cl":22,"co":null,"rgb":false,"ch":2048,"p":8300,"lp":8300,"v":"bundle","f":[],"x":"｛UMAX 32GB DDR4-3200｝(2048*8)CL22~組裝價~","h":[["2025-11-12",3600],["2025-11-30",3800],["2025-12-04",null],["2026-12-12",8300]]},{"b":"UMAX","s":null,"pn":null,"u":"desktop","g":4,"e":null,"c":32,"k":1,"sp":3200,"cl":16,"co":null,"rgb":false,"ch":2048,"p":8888,"lp":8888,"v":"standard","f":[],"x":"｛UMAX 32GB DDR4-3200｝(2048*8)超頻CL16","h":[["2025-01-07",1599],["2025-01-16",1459],["2025-07-20",1600],["2025-08-03",null],["2025-08-09",1600],["2025-08-20",null],["2025-09-12",1989],["2025-09-24",null],["2025-12-24",6750],["2026-02-04",6950],["2026-03-21",8700],["2026-05-27",8500],["2026-06-19",7150],["2026-08-10",7800],["2026-09-12",8888]]},{"b":"ADATA","s":null,"pn":"AD4U320038G22-SGN","u":"desktop","g":4,"e":null,"c":8,"k":1,"sp":3200,"cl":22,"co":null,"rgb":false,"ch":1024,"p":2299,"lp":2299,"v":"standard","f":[],"x":"威剛 8GB DDR4-3200｛AD4U320038G22-SGN｝(1024*8)","h":[["2025-01-07",439],["2025-04-04",499],["2025-06-25",599],["2025-08-20",699],["2025-08-30",599],["2025-10-09",699],["2025-10-23",799],["2025-11-12",1199],["2025-11-30",1399],["2025-12-17",1899],["2026-01-30",1999],["2026-03-19",2299]]},{"b":"ADATA","s":null,"pn":"AD4U3200316G22-SGN","u":"desktop","g":4,"e":null,"c":16,"k":1,"sp":3200,"cl":22,"co":null,"rgb":false,"ch":1024,"p":4599,"lp":4599,"v":"standard","f":[],"x":"威剛 16GB DDR4-3200｛AD4U3200316G22-SGN｝(1024*8)","h":[["2025-01-07",799],["2025-04-04",899],["2025-06-25",1199],["2025-08-20",1299],["2025-10-23",1599],["2025-11-12",2299],["2025-11-30",2499],["2025-12-17",3499],["2026-01-30",3999],["2026-03-19",4599]]},{"b":"ADATA","s":null,"pn":"AD4U3200732G22-SGN","u":"desktop","g":4,"e":null,"c":32,"k":1,"sp":3200,"cl":22,"co":null,"rgb":false,"ch":2048,"p":9999,"lp":9999,"v":"standard","f":["hot"],"x":"威剛 32GB DDR4-3200｛AD4U3200732G22-SGN｝(2048*8)","h":[["2025-01-07",1499],["2025-04-04",1699],["2025-05-11",1600],["2025-06-25",2199],["2025-08-20",2669],["2025-10-23",3199],["2025-11-12",4599],["2025-11-30",4999],["2025-12-17",6999],["2026-01-30",7999],["2026-03-19",8999],["2026-11-17",9999]]},{"b":"TeamGroup","s":"Elite","pn":null,"u":"desktop","g":4,"e":null,"c":16,"k":1,"sp":3200,"cl":22,"co":null,"rgb":false,"ch":2048,"p":3699,"lp":4499,"v":"standard","f":[],"x":"｛十銓ELITE 16GB DDR4-3200｝(2048*8)CL22","h":[["2025-01-07",829],["2025-04-26",859],["2025-08-03",1350],["2025-10-23",1899],["2025-11-12",null],["2025-12-24",3499],["2026-02-11",null],["2026-10-31",4499],["2026-12-17",3699]]},{"b":"Kingston","s":"FURY Beast","pn":"KF432C16BB/8","u":"desktop","g":4,"e":null,"c":8,"k":1,"sp":3200,"cl":16,"co":null,"rgb":false,"ch":1024,"p":3450,"lp":3450,"v":"standard","f":[],"x":"金士頓 8GB DDR4-3200 FURY Beast(獸獵者)｛KF432C16BB/8｝(1024*8)","h":[["2025-01-07",499],["2025-01-16",493],["2025-03-22",499],["2025-04-30",550],["2025-05-22",540],["2025-06-25",790],["2025-07-04",850],["2025-08-09",950],["2025-08-15",850],["2025-10-23",930],["2025-11-06",999],["2025-11-12",null],["2025-11-16",1100],["2025-11-19",1250],["2025-11-30",1490],["2025-12-13",1850],["2026-01-15",1950],["2026-01-21",2350],["2026-03-19",2550],["2026-06-12",2990],["2026-07-29",3200],["2026-11-17",3450]]},{"b":"Kingston","s":null,"pn":"KVR32N22D8/32","u":"desktop","g":4,"e":null,"c":32,"k":1,"sp":3200,"cl":22,"co":null,"rgb":false,"ch":2048,"p":15000,"lp":15000,"v":"standard","f":[],"x":"金士頓 32GB DDR4-3200｛KVR32N22D8/32｝(2048*8)","h":[["2025-01-07",1550],["2025-03-22",1600],["2025-03-29",1550],["2025-04-04",1650],["2025-05-22",1700],["2025-06-25",2300],["2025-07-04",2800],["2025-09-12",2999],["2025-10-07",3200],["2025-10-23",3650],["2025-11-02",3750],["2025-11-06",3950],["2025-11-12",null],["2025-11-16",4300],["2025-11-19",4450],["2025-11-30",5450],["2025-12-06",5500],["2025-12-13",6800],["2026-01-15",7350],["2026-01-21",9300],["2026-05-15",9999],["2026-05-30",12000],["2026-07-29",14500],["2026-08-26",12000],["2026-10-21",null],["2026-10-31",12300],["2026-11-17",15000]]},{"b":"Kingston","s":"FURY Beast","pn":"KF432C16BB/32","u":"desktop","g":4,"e":null,"c":32,"k":1,"sp":3200,"cl":16,"co":null,"rgb":false,"ch":2048,"p":15500,"lp":15500,"v":"standard","f":[],"x":"金士頓 32GB DDR4-3200 FURY Beast(獸獵者)｛KF432C16BB/32｝(2048*8)","h":[["2025-01-07",1650],["2025-01-16",1600],["2025-03-22",1750],["2025-03-29",1600],["2025-04-04",1700],["2025-05-22",1750],["2025-06-25",2300],["2025-07-04",2800],["2025-09-12",3300],["2025-09-24",3200],["2025-10-07",3500],["2025-10-23",3850],["2025-11-02",3750],["2025-11-06",3950],["2025-11-12",4599],["2025-11-30",5500],["2025-12-06",5600],["2025-12-13",6850],["2026-01-15",7450],["2026-03-19",9300],["2026-05-15",9400],["2026-06-16",9300],["2026-07-29",9450],["2026-10-14",null],["2026-10-31",13000],["2026-11-17",15500]]},{"b":"UMAX","s":null,"pn":null,"u":"desktop","g":4,"e":null,"c":16,"k":2,"sp":3200,"cl":16,"co":null,"rgb":false,"ch":1024,"p":4450,"lp":3388,"v":"standard","f":[],"x":"｛UMAX 16GB(雙通8GB*2) DDR4-3200｝超頻CL16含散熱片(1024*8)","h":[["2025-01-07",970],["2025-08-03",1100],["2025-08-30",1150],["2025-10-23",1550],["2025-11-02",1650],["2025-11-12",1990],["2025-12-04",2650],["2025-12-20",3380],["2026-01-20",null],["2026-01-25",3380],["2026-02-08",3980],["2026-03-21",4200],["2026-04-02",4299],["2026-05-27",null],["2026-09-12",4450],["2026-11-11",3388],["2026-11-17",null],["2026-11-22",4450]]},{"b":"UMAX","s":null,"pn":null,"u":"desktop","g":4,"e":null,"c":32,"k":2,"sp":2666,"cl":19,"co":null,"rgb":false,"ch":1024,"p":7300,"lp":7800,"v":"standard","f":[],"x":"｛UMAX 32GB(雙通16GB*2) DDR4-2666｝含散熱片(1024*8)CL19","h":[["2025-01-07",1590],["2025-01-16",1499],["2025-06-28",1600],["2025-08-03",1800],["2025-08-30",null],["2025-11-12",3900],["2025-12-04",4650],["2025-12-20",6650],["2026-02-08",6950],["2026-03-21",8500],["2026-05-27",7100],["2026-08-10",7300],["2026-09-12",7800],["2026-12-12",7300]]},{"b":"UMAX","s":null,"pn":null,"u":"desktop","g":4,"e":null,"c":32,"k":2,"sp":3200,"cl":16,"co":null,"rgb":false,"ch":1024,"p":8250,"lp":8600,"v":"standard","f":["hot"],"x":"｛UMAX 32GB(雙通16GB*2) DDR4-3200｝超頻CL16含散熱片(1024*8)CL16","h":[["2025-01-07",1599],["2025-01-16",1399],["2025-06-28",1600],["2025-07-20",1990],["2025-10-23",3150],["2025-11-02",3250],["2025-11-12",3990],["2025-12-04",4750],["2025-12-20",6780],["2026-02-08",7100],["2026-03-21",8600],["2026-05-27",7150],["2026-08-10",7500],["2026-09-12",8600],["2026-12-12",8250]]},{"b":"UMAX","s":null,"pn":null,"u":"desktop","g":4,"e":null,"c":32,"k":2,"sp":3200,"cl":16,"co":null,"rgb":false,"ch":2048,"p":8350,"lp":8800,"v":"standard","f":[],"x":"｛UMAX 32GB(雙通16GB*2) DDR4-3200｝超頻CL16含散熱片(2048*8)CL16","h":[["2025-01-07",1599],["2025-01-16",1499],["2025-06-28",1600],["2025-07-20",2250],["2025-10-23",3250],["2025-11-12",3990],["2025-12-04",4850],["2025-12-20",6800],["2026-02-08",7100],["2026-03-21",8650],["2026-05-27",7150],["2026-08-10",7500],["2026-09-12",8800],["2026-12-12",8350]]},{"b":"ADATA","s":"XPG D10","pn":"AX4U3200716G16A-DB10","u":"desktop","g":4,"e":null,"c":32,"k":2,"sp":3200,"cl":16,"co":"黑","rgb":false,"ch":2048,"p":8299,"lp":8299,"v":"standard","f":[],"x":"威剛 32GB(雙通16G*2) D4-3200/CL16 D10超頻 黑｛AX4U3200716G16A-DB10｝(2048*8)","h":[["2026-08-18",7700],["2026-09-10",8299]]},{"b":"G.Skill","s":"Ripjaws V","pn":"F4-3600C18D-32GVK","u":"desktop","g":4,"e":null,"c":32,"k":2,"sp":3600,"cl":18,"co":"黑","rgb":false,"ch":null,"p":8888,"lp":9200,"v":"standard","f":[],"x":"芝奇 G.SKILL Ripjaws V 32GB(雙通16GB*2) D4-3600 CL18 黑｛F4-3600C18D-32GVK｝","h":[["2025-01-07",1990],["2025-01-16",1890],["2025-03-05",1690],["2025-04-04",1770],["2025-05-22",1680],["2025-06-04",1850],["2025-06-13",2280],["2025-07-20",2550],["2025-09-24",2700],["2025-10-07",2990],["2025-10-09",3190],["2025-10-23",3990],["2025-11-02",4990],["2025-11-12",5660],["2025-11-30",6800],["2025-12-04",7300],["2025-12-13",7690],["2026-01-07",8700],["2026-08-10",7500],["2026-09-10",null],["2026-09-12",7950],["2026-09-16",8950],["2026-10-01",9100],["2026-11-11",9200],["2026-11-17",8888]]},{"b":"G.Skill","s":"Trident Z","pn":"F4-3200C16D-16GTZR","u":"desktop","g":4,"e":null,"c":16,"k":2,"sp":3200,"cl":16,"co":"黑銀","rgb":true,"ch":null,"p":5100,"lp":5150,"v":"standard","f":[],"x":"芝奇 G.SKILL 幻光戟 16GB(雙通8GB*2) D4-3200 CL16 黑銀｛F4-3200C16D-16GTZR｝","h":[["2025-01-07",1590],["2025-01-16",1490],["2025-03-05",1390],["2025-06-04",1490],["2025-06-25",1800],["2025-10-07",1990],["2025-10-09",2100],["2025-10-23",2250],["2025-11-02",2990],["2025-11-12",3320],["2025-11-30",3950],["2025-12-04",4150],["2025-12-10",4300],["2025-12-13",4380],["2026-01-07",4880],["2026-04-02",6400],["2026-05-27",4990],["2026-06-19",4600],["2026-07-16",4500],["2026-08-10",4300],["2026-09-10",4500],["2026-09-16",4990],["2026-10-01",5100],["2026-11-11",5150],["2026-11-17",5100]]},{"b":"G.Skill","s":"Trident Z","pn":"F4-3200C16D-32GTZR","u":"desktop","g":4,"e":null,"c":32,"k":2,"sp":3200,"cl":16,"co":"黑銀","rgb":true,"ch":null,"p":9500,"lp":9800,"v":"standard","f":[],"x":"芝奇 G.SKILL 幻光戟 32GB(雙通16GB*2) D4-3200 CL16 黑銀｛F4-3200C16D-32GTZR｝","h":[["2025-01-07",2490],["2025-01-16",2290],["2025-03-05",2190],["2025-05-22",2090],["2025-06-04",2290],["2025-06-13",2400],["2025-06-25",3100],["2025-10-07",3380],["2025-10-09",3550],["2025-10-23",4350],["2025-11-02",5450],["2025-11-12",6050],["2025-11-30",6990],["2025-12-04",7650],["2025-12-13",8100],["2026-01-07",9100],["2026-04-02",12100],["2026-05-27",9190],["2026-07-16",8888],["2026-08-10",7900],["2026-09-10",8300],["2026-09-16",9350],["2026-10-01",9450],["2026-11-11",9800],["2026-11-17",9500]]},{"b":"G.Skill","s":"Trident Z","pn":"F4-3600C16D-32GTZRC","u":"desktop","g":4,"e":null,"c":32,"k":2,"sp":3600,"cl":16,"co":"黑銀","rgb":true,"ch":null,"p":10300,"lp":10500,"v":"standard","f":[],"x":"芝奇 G.SKILL 幻光戟 32GB(雙通16GB*2) D4-3600 CL16 黑銀｛F4-3600C16D-32GTZRC｝","h":[["2025-01-07",2990],["2025-01-16",2890],["2025-03-05",2790],["2025-05-22",2690],["2025-06-04",2890],["2025-06-13",3190],["2025-06-25",3500],["2025-10-07",3700],["2025-10-09",4100],["2025-10-23",4500],["2025-11-02",5950],["2025-11-12",6580],["2025-11-30",7600],["2025-12-04",8200],["2025-12-13",8650],["2026-01-07",9650],["2026-04-02",12700],["2026-05-27",9890],["2026-08-10",8500],["2026-09-10",8900],["2026-09-16",9900],["2026-10-01",9999],["2026-11-11",10500],["2026-11-17",10300]]},{"b":"G.Skill","s":"Trident Z Neo","pn":"F4-3200C16D-32GTZN","u":"desktop","g":4,"e":null,"c":32,"k":2,"sp":3200,"cl":16,"co":null,"rgb":true,"ch":null,"p":9999,"lp":9999,"v":"standard","f":[],"x":"芝奇 G.SKILL 焰光戟 32GB(雙通16GB*2) D4-3200｛F4-3200C16D-32GTZN｝[For AMD]","h":[["2025-01-07",2590],["2025-01-16",2390],["2025-03-05",2290],["2025-05-22",2190],["2025-06-04",2290],["2025-06-13",2500],["2025-06-25",3200],["2025-10-07",3400],["2025-10-09",4200],["2025-10-23",4500],["2025-11-02",5550],["2025-11-12",6160],["2025-11-30",7200],["2025-12-04",7500],["2025-12-13",8200],["2026-01-07",9200],["2026-04-02",12200],["2026-05-27",9290],["2026-07-08",9200],["2026-08-10",7950],["2026-09-10",8450],["2026-09-16",9500],["2026-10-21",9600],["2026-11-11",9999]]},{"b":"G.Skill","s":"Trident Z Neo","pn":"F4-3600C16D-32GTZNC","u":"desktop","g":4,"e":null,"c":32,"k":2,"sp":3600,"cl":16,"co":null,"rgb":true,"ch":null,"p":10150,"lp":10150,"v":"standard","f":[],"x":"芝奇 G.SKILL 焰光戟 32GB(雙通16GB*2) D4-3600｛F4-3600C16D-32GTZNC｝[For AMD]","h":[["2025-01-07",3090],["2025-01-16",2990],["2025-03-05",2890],["2025-05-22",2790],["2025-06-04",2990],["2025-06-25",3700],["2025-10-07",3900],["2025-10-23",4990],["2025-11-02",6100],["2025-11-12",6699],["2025-11-30",7800],["2025-12-04",7990],["2025-12-13",8750],["2026-01-07",9999],["2026-04-02",12800],["2026-05-27",9890],["2026-08-10",8600],["2026-09-10",null],["2026-09-12",8950],["2026-09-16",9999],["2026-10-01",10150]]},{"b":"UMAX","s":null,"pn":null,"u":"laptop","g":4,"e":null,"c":8,"k":1,"sp":2400,"cl":null,"co":null,"rgb":false,"ch":1024,"p":2088,"lp":2088,"v":"standard","f":[],"x":"｛UMAX NB 8GB DDR4-2400｝(1024*8)","h":[["2025-01-07",449],["2025-03-06",419],["2025-07-20",450],["2025-08-03",490],["2025-10-07",null],["2025-11-12",950],["2025-12-04",1230],["2025-12-20",1699],["2026-02-04",1750],["2026-02-11",1950],["2026-03-21",1990],["2026-05-27",1950],["2026-08-18",1990],["2026-08-26",null],["2026-10-14",2088]]},{"b":"UMAX","s":null,"pn":null,"u":"laptop","g":4,"e":null,"c":8,"k":1,"sp":2666,"cl":null,"co":null,"rgb":false,"ch":1024,"p":2100,"lp":2150,"v":"standard","f":[],"x":"｛UMAX NB 8GB DDR4-2666｝(1024*8)","h":[["2025-01-07",459],["2025-03-06",429],["2025-07-20",470],["2025-08-03",550],["2025-10-23",700],["2025-11-02",780],["2025-11-12",950],["2025-12-04",1250],["2025-12-20",1699],["2026-01-11",1750],["2026-02-04",1850],["2026-02-11",1950],["2026-03-21",2050],["2026-05-27",1980],["2026-08-18",1999],["2026-09-12",2150],["2026-12-12",2100]]},{"b":"UMAX","s":null,"pn":null,"u":"laptop","g":4,"e":null,"c":8,"k":1,"sp":3200,"cl":null,"co":null,"rgb":false,"ch":1024,"p":2190,"lp":2190,"v":"standard","f":["hot"],"x":"｛UMAX NB 8GB DDR4-3200｝(1024*8)","h":[["2025-01-07",469],["2025-03-06",439],["2025-07-20",480],["2025-08-03",580],["2025-10-23",750],["2025-11-02",790],["2025-11-12",990],["2025-12-04",1290],["2025-12-20",1730],["2026-01-11",1800],["2026-02-04",1950],["2026-02-11",1999],["2026-03-21",2100],["2026-05-27",1990],["2026-08-18",1999],["2026-09-12",2190]]},{"b":"UMAX","s":null,"pn":null,"u":"laptop","g":4,"e":null,"c":16,"k":1,"sp":2666,"cl":null,"co":null,"rgb":false,"ch":1024,"p":3600,"lp":3950,"v":"standard","f":[],"x":"｛UMAX NB 16GB DDR4-2666｝(1024*8)","h":[["2025-01-07",829],["2025-01-16",789],["2025-03-06",759],["2025-07-20",950],["2025-08-03",920],["2025-10-23",1500],["2025-11-02",1588],["2025-11-12",1950],["2025-12-04",2300],["2025-12-20",3299],["2026-02-04",3600],["2026-02-11",3700],["2026-03-21",4250],["2026-05-27",3850],["2026-08-10",3750],["2026-09-12",3850],["2026-09-18",3950],["2026-12-12",3600]]},{"b":"UMAX","s":null,"pn":null,"u":"laptop","g":4,"e":null,"c":16,"k":1,"sp":3200,"cl":null,"co":null,"rgb":false,"ch":1024,"p":4200,"lp":4250,"v":"standard","f":["hot"],"x":"｛UMAX NB 16GB DDR4-3200｝(1024*8)","h":[["2025-01-07",839],["2025-01-16",799],["2025-03-06",769],["2025-07-20",950],["2025-10-23",1550],["2025-11-02",1600],["2025-11-12",1990],["2025-12-04",2400],["2025-12-20",3399],["2026-02-04",3700],["2026-02-11",3800],["2026-03-21",4300],["2026-05-27",3950],["2026-09-12",4250],["2026-12-12",4200]]},{"b":"UMAX","s":null,"pn":null,"u":"laptop","g":4,"e":null,"c":32,"k":1,"sp":3200,"cl":null,"co":null,"rgb":false,"ch":2048,"p":8800,"lp":8850,"v":"standard","f":["hot"],"x":"｛UMAX NB 32GB DDR4-3200｝(2048*8)","h":[["2025-01-07",1659],["2025-01-16",1599],["2025-03-06",1499],["2025-07-20",2150],["2025-10-23",2999],["2025-11-02",3500],["2025-11-12",3900],["2025-12-04",4800],["2025-12-20",6799],["2026-03-21",8500],["2026-05-06",8800],["2026-05-27",8500],["2026-11-03",8850],["2026-12-12",8800]]},{"b":"ADATA","s":null,"pn":"AD4S320038G22-SGN","u":"laptop","g":4,"e":null,"c":8,"k":1,"sp":3200,"cl":22,"co":null,"rgb":false,"ch":1024,"p":2299,"lp":2299,"v":"standard","f":[],"x":"威剛 NB 8GB DDR4-3200｛AD4S320038G22-SGN｝(1024*8)","h":[["2025-01-07",439],["2025-04-04",499],["2025-06-25",599],["2025-08-20",699],["2025-10-23",799],["2025-11-12",1199],["2025-11-30",1399],["2025-12-13",null],["2025-12-24",1899],["2026-01-30",1999],["2026-03-19",2299]]},{"b":"ADATA","s":null,"pn":"AD4S3200316G22-SGN","u":"laptop","g":4,"e":null,"c":16,"k":1,"sp":3200,"cl":22,"co":null,"rgb":false,"ch":1024,"p":4599,"lp":4599,"v":"standard","f":[],"x":"威剛 NB 16GB DDR4-3200｛AD4S3200316G22-SGN｝(1024*8)","h":[["2025-08-20",1299],["2025-10-23",1599],["2025-11-12",2299],["2025-11-30",2499],["2025-12-13",null],["2025-12-24",3499],["2026-01-30",3999],["2026-03-19",4599]]},{"b":"Kingston","s":null,"pn":"KVR32S22S8/8","u":"laptop","g":4,"e":null,"c":8,"k":1,"sp":3200,"cl":22,"co":null,"rgb":false,"ch":1024,"p":3300,"lp":3300,"v":"standard","f":[],"x":"金士頓 NB 8GB DDR4-3200｛KVR32S22S8/8｝(1024*8)","h":[["2025-01-07",499],["2025-01-16",458],["2025-03-22",438],["2025-03-29",488],["2025-05-22",500],["2025-06-25",550],["2025-07-04",888],["2025-07-20",950],["2025-09-12",900],["2025-10-26",950],["2025-11-02",990],["2025-11-06",1050],["2025-11-12",1199],["2025-11-19",null],["2025-12-24",1750],["2026-01-15",1900],["2026-01-21",2500],["2026-04-02",2990],["2026-05-15",3200],["2026-07-16",3300]]},{"b":"Kingston","s":null,"pn":"KVR32S22D8/32","u":"laptop","g":4,"e":null,"c":32,"k":1,"sp":3200,"cl":22,"co":null,"rgb":false,"ch":2048,"p":14000,"lp":14000,"v":"standard","f":[],"x":"金士頓 NB 32GB DDR4-3200｛KVR32S22D8/32｝(2048*8)","h":[["2025-01-07",1580],["2025-01-16",1569],["2025-03-22",1500],["2025-03-29",1700],["2025-05-22",1750],["2025-06-25",1990],["2025-07-04",2800],["2025-09-12",3300],["2025-10-26",3650],["2025-11-02",3700],["2025-11-06",3950],["2025-11-12",4500],["2025-11-19",null],["2025-12-24",6800],["2026-01-15",7300],["2026-01-21",9150],["2026-05-15",9999],["2026-05-27",12000],["2026-05-30",14000]]},{"b":"UMAX","s":null,"pn":null,"u":"desktop","g":3,"e":null,"c":8,"k":1,"sp":1600,"cl":null,"co":null,"rgb":false,"ch":512,"p":780,"lp":780,"v":"standard","f":[],"x":"｛UMAX 8GB DDR3-1600｝(512*8)","h":[["2025-01-07",650],["2025-01-16",590],["2025-08-03",600],["2025-08-20",590],["2025-08-30",588],["2025-10-07",null],["2025-10-23",588],["2025-12-04",599],["2025-12-20",630],["2026-03-21",660],["2026-04-02",679],["2026-07-08",null],["2026-07-16",679],["2026-09-12",780]]},{"b":"UMAX","s":null,"pn":null,"u":"desktop","g":3,"e":null,"c":16,"k":2,"sp":1600,"cl":null,"co":null,"rgb":false,"ch":512,"p":1650,"lp":1650,"v":"standard","f":[],"x":"｛UMAX 16GB(雙通道8G*2)DDR3-1600｝含散熱片(512*8)","h":[["2025-01-07",1450],["2025-01-16",1290],["2025-08-03",1280],["2025-12-20",1330],["2026-04-02",1339],["2026-09-12",1650]]},{"b":"UMAX","s":null,"pn":null,"u":"laptop","g":3,"e":null,"c":8,"k":1,"sp":1600,"cl":null,"co":null,"rgb":false,"ch":512,"p":780,"lp":780,"v":"standard","f":["hot"],"x":"｛UMAX NB 8GB DDR3L-1600｝低電壓(512*8)","h":[["2025-01-07",690],["2025-11-02",550],["2025-11-12",590],["2025-12-24",630],["2026-03-21",660],["2026-04-02",679],["2026-09-18",780]]},{"b":"Kingston","s":null,"pn":"KVR16LS11/8","u":"laptop","g":3,"e":null,"c":8,"k":1,"sp":1600,"cl":null,"co":null,"rgb":false,"ch":512,"p":1600,"lp":1600,"v":"standard","f":[],"x":"金士頓 NB 8GB DDR3L-1600 低電壓｛KVR16LS11/8｝(512*8)","h":[["2025-01-07",1150],["2025-03-22",1200],["2025-05-22",1150],["2025-08-03",1100],["2025-11-19",1150],["2025-12-06",1350],["2025-12-13",1380],["2026-01-15",1600]]},{"b":"Kingston","s":null,"pn":"KSM56E46BD8KM/32HA","u":"server","g":5,"e":"ecc","c":32,"k":1,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":43800,"lp":43800,"v":"standard","f":[],"x":"金士頓32GB 5600MT/s D5 ECC CL46 DIMM 2Rx8 Hynix A｛KSM56E46BD8KM/32HA｝","h":[["2025-01-23",6190],["2025-08-09",5350],["2025-09-12",5400],["2025-09-24",5500],["2025-10-23",6950],["2025-11-06",7250],["2025-11-19",7450],["2025-11-30",7800],["2025-12-04",null],["2025-12-17",9620],["2026-01-06",null],["2026-01-07",11500],["2026-01-21",12600],["2026-01-26",null],["2026-01-30",18300],["2026-02-27",19200],["2026-03-10",19900],["2026-03-19",null],["2026-07-08",29900],["2026-10-31",43800]]},{"b":"Kingston","s":null,"pn":"KSM56R46BS8/16HA","u":"server","g":5,"e":"reg","c":16,"k":1,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":22300,"lp":21300,"v":"standard","f":[],"x":"金士頓16G 5600MT/s D5 ECC Reg CL46 DIMM 1R*8 Hynix A Rambus｛KSM56R46BS8/16HA｝","h":[["2025-01-23",3680],["2025-08-09",3500],["2025-10-23",3600],["2025-10-26",3880],["2025-11-02",3950],["2025-11-06",4100],["2025-11-16",4250],["2025-11-30",4500],["2025-12-06",5200],["2025-12-20",5800],["2026-01-06",5990],["2026-01-21",6750],["2026-01-26",null],["2026-01-30",9700],["2026-02-27",9999],["2026-03-19",null],["2026-04-13",14000],["2026-04-21",15200],["2026-05-06",15700],["2026-08-26",17500],["2026-10-25",null],["2026-11-11",21300],["2026-12-12",22300]]},{"b":"Kingston","s":null,"pn":"KSM56R46BD8/32HA","u":"server","g":5,"e":"reg","c":32,"k":1,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":46000,"lp":44500,"v":"standard","f":[],"x":"金士頓32G 5600MT/s D5 ECC Reg CL46 DIMM 2R*8 Hynix A Rambus｛KSM56R46BD8/32HA｝","h":[["2025-01-23",6500],["2025-08-09",5700],["2025-09-12",5900],["2025-10-23",6990],["2025-10-26",7200],["2025-11-02",7250],["2025-11-06",7600],["2025-11-16",7900],["2025-11-30",8300],["2025-12-06",9900],["2025-12-20",11500],["2026-01-06",null],["2026-01-07",12000],["2026-01-21",13300],["2026-01-23",null],["2026-02-27",19999],["2026-03-10",null],["2026-05-27",30800],["2026-06-09",31000],["2026-08-26",34500],["2026-10-25",null],["2026-12-12",46000]]},{"b":"Kingston","s":null,"pn":"KSM64R52BD8/32MH","u":"server","g":5,"e":"reg","c":32,"k":1,"sp":6400,"cl":52,"co":null,"rgb":false,"ch":null,"p":46500,"lp":45000,"v":"standard","f":[],"x":"金士頓32G 6400MT/s D5 ECC Reg CL52 DIMM 2R*8 Micron H｛KSM64R52BD8/32MH｝","h":[["2026-10-31",45000],["2026-12-12",46500]]},{"b":"Kingston","s":null,"pn":"KSM56R46BD4/64MH","u":"server","g":5,"e":"reg","c":64,"k":1,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":91000,"lp":91000,"v":"standard","f":[],"x":"金士頓64G 5600MT/s D5 ECC Reg CL46 DIMM 2R*4 Micron H｛KSM56R46BD4/64MH｝","h":[["2026-10-21",82000],["2026-10-31",88000],["2026-11-11",91000]]},{"b":"Kingston","s":null,"pn":"KSM64R52BD4/64MH","u":"server","g":5,"e":"reg","c":64,"k":1,"sp":6400,"cl":52,"co":null,"rgb":false,"ch":null,"p":93000,"lp":93000,"v":"standard","f":[],"x":"金士頓64G 6400MT/s D5 ECC Reg CL52 DIMM 2R*4 Micron H｛KSM64R52BD4/64MH｝","h":[["2026-11-03",93000]]},{"b":"Kingston","s":null,"pn":"KSM64R52BD4/64HA","u":"server","g":5,"e":"reg","c":64,"k":1,"sp":6400,"cl":52,"co":null,"rgb":false,"ch":null,"p":93000,"lp":89800,"v":"standard","f":[],"x":"金士頓64G 6400MT/s D5 ECC Reg CL52 DIMM 2R*4 Hynix A Rambus｛KSM64R52BD4/64HA｝","h":[["2026-10-31",89800],["2026-12-12",93000]]},{"b":"Kingston","s":null,"pn":"KSM64R52BD4/96MC","u":"server","g":5,"e":"reg","c":96,"k":1,"sp":6400,"cl":52,"co":null,"rgb":false,"ch":null,"p":125000,"lp":125000,"v":"standard","f":[],"x":"金士頓96G 6400MT/s D5 ECC Reg CL52 DIMM 2R*4 Micron C｛KSM64R52BD4/96MC｝","h":[["2026-06-09",125000]]},{"b":"G.Skill","s":"G5","pn":"F5-5600R4645A64GX1-G5","u":"server","g":5,"e":"reg","c":64,"k":1,"sp":5600,"cl":46,"co":null,"rgb":false,"ch":null,"p":92200,"lp":92200,"v":"standard","f":["to_order"],"x":"芝奇G5 64G(64G*1) D5-5600 C46 ECC REG(F5-5600R4645A64GX1-G5)【客訂】","h":[["2026-10-31",92200]]},{"b":"G.Skill","s":"G5","pn":"F5-6400R5252A64GX1-G5","u":"server","g":5,"e":"reg","c":64,"k":1,"sp":6400,"cl":52,"co":null,"rgb":false,"ch":null,"p":107500,"lp":107500,"v":"standard","f":["to_order"],"x":"芝奇G5 64G(64G*1) D5-6400 C52 ECC REG(F5-6400R5252A64GX1-G5)【客訂】","h":[["2026-10-31",107500]]},{"b":"G.Skill","s":"G5","pn":"F5-5600R2834F32GQ4-G5","u":"server","g":5,"e":"reg","c":128,"k":4,"sp":5600,"cl":28,"co":null,"rgb":false,"ch":null,"p":158990,"lp":147500,"v":"standard","f":["to_order"],"x":"芝奇G5 128G(32G*4) D5-5600 C28 ECC REG(F5-5600R2834F32GQ4-G5)XMP【客訂】","h":[["2026-10-31",147500],["2026-12-12",158990]]},{"b":"G.Skill","s":"G5 Neo","pn":"F5-5600R2834F32GQ4-G5N","u":"server","g":5,"e":"reg","c":128,"k":4,"sp":5600,"cl":28,"co":null,"rgb":false,"ch":null,"p":158990,"lp":147500,"v":"standard","f":["to_order"],"x":"芝奇G5 128G(32G*4) D5-5600 C28 ECC REG(F5-5600R2834F32GQ4-G5N)EXPO【客訂】","h":[["2026-10-31",147500],["2026-12-12",158990]]},{"b":"G.Skill","s":"G5","pn":"F5-6000R3036G32GQ4-G5","u":"server","g":5,"e":"reg","c":128,"k":4,"sp":6000,"cl":30,"co":null,"rgb":false,"ch":null,"p":187500,"lp":153000,"v":"standard","f":["to_order"],"x":"芝奇G5 128G(32G*4) D5-6000 C30 ECC REG(F5-6000R3036G32GQ4-G5)XMP【客訂】","h":[["2025-06-04",26500],["2025-10-07",30800],["2025-10-09",35000],["2025-10-23",55330],["2025-11-02",null],["2026-10-31",153000],["2026-12-12",187500]]},{"b":"G.Skill","s":"G5 Neo","pn":"F5-6000R3036G32GQ4-G5N","u":"server","g":5,"e":"reg","c":128,"k":4,"sp":6000,"cl":30,"co":null,"rgb":false,"ch":null,"p":187500,"lp":153000,"v":"standard","f":["to_order"],"x":"芝奇G5 128G(32G*4) D5-6000 C30 ECC REG(F5-6000R3036G32GQ4-G5N)EXPO【客訂】","h":[["2025-06-04",26500],["2025-10-07",30800],["2025-10-09",35000],["2025-10-23",55330],["2025-11-02",null],["2026-10-31",153000],["2026-12-12",187500]]},{"b":"Kingston","s":null,"pn":"KSM32RD8/32HD","u":"server","g":4,"e":"reg","c":32,"k":1,"sp":3200,"cl":22,"co":null,"rgb":false,"ch":null,"p":19200,"lp":19200,"v":"standard","f":[],"x":"金士頓32GB 3200MHz D4 ECC Reg CL22 DIMM 2R*8 Hynix C Rambus｛KSM32RD8/32HD｝","h":[["2025-01-07",3900],["2025-03-22",4100],["2025-06-25",4800],["2025-08-03",4850],["2025-08-09",4800],["2025-10-07",7800],["2025-10-09",8500],["2025-10-23",8800],["2025-12-13",9990],["2026-01-30",11500],["2026-03-21",null],["2026-04-02",12800],["2026-05-20",15200],["2026-10-31",19200]]}];
+
+const USE = { desktop: "桌上型", laptop: "筆電", server: "伺服器" };
+const FLAG = { bundle_only: "限組裝", to_order: "客訂", gift: "有贈品", hot: "熱賣" };
+// 店家用的中文系列名
+const NICK = {
+  "FURY Beast": "獸獵者", "T-Create Expert": "引領者", "Flare X5": "烈焰槍", "Ripjaws M5 Neo": "烈焰槍", "Ripjaws M5": "焰刃", "Ripjaws S5": "焰刃",
+  "Trident Z5": "幻鋒戟", "Trident Z5 Neo": "焰鋒戟", "Trident Z5 Royal": "皇家戟", "Trident Z5 Royal Neo": "皇家戟",
+  "Trident Z": "幻光戟", "Trident Z Neo": "焰光戟", "Trident Z Royal": "皇家戟",
+};
+const ECC = { reg: " RDIMM", ecc: " ECC" };
+const kindText = d => `DDR${d.g} ${USE[d.u]}${ECC[d.e] || ""}`;
+// 種類的排列順序：桌上型、筆電、伺服器，各自新的世代在前；DDR3 放最後
+const kindRank = d => (d.g === 3 ? 100 : 0) + Object.keys(USE).indexOf(d.u) * 10 + (5 - d.g) * 2 + (d.e === "ecc" ? 1 : 0);
+
+const GROUPS = {
+  use: Object.entries(USE).filter(([key]) => DATA.some(d => d.u === key)),
+  gen: uniq("g").reverse().map(g => [String(g), "DDR" + g]),
+  cap: uniq("c").map(c => [String(c), c + "GB"]),
+  sticks: uniq("k").map(k => [String(k), k === 1 ? "單條" : k + " 條一組"]),
+  speed: uniq("sp").map(sp => [String(sp), String(sp)]),
+  brand: uniq("b").map(b => [b, b]),
+  color: uniq("co").filter(co => co !== null).map(co => [co, co]).concat([["none", "未標示"]]),
+  rgb: [["yes", "有 RGB"], ["no", "沒有"]],
+};
+const PICK = {
+  use: d => d.u, gen: d => String(d.g), cap: d => String(d.c), sticks: d => String(d.k), speed: d => String(d.sp),
+  brand: d => d.b, color: d => d.co || "none", rgb: d => (d.rgb ? "yes" : "no"),
+};
+const TEST = {};
+const SORT_KEY = { kind: kindRank, ptb: d => d.ptb, price: d => d.p, cap: d => d.c, speed: d => d.sp, cl: d => d.cl };
+const DEFAULT_DIR = { name: 1, kind: 1, ptb: 1, price: 1, cap: -1, speed: -1 };
+
+function prepare(d) {
+  d.ptb = Math.round(d.p / d.c);
+  d.n = [d.b, d.s, d.c + "GB"].filter(Boolean).join(" ");
+  d.name = [d.b, d.s].filter(Boolean).join(" ").toLowerCase();
+  d.hay = [d.b, d.s, NICK[d.s], kindText(d), d.sp, d.cl && "cl" + d.cl, d.x].filter(Boolean).join(" ").toLowerCase();
+  d.sk = d.b + "|" + (d.s || "一般款");
+}
+
+const kitText = d => (d.k > 1 ? `${d.c / d.k}GB × ${d.k}` : "單條");
+
+function summary(list, lowest) {
+  const best = lowest.sort((a, b) => kindRank(a) - kindRank(b));
+  const price = d => `${kindText(d)} <strong>NT$ ${money(d.ptb)}</strong>${d.v === "bundle" ? "（組裝價）" : ""}`;
+  if (best.length === 1) return `<span>每 GB 最低：${price(best[0])}，${esc(best[0].n)}（NT$ ${money(best[0].p)}）</span>`;
+  return `<span>每 GB 最低：${best.slice(0, 4).map(price).join("、")}</span>`;
+}
+
+function rowHtml(d, isLowest) {
+  const label = [d.pn, d.co].filter(Boolean).join(" · ");
+  const tags = (d.rgb ? `<span class="rec">RGB</span>` : "")
+    + (d.ch ? `<span class="rec" title="顆粒組織。顆粒數不同，有些舊主機板會挑">${d.ch}×8</span>` : "");
+  const meta = [kindText(d), d.c + "GB" + (d.k > 1 ? `（${kitText(d)}）` : ""), d.sp + (d.cl ? " CL" + d.cl : "")].join(" · ");
+
+  let was = "";
+  if (d.lp > d.p) was = `<span class="was"><s>${money(d.lp)}</s><span class="down">↓ ${money(d.lp - d.p)}</span></span>`;
+  else if (d.lp < d.p) was = `<span class="was"><s>${money(d.lp)}</s><span class="up">↑ ${money(d.p - d.lp)}</span></span>`;
+
+  const pills = [];
+  if (d.v === "bundle") pills.push(`<span class="pill bundle">組裝價</span>`);
+  for (const flag of d.f) pills.push(`<span class="pill ${flag}">${esc(FLAG[flag] || flag)}</span>`);
+
+  const width = Math.max(2, Math.round((d.ptb / MAX_PTB) * 100));
+
+  return `<tr>
+<td class="c-name"><div class="name">
+  <span class="l1"><span class="brand">${esc(d.b)}</span>${d.s ? `<span>${esc(d.s)}</span>` : `<span class="plain">一般款</span>`}${NICK[d.s] ? `<span class="nick">${NICK[d.s]}</span>` : ""}</span>
+  ${label || tags ? `<span class="model${label ? "" : " bare"}">${esc(label)}${tags}</span>` : ""}
+  <span class="mmeta">${esc(meta)}</span>
+</div></td>
+<td class="c-use"><span class="use">${kindText(d)}</span></td>
+<td class="c-cap num"><span class="cap">${d.c}<small>GB</small></span><span class="small">${kitText(d)}</span></td>
+<td class="c-spec num">${d.sp}<span class="small">${d.cl ? "CL" + d.cl : "CL 未標示"}</span></td>
+<td class="c-spark">${sparkHtml(d)}</td>
+<td class="c-price num price"><span class="now"><span class="cur">NT$</span>${money(d.p)}</span>${was}</td>
+<td class="c-ptb num"><div class="ptb"><span class="v">${isLowest ? `<span class="low">最低</span>` : ""}${money(d.ptb)}</span><div class="bar" aria-hidden="true"><i style="width:${width}%"></i></div></div></td>
+<td class="c-status"><div class="pills">${pills.join("")}</div></td>
+</tr>${trendRow(d)}`;
+}
+
+startTrend("2026/12/14 以前平均四天才有一筆紀錄，變動的日期可能晚幾天，中間的短期特價也可能沒記到。");
+$("since").textContent = dayText(RECORD_START);
+start({ sort: "kind", summary, peers: kindText });
+</script>
+</body>
+</html>
