@@ -44,8 +44,6 @@
           <option value="speed:-1">時脈：快到慢</option>
           <option value="speed:1">時脈：慢到快</option>
           <option value="cl:1">CL：低到高</option>
-          <option value="kind:1">種類：桌上型 DDR5 在前</option>
-          <option value="kind:-1">種類：桌上型 DDR5 在後</option>
         </select>
       </div>
     </div>
@@ -76,7 +74,7 @@
         <thead>
           <tr>
             <th scope="col" data-sort="name"><button type="button">記憶體<span class="arrow"></span></button></th>
-            <th scope="col" data-sort="kind"><button type="button">種類<span class="arrow"></span></button></th>
+            <th scope="col">種類</th>
             <th scope="col" class="num" data-sort="cap"><button type="button">容量<span class="arrow"></span></button></th>
             <th scope="col" class="num" data-sort="speed"><button type="button">時脈<span class="arrow"></span></button></th>
             <th scope="col">走勢</th>
@@ -121,8 +119,6 @@ const NICK = {
 };
 const ECC = { reg: " RDIMM", ecc: " ECC" };
 const kindText = d => `DDR${d.g} ${USE[d.u]}${ECC[d.e] || ""}`;
-// 種類的排列順序：桌上型、筆電、伺服器，各自新的世代在前；DDR3 放最後
-const kindRank = d => (d.g === 3 ? 100 : 0) + Object.keys(USE).indexOf(d.u) * 10 + (5 - d.g) * 2 + (d.e === "ecc" ? 1 : 0);
 
 const GROUPS = {
   use: Object.entries(USE).filter(([key]) => DATA.some(d => d.u === key)),
@@ -139,8 +135,8 @@ const PICK = {
   brand: d => d.b, color: d => d.co || "none", rgb: d => (d.rgb ? "yes" : "no"),
 };
 const TEST = {};
-const SORT_KEY = { kind: kindRank, ptb: d => d.ptb, price: d => d.p, cap: d => d.c, speed: d => d.sp, cl: d => d.cl };
-const DEFAULT_DIR = { name: 1, kind: 1, ptb: 1, price: 1, cap: -1, speed: -1 };
+const SORT_KEY = { ptb: d => d.ptb, price: d => d.p, cap: d => d.c, speed: d => d.sp, cl: d => d.cl };
+const DEFAULT_DIR = { name: 1, ptb: 1, price: 1, cap: -1, speed: -1 };
 
 function prepare(d) {
   d.ptb = Math.round(d.p / d.c);
