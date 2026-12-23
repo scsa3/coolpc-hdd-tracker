@@ -231,5 +231,36 @@ class ImportedRamTest(unittest.TestCase):
         self.assertGreater(len(points), 10)
 
 
+class ImportedMbTest(unittest.TestCase):
+    """data/history/ 裡真正的主機板舊報價。"""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        with tempfile.TemporaryDirectory() as empty:
+            cls.days = history.daily_mb_offers(Path(empty), ROOT / history.ARCHIVED_MB)
+        cls.series = history.changes(cls.days)
+
+    def test_every_board_parses(self) -> None:
+        self.assertEqual((len(self.days), min(self.days), max(self.days)), (169, "2025-01-07", "2026-12-16"))
+        self.assertEqual({o.raw_text for offers in self.days.values() for o in offers if not o.ok}, set())
+        self.assertEqual({o.raw_text for offers in self.days.values() for o in offers if o.variant == "combo"}, set())
+
+    def test_one_price_per_board_and_day(self) -> None:
+        twice = set()
+        for offers in self.days.values():
+            prices = {}
+            for o in offers:
+                prices.setdefault((o.model, o.variant), set()).add(o.price)
+            twice |= {key for key, found in prices.items() if len(found) > 1}
+        # 這兩張是店家自己把同一個名稱列了兩次、價格不同，各只有一兩天
+        self.assertEqual(twice, {("MSI|PROZ890SWIFIWHITE", "standard"), ("ASUS|TUFGAMINGX870PROWIFI7WNEO", "standard")})
+
+    def test_history_continues_across_the_new_format(self) -> None:
+        # 2026 年 8 月店家把「型號(規格)」改寫成「｛型號｝規格」，同一張板子要接得起來
+        before, after = (next(d for d in sorted(self.days, reverse=way) if (d < "2026-08-20") == way) for way in (True, False))
+        old, new = ({o.model for o in self.days[day]} for day in (before, after))
+        self.assertGreater(len(old & new) / len(new), 0.95)
+
+
 if __name__ == "__main__":
     unittest.main()

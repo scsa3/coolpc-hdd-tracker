@@ -16,6 +16,7 @@ ENCODING = "cp950"
 HDD_CATEGORY_KEYWORD = "傳統內接硬碟"
 SSD_CATEGORY_KEYWORD = "固態硬碟"
 RAM_CATEGORY_KEYWORD = "記憶體 RAM"
+MB_CATEGORY_KEYWORD = "主機板 MB"
 
 
 class PageStructureError(Exception):
@@ -41,7 +42,7 @@ class Option:
         return bool(re.search(r"\$\d", self.text)) and not _ADVERT_RE.search(self.text)
 
 
-# 品項文字結尾的價格，硬碟和 SSD 共用。first 是調價前的價格，second 是現在的售價（沒調價就沒有 second）：
+# 品項文字結尾的價格，每個分類共用。first 是調價前的價格，second 是現在的售價（沒調價就沒有 second）：
 #     …【三年保】, $2400↘$1988 ◆ ★ 熱賣
 # 逗號偶爾會打到箭頭後面，變成「… $2400↘, $1988」，所以有箭頭時前面可以沒有逗號。
 PRICE_RE = re.compile(
@@ -131,4 +132,12 @@ def ram_products(page: str) -> List[Option]:
     products = [o for o in category_options(page, RAM_CATEGORY_KEYWORD) if o.is_product]
     if not products:
         raise PageStructureError("記憶體分類裡找不到任何有標價的品項")
+    return products
+
+
+def mb_products(page: str) -> List[Option]:
+    """主機板分類裡有標價的品項。"""
+    products = [o for o in category_options(page, MB_CATEGORY_KEYWORD) if o.is_product]
+    if not products:
+        raise PageStructureError("主機板分類裡找不到任何有標價的品項")
     return products

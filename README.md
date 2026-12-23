@@ -1,8 +1,8 @@
 # 原價屋硬碟價格追蹤
 
-每天抓一次原價屋估價頁，把「傳統內接硬碟」「固態硬碟」「記憶體」三個分類的品項拆成結構化資料，產生比價網頁。
+每天抓一次原價屋估價頁，把「傳統內接硬碟」「固態硬碟」「記憶體」「主機板」四個分類的品項拆成結構化資料，產生比價網頁。
 
-目前完成的是：每日原始快照、硬碟、SSD 與記憶體的規則解析器、硬碟和 SSD 新產品的規格查詢，以及比價網頁。
+目前完成的是：每日原始快照、硬碟、SSD、記憶體與主機板的規則解析器、硬碟和 SSD 新產品的規格查詢，以及比價網頁。
 只用 Python 標準函式庫，不需要安裝任何套件（Python 3.9 以上）。
 
 ## 用法
@@ -17,7 +17,7 @@ python3 -m scraper fetch
 python3 -m scraper parse -o out/parsed.json
 ```
 
-解析最新快照裡的硬碟、SSD 和記憶體，列出解析失敗與需要留意的品項，並把結果寫成 JSON。
+解析最新快照裡的硬碟、SSD、記憶體和主機板，列出解析失敗與需要留意的品項，並把結果寫成 JSON。
 也可以指定某一天的快照：`python3 -m scraper parse snapshots/2026/2026-12-15.html.gz`。
 
 ```bash
@@ -29,7 +29,7 @@ python3 -m scraper catalog --limit 3
 - SSD：查顆粒（TLC／QLC）、有沒有 DRAM、寫入壽命（TBW），存在 `data/ssd_products.json`，以「品牌|產品名|容量GB」為鍵。
   這份只放 AI 查到的資料，跟原價屋條目上寫的分開；網頁上也分開顯示，兩者不一致時會標出來。
 
-記憶體不查，網頁上只用原價屋條目寫的規格。
+記憶體和主機板不查，網頁上只用原價屋條目寫的規格。
 
 需要環境變數 `OPENAI_API_KEY`，每查一筆都會花 OpenAI 的費用。
 
@@ -42,12 +42,13 @@ python3 -m scraper catalog --limit 3
 python3 -m scraper site -o out/site
 ```
 
-產生四個網頁：硬碟頁 `index.html`（加上 `data/products.json` 的規格）、SSD 頁 `ssd.html`、記憶體頁 `ram.html`，和硬碟的歷史價格頁 `history.html`。每頁都是單一檔案，資料內嵌。
+產生五個網頁：硬碟頁 `index.html`（加上 `data/products.json` 的規格）、SSD 頁 `ssd.html`、記憶體頁 `ram.html`、主機板頁 `mb.html`，和硬碟的歷史價格頁 `history.html`。每頁都是單一檔案，資料內嵌。
 每一頁的「走勢」欄有小走勢圖，點了會展開大圖和每次變動。
 記憶體頁用每 GB 單價比價；DDR 世代和桌上型／筆電／伺服器不能互換，所以每一種各自標出最低價。
+主機板頁直接比價格，每種晶片組（同一代記憶體）各自標出最便宜的。「主機板加 CPU」這類合購組合不列，因為那個價格不是一張主機板的價格。
 歷史價格頁列出有紀錄以來的每個硬碟型號，包含已經下架的，可以選期間、依漲跌幅排序。只放一般售價，不放搭機價。
 每日排程會把網頁產生到 `docs/`，由 GitHub Pages 公開在 https://scsa3.github.io/coolpc-hdd-tracker/ 。
-網頁的版面在 `scraper/web/`：`hdd.html`、`ssd.html`、`ram.html`、`history.html` 是各頁的欄位與篩選，`style.css`、`common.js` 是每一頁共用的樣式和程式，`trend.css`、`trend.js` 是每一頁共用的走勢圖，`hdd.js` 是硬碟頁和歷史價格頁共用的硬碟規格顯示。
+網頁的版面在 `scraper/web/`：`hdd.html`、`ssd.html`、`ram.html`、`mb.html`、`history.html` 是各頁的欄位與篩選，`style.css`、`common.js` 是每一頁共用的樣式和程式，`trend.css`、`trend.js` 是每一頁共用的走勢圖，`hdd.js` 是硬碟頁和歷史價格頁共用的硬碟規格顯示。
 
 ```bash
 python3 -m scraper history ST16000NT001
@@ -63,9 +64,10 @@ python3 -m scraper history ST16000NT001
 硬碟在 2026-04-05 以後以每天都有的 coolpc-crawler 為主，再用估價頁上的售價修正。估價頁之間的日子是推算的：標價沒變就當作售價也沒變；
 「▼下殺到 …」寫的期限相同，就當作同一次特價。查不到特價是多少的會另外註明，目前只有 `ST24000DM001` 2026 年 11/27–12/6 那次。
 
-更早的硬碟，以及全部的 SSD 和記憶體（常常有一成以上的品項這樣調價，修正不完），都只用估價頁。代價是變動的日期可能晚幾天，中間的短期特價也可能沒記到。
+更早的硬碟、全部的 SSD 和記憶體（常常有一成以上的品項這樣調價，修正不完），以及主機板，都只用估價頁。代價是變動的日期可能晚幾天，中間的短期特價也可能沒記到。
 
 記憶體的條目換過好幾次寫法，料號也不是每次都有，所以用「品牌、系列、容量、時脈、CL、顏色、RGB」等規格認是不是同一個產品，見 `scraper/ram.py` 的 `RamOffer.model`。
+主機板用品牌加型號認，只看英文、數字和加號，見 `scraper/mb.py` 的 `MbOffer.model`。
 
 ```bash
 python3 -m unittest discover -s tests
@@ -82,10 +84,11 @@ python3 -m unittest discover -s tests
 | `scraper/hdd.py` | 把一行硬碟品項拆成欄位，並檢查是否合理 |
 | `scraper/ssd.py` | 把一行 SSD 品項拆成欄位 |
 | `scraper/ram.py` | 把一行記憶體品項拆成欄位 |
+| `scraper/mb.py` | 把一行主機板品項拆成欄位，並認出合購組合 |
 | `scraper/site.py`、`scraper/web/` | 產生比價網頁 |
 | `scraper/series.py` | 店家叫法 → 原廠系列名的對照表 |
 | `scraper/catalog.py` | 新產品上網查規格（OpenAI API 加網路搜尋） |
-| `scraper/history.py` | 把匯入的舊報價和每日快照接成硬碟、SSD、記憶體的價格歷史 |
+| `scraper/history.py` | 把匯入的舊報價和每日快照接成硬碟、SSD、記憶體、主機板的價格歷史 |
 | `data/history/` | 匯入的舊報價，取自 coolpc-crawler（附授權條款）和網路檔案館 |
 | `data/products.json` | 硬碟規格表，以型號為鍵 |
 | `data/ssd_products.json` | SSD 規格表（只有 AI 查到的資料），以「品牌\|產品名\|容量GB」為鍵 |
@@ -109,18 +112,19 @@ python3 -m unittest discover -s tests
 | `flags` | `low_stock`（少量到貨）、`bundle_only`（限搭機）、`oem`（裝機版）、`hot`（熱賣） |
 | `issues` | 解析時發現的問題；有 `error` 等級的代表這筆需要 AI 或人工處理 |
 
-上表是硬碟的欄位；SSD 的欄位（介面、尺寸、讀寫速度、顆粒等）見 `scraper/ssd.py` 的 `SsdOffer`，記憶體的欄位（世代、條數、時脈、CL 等）見 `scraper/ram.py` 的 `RamOffer`。
+上表是硬碟的欄位；SSD 的欄位（介面、尺寸、讀寫速度、顆粒等）見 `scraper/ssd.py` 的 `SsdOffer`，記憶體的欄位（世代、條數、時脈、CL 等）見 `scraper/ram.py` 的 `RamOffer`，主機板的欄位（腳位、晶片組、尺寸、網路、供電相數等）見 `scraper/mb.py` 的 `MbOffer`。
 
 ## 原價屋改版時
 
 - 有品項解析失敗：那一筆先不列在網頁上，其他商品照常更新；每日排程會顯示失敗，由 GitHub 寄信通知。
 - 新產品查不到規格：照樣列在網頁上，只是沒有查到的那些規格；每日排程一樣會顯示失敗，隔天再查一次。一直查不到就在規格表手動加一筆。
-- 找不到硬碟、SSD 或記憶體分類，或某一類超過一半解析失敗：當天四頁都不更新，每日排程會顯示失敗，但原始快照還是會存進 repo。原價屋恢復正常後，下一次更新會自己恢復，走勢圖跳過壞掉的那天；如果是永久改版，要改解析規則才會恢復。
+- 找不到硬碟、SSD、記憶體或主機板分類，或某一類超過一半解析失敗：當天五頁都不更新，每日排程會顯示失敗，但原始快照還是會存進 repo。原價屋恢復正常後，下一次更新會自己恢復，走勢圖跳過壞掉的那天；如果是永久改版，要改解析規則才會恢復。
 - 出現新的廣告列寫法（列在商品之間、又有金額，被當成商品而解析失敗）：在 `scraper/extract.py` 的 `_ADVERT_RE` 加上去。
 - 出現新的系列叫法：在 `scraper/series.py` 加一行。
 - 出現新的販售狀態（例如【預購】）：在 `scraper/hdd.py` 的 `STATUS_FLAGS` 加一行。
 - SSD 出現新品牌：在 `scraper/ssd.py` 的 `BRANDS` 加一行（沒加也不會失敗，只會用條目的第一個字當品牌並提醒）。
 - 記憶體出現新品牌或新系列：在 `scraper/ram.py` 的 `BRANDS`、`SERIES` 加一行（沒加也不會失敗，沒有系列名的會顯示「一般款」）。
+- 主機板出現新品牌：在 `scraper/mb.py` 的 `BRANDS` 加一行（沒加也不會失敗，只會用條目的第一個字當品牌並提醒）。
 - 改完規則後，可以對舊快照重新解析。
 
 ## 維護

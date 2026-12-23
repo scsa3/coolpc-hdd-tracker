@@ -54,8 +54,8 @@ body {
 }
 .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 48px; display: flex; flex-direction: column; gap: 18px; }
 
-.tabs { display: flex; gap: 6px; flex-basis: 100%; margin-bottom: 4px; }
-.tabs a { font-size: 14px; padding: 5px 13px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; margin-bottom: 4px; }
+.tabs a { font-size: 14px; padding: 5px 13px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; white-space: nowrap; }
 .tabs a:hover { border-color: var(--accent); }
 .tabs a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
 header.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
@@ -168,6 +168,9 @@ a { color: var(--accent); }
 @media (max-width: 760px) {
   .wrap { padding: 20px 16px 40px; gap: 14px; }
   h1 { font-size: 22px; }
+  /* 五個分頁在 360px 寬的手機上剛好排成一行 */
+  .tabs { gap: 5px; }
+  .tabs a { font-size: 13px; padding: 5px 8px; }
   .flabel { flex-basis: 100%; }
   .fold {
     display: block; width: 100%; font: inherit; font-size: 14px; padding: 9px 12px; cursor: pointer;

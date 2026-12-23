@@ -3,7 +3,7 @@
 // TEST（用範圍判斷的按鈕組，例如容量）、SORT_KEY、DEFAULT_DIR、prepare(d)、rowHtml(d, isLowest)、
 // summaryName(d)，最後呼叫 start()。預設依每 TB 單價排序，摘要顯示最便宜的一筆；
 // 要改就傳給 start({ sort, dir, summary, peers })，這時不需要 summaryName。
-// d.ptb 是單位容量的價格：硬碟和 SSD 是每 TB，記憶體是每 GB。
+// d.ptb 是單位容量的價格：硬碟和 SSD 是每 TB，記憶體是每 GB；主機板沒有容量，就是價格。
 // peers(d) 相同的品項才互相比最低價（例如 DDR4 和 DDR5 不能互換）；預設全部一起比。
 // 「只看可單買」、系列、價格範圍這幾個篩選，頁面上沒有就跳過。
 // 手機上篩選收在 #folded 裡，由 #fold 按鈕展開；電腦上按鈕不出現。
