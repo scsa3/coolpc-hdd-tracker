@@ -13,17 +13,37 @@
 .name .bare:empty { display: none; }
 .use { font-weight: 600; }
 .c-size, .c-lan { white-space: nowrap; }
-/* 晶片組按鈕：一種腳位一塊 */
-#f-chipset { gap: 8px; align-items: stretch; }
-#f-chipset > .chip { align-self: center; }
-.block { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 9px; }
-.block b { font-size: 12.5px; font-weight: 600; margin-right: 2px; }
+/* 篩選區分左右兩欄：左邊一種腳位一列，右邊是其他條件 */
+.cols { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); border-top: 1px solid var(--line); padding-top: 14px; }
+.plat { padding-right: 26px; }
+.plat .flabel { flex-basis: auto; }
+.prow { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 10px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line); }
+.plat .frow { padding-bottom: 8px; }
+.prow:last-child { padding-bottom: 0; }
+.rest { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; border-left: 1px solid var(--line); padding-left: 26px; }
+.chip.head { border-color: transparent; border-radius: 7px; padding: 5px 9px; background: var(--bg); font-weight: 600; text-align: left; white-space: nowrap; }
+.chip.head:hover { border-color: var(--accent); }
+.chip.head[aria-pressed="true"] { background: var(--accent); }
+/* 「全部」代表沒有篩選，用淡色，有選的條件才用深色 */
+.chip[data-value="all"][aria-pressed="true"] { background: var(--accent-soft); border-color: transparent; color: var(--ink); font-weight: 500; }
+.rest .sortbox input { padding: 5px 9px; }
+@media (max-width: 1000px) {
+  .cols { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .plat { padding-right: 0; }
+  .rest { border-left: 0; border-top: 1px solid var(--line); padding: 14px 0 0; gap: 10px; }
+}
 .c-use .small, .c-lan .small, .c-power .small, .c-war .small { margin-top: 2px; white-space: nowrap; }
 .price .low { display: inline-block; font-size: 11px; font-weight: 600; color: var(--surface); background: var(--good); border-radius: 3px; padding: 0 5px; margin-right: 6px; vertical-align: 2px; }
 @media (max-width: 760px) {
   td.c-size, td.c-lan, td.c-power { display: none; }
-  .block { flex: 1 1 100%; }
-  .block b { flex-basis: 100%; }
+  .cols { border-top: 0; padding-top: 0; }
+  .prow { grid-template-columns: 78px minmax(0, 1fr); gap: 7px; }
+  .cols .chips { gap: 5px; }
+  .cols .chip { padding: 5px 8px; }
+  .chip.head { padding: 5px 7px; }
+  .rest .frow { flex-wrap: nowrap; align-items: flex-start; }
+  .rest .frow:last-child { flex-wrap: wrap; align-items: center; }
+  .rest .flabel { flex-basis: 3.2em; padding-top: 6px; }
   .price .low { display: block; width: fit-content; margin: 0 0 3px auto; }
 }
 </style>
@@ -55,18 +75,23 @@
     </div>
     <button type="button" class="fold" id="fold" aria-expanded="false" aria-controls="folded">篩選</button>
     <div class="folded" id="folded">
-    <div class="frow"><span class="flabel">腳位</span><div class="chips" id="f-socket"></div></div>
-    <div class="frow"><span class="flabel">晶片組</span><div class="chips" id="f-chipset"></div></div>
-    <div class="frow"><span class="flabel">記憶體</span><div class="chips" id="f-gen"></div></div>
-    <div class="frow"><span class="flabel">尺寸</span><div class="chips" id="f-size"></div></div>
-    <div class="frow"><span class="flabel">無線</span><div class="chips" id="f-wifi"></div></div>
-    <div class="frow"><span class="flabel">有線</span><div class="chips" id="f-lan"></div></div>
-    <div class="frow"><span class="flabel">品牌</span><div class="chips" id="f-brand"></div></div>
-    <div class="frow"><span class="flabel">保固</span><div class="chips" id="f-war"></div>
-      <label class="toggle" for="solo" style="margin-left:auto"><input id="solo" type="checkbox">只看可單買</label>
-    </div>
-    <div class="frow more">
-      <div class="sortbox"><label for="pmin">價格 NT$</label><input id="pmin" type="number" min="0" step="500" inputmode="numeric" placeholder="最低" aria-label="最低價格"><span aria-hidden="true">–</span><input id="pmax" type="number" min="0" step="500" inputmode="numeric" placeholder="最高" aria-label="最高價格"></div>
+    <div class="cols">
+      <div class="plat">
+        <div class="frow"><span class="flabel">腳位與晶片組</span><div class="chips" id="f-plat"></div></div>
+        <div id="plats"></div>
+      </div>
+      <div class="rest">
+        <div class="frow"><span class="flabel">記憶體</span><div class="chips" id="f-gen"></div></div>
+        <div class="frow"><span class="flabel">尺寸</span><div class="chips" id="f-size"></div></div>
+        <div class="frow"><span class="flabel">無線</span><div class="chips" id="f-wifi"></div></div>
+        <div class="frow"><span class="flabel">有線</span><div class="chips" id="f-lan"></div></div>
+        <div class="frow"><span class="flabel">品牌</span><div class="chips" id="f-brand"></div></div>
+        <div class="frow"><span class="flabel">保固</span><div class="chips" id="f-war"></div></div>
+        <div class="frow"><label class="flabel" for="pmin">價格</label>
+          <div class="sortbox"><input id="pmin" type="number" min="0" step="500" inputmode="numeric" placeholder="最低" aria-label="最低價格"><span aria-hidden="true">–</span><input id="pmax" type="number" min="0" step="500" inputmode="numeric" placeholder="最高" aria-label="最高價格"></div>
+          <label class="toggle" for="solo"><input id="solo" type="checkbox">只看可單買</label>
+        </div>
+      </div>
     </div>
     </div>
   </section>
@@ -131,9 +156,7 @@ const orNone = (key, label) => uniq(key).filter(value => value !== null).map(val
 DATA.forEach(d => { d.speed = d.lan.length ? d.lan[0] : null; }); // 最快的那個有線網路孔
 
 const GROUPS = {
-  socket: [...new Map(SORTED.map(d => [d.so, socketText(d)]))],
-  chipset: [...new Map([...SORTED.filter(isCommon).sort((a, b) => bySocket(a, b) || byTier(a, b)), ...SORTED.filter(d => !isCommon(d)).sort(byTier)]
-    .map(d => [d.cs, [d.cs, d.cs, isCommon(d) ? socketText(d) : "其他"]])).values()],
+  plat: [], // 按鈕由下面的 PLATS 畫
   gen: uniq("g").reverse().map(g => [String(g), "DDR" + g]),
   size: SIZES.filter(ff => DATA.some(d => d.ff === ff)).map(ff => [ff, ff]).concat(DATA.some(d => d.ff === null) ? [["none", "未標示"]] : []),
   wifi: [["yes", "有無線"], ["7", "Wi-Fi 7"], ["no", "沒標示"]],
@@ -142,10 +165,24 @@ const GROUPS = {
   war: orNone("w", years => years + " 年"),
 };
 const PICK = {
-  socket: d => d.so, chipset: d => d.cs, gen: d => String(d.g), size: d => d.ff || "none", brand: d => d.b,
+  gen: d => String(d.g), size: d => d.ff || "none", brand: d => d.b,
   lan: d => String(d.speed || "none"), war: d => String(d.w || "none"),
 };
-const TEST = { wifi: { yes: d => d.wf !== null, 7: d => d.wf === "7", no: d => d.wf === null } };
+// 一種腳位一列：[腳位, 這一列的晶片組]，少見的合成「其他」
+const blockOf = d => (isCommon(d) ? socketText(d) : "其他");
+const PLATS = [...new Set([...SORTED.filter(isCommon), ...SORTED].map(blockOf))]
+  .map(block => [block, [...new Set(DATA.filter(d => blockOf(d) === block).sort(byTier).map(d => d.cs))]]);
+const TEST_PLAT = {};
+for (const [block, chipsets] of PLATS) {
+  // 點腳位是整列都要；同一列又點了晶片組，就只看點的那幾種
+  TEST_PLAT[block] = d => blockOf(d) === block && !chipsets.some(cs => state.plat.has(block + "|" + cs));
+  for (const cs of chipsets) TEST_PLAT[block + "|" + cs] = d => blockOf(d) === block && d.cs === cs;
+}
+$("plats").innerHTML = PLATS.map(([block, chipsets]) => {
+  const chip = (value, label, head) => `<button type="button" class="chip${head}" data-group="plat" data-value="${esc(value)}" aria-pressed="false">${esc(label)}</button>`;
+  return `<div class="prow" role="group" aria-label="${esc(block)}">${chip(block, block, " head")}<div class="chips">${chipsets.map(cs => chip(block + "|" + cs, cs, "")).join("")}</div></div>`;
+}).join("");
+const TEST = { plat: TEST_PLAT, wifi: { yes: d => d.wf !== null, 7: d => d.wf === "7", no: d => d.wf === null } };
 const SORT_KEY = { price: d => d.p, phase: d => d.phase };
 const DEFAULT_DIR = { name: 1, price: 1, phase: -1 };
 

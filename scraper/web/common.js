@@ -1,5 +1,5 @@
 // 每一頁共用的篩選、排序與表格繪製。
-// 每頁自己的 <script> 要定義：DATA、GROUPS（按鈕篩選，每個按鈕是 [值, 文字]，加上第三項就依它分成一塊一塊）、PICK（每組按鈕對應的欄位）、
+// 每頁自己的 <script> 要定義：DATA、GROUPS（按鈕篩選）、PICK（每組按鈕對應的欄位）、
 // TEST（用範圍判斷的按鈕組，例如容量）、SORT_KEY、DEFAULT_DIR、prepare(d)、rowHtml(d, isLowest)、
 // summaryName(d)，最後呼叫 start()。預設依每 TB 單價排序，摘要顯示最便宜的一筆；
 // 要改就傳給 start({ sort, dir, summary, peers })，這時不需要 summaryName。
@@ -29,10 +29,9 @@ const fresh = () => ({
 
 function buildChips() {
   for (const [group, options] of Object.entries(GROUPS)) {
-    const chip = ([value, label]) => `<button type="button" class="chip" data-group="${group}" data-value="${esc(value)}" aria-pressed="false">${esc(label)}</button>`;
-    const blocks = [...new Set(options.map(option => option[2]))].filter(Boolean);
-    $("f-" + group).innerHTML = [["all", "全部"], ...options.filter(option => !option[2])].map(chip).join("")
-      + blocks.map(block => `<div class="block" role="group" aria-label="${esc(block)}"><b>${esc(block)}</b>${options.filter(option => option[2] === block).map(chip).join("")}</div>`).join("");
+    $("f-" + group).innerHTML = [["all", "全部"], ...options]
+      .map(([value, label]) => `<button type="button" class="chip" data-group="${group}" data-value="${esc(value)}" aria-pressed="false">${esc(label)}</button>`)
+      .join("");
   }
 }
 
