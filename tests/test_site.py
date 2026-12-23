@@ -90,6 +90,16 @@ class SiteTest(unittest.TestCase):
             self.assertNotIn('id="f-', outside)
             self.assertIn('id="f-brand"', inside)
 
+    def test_every_sortable_column_is_in_the_sort_menu_both_ways(self) -> None:
+        # 點標題會切換升冪、降冪；選單裡少了哪一個，點到時選單就變空白
+        for page in ("hdd", "ssd", "ram", "history"):
+            html = (site.WEB / (page + ".html")).read_text(encoding="utf-8")
+            columns = re.findall(r'<th [^>]*data-sort="(\w+)"', html)
+            self.assertTrue(columns, page)
+            for column in columns:
+                for way in ("1", "-1"):
+                    self.assertIn('<option value="%s:%s">' % (column, way), html, page)
+
     def test_ssd_page(self) -> None:
         page = fetch.load_snapshot(FIXTURE)
         offers = [ssd.parse_line(o.group, o.text) for o in extract.ssd_products(page)]

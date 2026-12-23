@@ -36,9 +36,13 @@
           <option value="cap:-1">容量：大到小</option>
           <option value="cap:1">容量：小到大</option>
           <option value="read:-1">讀取速度：快到慢</option>
+          <option value="read:1">讀取速度：慢到快</option>
           <option value="write:-1">寫入速度：快到慢</option>
+          <option value="write:1">寫入速度：慢到快</option>
           <option value="war:-1">保固：長到短</option>
+          <option value="war:1">保固：短到長</option>
           <option value="tbw:-1">寫入壽命（AI 查詢）：高到低</option>
+          <option value="tbw:1">寫入壽命（AI 查詢）：低到高</option>
         </select>
       </div>
     </div>
@@ -132,7 +136,7 @@ const PICK = {
 const TEST = {
   cap: { s: d => d.c < 1000, 1: d => d.c === 1000, 2: d => d.c === 2000, 4: d => d.c === 4000, 8: d => d.c >= 8000 },
 };
-const SORT_KEY = { ptb: d => d.ptb, price: d => d.p, cap: d => d.c, read: d => d.rd || 0, write: d => d.wr || 0, war: d => d.w || 0, tbw: d => (d.ai && d.ai.tbw) || 0 };
+const SORT_KEY = { ptb: d => d.ptb, price: d => d.p, cap: d => d.c, read: d => d.rd || null, write: d => d.wr || null, war: d => d.w || null, tbw: d => (d.ai && d.ai.tbw) || null }; // null 的一律排最後
 const DEFAULT_DIR = { name: 1, ptb: 1, price: 1, cap: -1, read: -1, write: -1, war: -1, tbw: -1 };
 
 const capText = c => (c < 1000 ? c + "GB" : c / 1000 + "TB");
