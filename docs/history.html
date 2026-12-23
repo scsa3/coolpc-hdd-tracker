@@ -341,13 +341,13 @@ tbody .past td { padding: 2px 12px 20px; }
   <footer>
     <p>歷史價格：2026/12/15 起是這個網站每天的紀錄，更早的取自<a href="https://web.archive.org/web/*/https://www.coolpc.com.tw/evaluate.php">網路檔案館</a>存下的原價屋估價頁，2026/4/5 起再加上 <a href="https://github.com/TroyWhiteTW/coolpc-crawler">coolpc-crawler</a>（MIT 授權）每天的紀錄。報價來自<a href="https://www.coolpc.com.tw/evaluate.php">原價屋線上估價</a>，每天更新一次。</p>
     <p>期間開始時還沒上架的硬碟，漲跌從它上架那天算起；已經下架的，算到下架前的價格。這裡只列一般售價，不列買整機才有的搭機價。</p>
-    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v5.1.0">v5.1.0</a>。</p>
+    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v5.2.0">v5.2.0</a>。</p>
   </footer>
 </div>
 
 <script>
 // 每一頁共用的篩選、排序與表格繪製。
-// 每頁自己的 <script> 要定義：DATA、GROUPS（按鈕篩選，每個按鈕是 [值, 文字]，加上第三項就依它分成一塊一塊）、PICK（每組按鈕對應的欄位）、
+// 每頁自己的 <script> 要定義：DATA、GROUPS（按鈕篩選）、PICK（每組按鈕對應的欄位）、
 // TEST（用範圍判斷的按鈕組，例如容量）、SORT_KEY、DEFAULT_DIR、prepare(d)、rowHtml(d, isLowest)、
 // summaryName(d)，最後呼叫 start()。預設依每 TB 單價排序，摘要顯示最便宜的一筆；
 // 要改就傳給 start({ sort, dir, summary, peers })，這時不需要 summaryName。
@@ -377,10 +377,9 @@ const fresh = () => ({
 
 function buildChips() {
   for (const [group, options] of Object.entries(GROUPS)) {
-    const chip = ([value, label]) => `<button type="button" class="chip" data-group="${group}" data-value="${esc(value)}" aria-pressed="false">${esc(label)}</button>`;
-    const blocks = [...new Set(options.map(option => option[2]))].filter(Boolean);
-    $("f-" + group).innerHTML = [["all", "全部"], ...options.filter(option => !option[2])].map(chip).join("")
-      + blocks.map(block => `<div class="block" role="group" aria-label="${esc(block)}"><b>${esc(block)}</b>${options.filter(option => option[2] === block).map(chip).join("")}</div>`).join("");
+    $("f-" + group).innerHTML = [["all", "全部"], ...options]
+      .map(([value, label]) => `<button type="button" class="chip" data-group="${group}" data-value="${esc(value)}" aria-pressed="false">${esc(label)}</button>`)
+      .join("");
   }
 }
 
