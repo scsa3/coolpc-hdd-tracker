@@ -46,6 +46,15 @@ _PAREN_RE = re.compile(r"[(（][^)）]*[)）]")
 _DIGITS = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
 
 
+def unified(key: str) -> str:
+    """同一個產品的不同寫法變成同一個值，比對時用。
+
+    不看空格和大小寫：同一個產品有時寫「9100PRO」，有時寫「9100 PRO」。
+    FURY Renegade G5 在 2025 年 5 月以前寫成 Gen5。
+    """
+    return key.replace(" ", "").lower().replace("renegadegen5", "renegadeg5")
+
+
 @dataclass
 class SsdOffer:
     raw_text: str
@@ -73,18 +82,13 @@ class SsdOffer:
 
     @property
     def key(self) -> str:
-        """SSD 規格表的鍵。有無散熱片、搭機價都是同一個產品，共用一筆。"""
+        """SSD 規格表的鍵。有無散熱片、搭機價都是同一個產品，共用一筆。比對時要先經過 unified()。"""
         return "%s|%s|%s" % (self.brand, self.name, self.capacity_gb)
 
     @property
     def model(self) -> str:
-        """價格歷史的鍵。有無散熱片、不同尺寸的價格不一樣，要分開記。
-
-        不看空格和大小寫：同一個產品有時寫「9100PRO」，有時寫「9100 PRO」。
-        FURY Renegade G5 在 2025 年 5 月以前寫成 Gen5。
-        """
-        key = self.key.replace(" ", "").lower().replace("renegadegen5", "renegadeg5")
-        return "|".join([key, str(self.form_factor)] + (["散熱片"] if self.heatsink else []))
+        """價格歷史的鍵。有無散熱片、不同尺寸的價格不一樣，要分開記。"""
+        return "|".join([unified(self.key), str(self.form_factor)] + (["散熱片"] if self.heatsink else []))
 
     def to_dict(self) -> dict:
         data = asdict(self)

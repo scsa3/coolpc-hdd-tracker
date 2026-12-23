@@ -14,7 +14,7 @@ from . import __version__
 from .hdd import HddOffer
 from .history import Key, Point
 from .ram import RamOffer
-from .ssd import SsdOffer
+from .ssd import SsdOffer, unified
 
 WEB = Path(__file__).with_name("web")
 SHARED = {"/*STYLE*/": "style.css", "/*TREND_STYLE*/": "trend.css", "/*COMMON*/": "common.js", "/*TREND*/": "trend.js"}
@@ -71,13 +71,14 @@ def _points(series: Dict[Key, List[Point]], offer: Union[HddOffer, SsdOffer, Ram
 def ssd_page(offers: Iterable[SsdOffer], specs: dict, series: Dict[Key, List[Point]], day: str) -> str:
     """SSD 頁。specs 是 data/ssd_products.json 的內容（AI 查到的規格），
     放在每筆的 "ai" 欄，跟原價屋條目解析出的欄位分開。"""
+    specs = {unified(key): spec for key, spec in specs.items()}  # 店家換了寫法也找得到
     data = [
         {
             "b": o.brand, "n": o.name, "c": o.capacity_gb, "i": o.interface, "ff": o.form_factor,
             "rd": o.read_mb, "wr": o.write_mb, "nd": o.nand, "dr": o.dram, "hs": o.heatsink,
             "w": o.warranty_years, "p": o.price, "lp": o.list_price, "v": o.variant, "f": o.flags,
             "x": o.raw_text.rsplit(", $", 1)[0],  # 搜尋用：條目原文（含中文品牌名）
-            "ai": _ai(specs.get(o.key)),
+            "ai": _ai(specs.get(unified(o.key))),
             "h": _points(series, o),
         }
         for o in offers

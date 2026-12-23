@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Iterable, Optional
 
 from .hdd import HddOffer
-from .ssd import SsdOffer
+from .ssd import SsdOffer, unified
 
 PATH = Path("data/products.json")
 SSD_PATH = Path("data/ssd_products.json")
@@ -226,12 +226,13 @@ def update(offers: Iterable[HddOffer], path: Path = PATH, limit: Optional[int] =
 def update_ssd(offers: Iterable[SsdOffer], path: Path = SSD_PATH, limit: Optional[int] = None) -> int:
     """幫還不在 SSD 規格表裡的產品（品牌|產品名|容量）查規格。回傳這次新增了幾筆。"""
     products = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    known = {unified(key) for key in products}
     new = {}
     for offer in offers:
         if not offer.ok:
             continue  # 看不懂的品項由 parse --strict 回報
-        if offer.key not in products:
-            new.setdefault(offer.key, offer)  # 有無散熱片、搭機價都算同一筆，只查一次
+        if unified(offer.key) not in known:
+            new.setdefault(unified(offer.key), offer)  # 有無散熱片、搭機價、寫法不同都算同一筆，只查一次
 
     todo = list(new.values())[:limit]
     print("SSD 規格表已有 %d 筆，新產品 %d 筆，這次查 %d 筆" % (len(products), len(new), len(todo)))

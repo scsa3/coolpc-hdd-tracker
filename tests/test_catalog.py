@@ -190,6 +190,22 @@ class SsdCatalogTest(unittest.TestCase):
         self.assertEqual(saved["Crucial|P310|2000"]["tbw"], 440)
         self.assertEqual(P310.nand, "QLC")
 
+    def test_same_product_written_differently_is_looked_up_once(self) -> None:
+        def offer(name: str) -> ssd.SsdOffer:
+            return ssd.parse_line(GEN4, "三星 Samsung｛%s 2TB｝/Gen4 PCIe 4.0/讀7100/寫6000/TLC【五年保】, $8250 ◆ ★" % name)
+
+        spaced, joined, lower, other = offer("9100 PRO"), offer("9100PRO"), offer("9100 Pro"), offer("990 PRO")
+        self.assertNotEqual(spaced.key, joined.key)
+        with mock.patch.object(catalog, "_post", return_value=ssd_response()) as post:
+            self.assertEqual(catalog.update_ssd([spaced, joined], self.path), 1)  # 同一天兩種寫法
+            self.assertEqual(catalog.update_ssd([joined, lower], self.path), 0)  # 之後換了寫法
+            self.assertEqual(post.call_count, 1)
+            self.assertEqual(catalog.update_ssd([other], self.path), 1)  # 不同產品還是要查
+
+    def test_saved_ssd_specs_have_one_entry_per_product(self) -> None:
+        keys = json.loads((ROOT / catalog.SSD_PATH).read_text(encoding="utf-8"))
+        self.assertEqual(len({ssd.unified(key) for key in keys}), len(keys))
+
     def test_manual_entry_is_not_looked_up(self) -> None:
         self.path.parent.mkdir(parents=True)
         self.path.write_text(json.dumps({"Crucial|P310|2000": {"by": "manual", "nand": None}}), encoding="utf-8")

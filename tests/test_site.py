@@ -103,6 +103,13 @@ class SiteTest(unittest.TestCase):
                 for way in ("1", "-1"):
                     self.assertIn('<option value="%s:%s">' % (column, way), html, page)
 
+    def test_ssd_spec_is_found_when_the_shop_changes_the_spelling(self) -> None:
+        offer = ssd.parse_line("M.2 PCIe 5.0 (Gen5) SSD固態硬碟", "三星 Samsung｛9100PRO 1TB｝/Gen5/讀14700/寫13300/TLC【五年保】, $6369 ◆ ★")
+        self.assertEqual(offer.key, "Samsung|9100PRO|1000")
+        html = site.ssd_page([offer], {"Samsung|9100 PRO|1000": {"nand": "TLC", "tbw": 600}}, {}, "2026-12-15")
+        data = json.loads(re.search(r"const DATA = (\[.*?\]);\n", html, re.S).group(1))
+        self.assertEqual(data[0]["ai"]["tbw"], 600)
+
     def test_ssd_page(self) -> None:
         page = fetch.load_snapshot(FIXTURE)
         offers = [ssd.parse_line(o.group, o.text) for o in extract.ssd_products(page)]
