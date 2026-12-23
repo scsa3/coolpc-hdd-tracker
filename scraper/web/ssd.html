@@ -153,16 +153,16 @@ function aiHtml(d) {
   const ai = d.ai;
   if (!ai) return "";
   const parts = [];
-  if (ai.nd) parts.push(d.nd && d.nd !== ai.nd ? `<span class="diff" title="原價屋標示 ${d.nd}">${ai.nd}（原價屋標 ${d.nd}）</span>` : `<span>${ai.nd}</span>`);
+  if (ai.nd) parts.push(d.nd && d.nd !== ai.nd ? `<span class="diff" title="原價屋標示 ${esc(d.nd)}">${esc(ai.nd)}（原價屋標 ${esc(d.nd)}）</span>` : `<span>${esc(ai.nd)}</span>`);
   if (ai.dr !== null) parts.push(d.dr && !ai.dr ? `<span class="diff" title="原價屋標示有 DRAM">無 DRAM（原價屋標有）</span>` : `<span>${ai.dr ? "有 DRAM" : "無 DRAM"}</span>`);
-  if (ai.tbw) parts.push(`<span>${money(ai.tbw)} TBW</span>`);
+  if (ai.tbw) parts.push(`<span>${esc(money(ai.tbw))} TBW</span>`);
   if (!parts.length) parts.push(`<span>沒查到</span>`);
   const src = ai.src && /^https?:\/\//.test(ai.src) ? `<a href="${esc(ai.src)}" target="_blank" rel="noopener nofollow">來源</a>` : "";
   return `<div class="ai"><b title="AI 依原廠資料整理，可能有誤">AI</b>${parts.join("")}${src}</div>`;
 }
 
 function rowHtml(d, isLowest) {
-  const tags = [d.nd, d.dr ? "DRAM" : ""].filter(Boolean).map(t => `<span class="rec" title="原價屋條目標示">${t}</span>`).join("");
+  const tags = [d.nd, d.dr ? "DRAM" : ""].filter(Boolean).map(t => `<span class="rec" title="原價屋條目標示">${esc(t)}</span>`).join("");
   const speed = d.rd ? `${money(d.rd)} / ${money(d.wr)}` : "未標示";
   const warranty = d.w ? `保固 ${d.w} 年` : "保固未標示";
   const meta = [IFACE[d.i], capText(d.c), d.rd ? "讀 " + money(d.rd) : "", warranty].filter(Boolean).join(" · ");
@@ -174,7 +174,7 @@ function rowHtml(d, isLowest) {
   const pills = [];
   if (d.v === "bundle") pills.push(`<span class="pill bundle">搭機價</span>`);
   if (d.hs) pills.push(`<span class="pill">附散熱片</span>`);
-  for (const flag of d.f) pills.push(`<span class="pill ${flag}">${esc(FLAG[flag] || flag)}</span>`);
+  for (const flag of d.f) pills.push(`<span class="pill ${FLAG[flag] ? flag : ""}">${esc(FLAG[flag] || flag)}</span>`);
 
   const width = Math.max(2, Math.round((d.ptb / MAX_PTB) * 100));
 

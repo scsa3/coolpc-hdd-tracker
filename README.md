@@ -33,7 +33,8 @@ python3 -m scraper catalog --limit 3
 
 需要環境變數 `OPENAI_API_KEY`，每查一筆都會花 OpenAI 的費用。
 
-查到的容量、轉速、快取會跟原價屋條目比對。某一筆找不到、對不上或 API 出錯時，
+查到的容量、轉速、快取會跟原價屋條目比對；會顯示在網頁上的欄位（CMR／SMR、顆粒、DRAM、TBW、來源網址）
+只收 `scraper/catalog.py` 的 `ACCEPTED` 裡列的值。某一筆找不到、對不上、值不合理或 API 出錯時，
 印出完整紀錄並繼續查下一筆，最後回傳失敗。查到的型號都會存檔，重跑時只會再查失敗的那幾筆。
 某個 SSD 一直查不到時，可以在 `data/ssd_products.json` 手動加一筆（`"by": "manual"`，欄位照其他筆，查不到的填 `null`），之後就不會再查它。
 

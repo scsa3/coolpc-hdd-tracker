@@ -32,6 +32,15 @@ class SiteTest(unittest.TestCase):
         self.assertNotIn("/*STYLE*/", html)
         self.assertNotIn("/*COMMON*/", html)
 
+    def test_text_from_the_shop_cannot_break_out_of_the_script(self) -> None:
+        # "<!--" 加 "<script" 會讓瀏覽器把後面整頁都當成程式碼，頁面變空白；"</script" 會提早結束程式碼
+        nasty = "<!--<script></script><img src=x onerror=alert(1)>"
+        offer = hdd.parse_line("3.5吋 SATA3 傳統碟", "Toshiba 2TB (128M/5400轉/3年保)｛DT02ABA200｝裝機版, $4000 ◆ ★")
+        html = site.hdd_page([offer], {"DT02ABA200": {"recording": nasty}}, {}, "2026-12-15")
+        payload = re.search(r"const DATA = (\[.*?\]);\n", html, re.S).group(1)
+        self.assertNotIn("<", payload)
+        self.assertEqual(json.loads(payload)[0]["rec"], nasty)  # 內容沒有被改掉，只是換一種寫法
+
     def test_price_history_is_embedded_per_offer(self) -> None:
         def offer(price: int, note: str = "") -> hdd.HddOffer:
             return hdd.parse_line("3.5吋 SATA3 傳統碟", "Toshiba 2TB (128M/5400轉/3年保)｛DT02ABA200｝裝機版%s, $%d ◆ ★" % (note, price))

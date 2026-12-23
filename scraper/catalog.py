@@ -4,7 +4,7 @@
 （以「品牌|產品名|容量GB」為鍵）。SSD 規格表只放 AI 查到的資料，跟原價屋條目上寫的分開，
 網頁上兩者分開顯示；查不到的產品可以手動加一筆（by 填 "manual"），之後就不會再查。
 
-某一筆失敗（API 出錯、找不到、跟原價屋條目對不上）時，把模型回傳的完整內容印出來，
+某一筆失敗（API 出錯、找不到、值不合理、跟原價屋條目對不上）時，把模型回傳的完整內容印出來，
 繼續查下一筆，全部查完才丟 CatalogError，讓每日排程顯示失敗。每查到一筆就寫進檔案，
 重跑時只會再查失敗的那幾筆，不會重複花錢。
 """
@@ -13,6 +13,7 @@ from __future__ import annotations
 import http.client
 import json
 import os
+import re
 import urllib.error
 import urllib.request
 from datetime import date
@@ -88,6 +89,18 @@ Set a field to null when no source states it. Do not guess, and do not copy the 
 List every URL you relied on in sources and mention conflicting sources in notes."""
 
 
+# 存檔前的檢查：這幾欄會顯示在公開的網頁上，只收這裡列的值；None 代表沒查到，也收。
+# API 雖然已經要求照 SCHEMA 回答，這裡不靠它，自己再確認一次。
+_URL_RE = re.compile(r'https?://[^\s<>"]+')
+ACCEPTED = {
+    "recording": lambda value: value in SCHEMA["properties"]["recording"]["enum"],
+    "nand": lambda value: value in SSD_SCHEMA["properties"]["nand"]["enum"],
+    "dram": lambda value: value is None or isinstance(value, bool),
+    "tbw": lambda value: value is None or (type(value) is int and 10 <= value <= 100_000),
+    "sources": lambda value: isinstance(value, list) and all(isinstance(url, str) and _URL_RE.fullmatch(url) for url in value),
+}
+
+
 class CatalogError(RuntimeError):
     pass
 
@@ -123,7 +136,7 @@ def lookup(offer: HddOffer) -> dict:
         }
     )
 
-    spec, fail = _answer(response, offer.model, offer.raw_text)
+    spec, fail = _answer(response, SCHEMA, offer.model, offer.raw_text)
     for name in CHECKED_FIELDS:
         found, listed = spec[name], getattr(offer, name)
         if found is not None and found != listed:
@@ -149,14 +162,14 @@ def lookup_ssd(offer: SsdOffer) -> dict:
             "text": {"format": {"type": "json_schema", "name": "ssd_spec", "strict": True, "schema": SSD_SCHEMA}},
         }
     )
-    spec, _ = _answer(response, offer.key, offer.raw_text)
+    spec, _ = _answer(response, SSD_SCHEMA, offer.key, offer.raw_text)
     print("  %s：%s／DRAM %s／%s TBW／%s" % (offer.key, spec["nand"], spec["dram"], spec["tbw"], _usage(response)))
     del spec["found"]
     return dict(spec, checked=date.today().isoformat(), by=MODEL)
 
 
-def _answer(response: dict, label: str, raw_text: str):
-    """從 API 回應取出結構化結果；不對勁就丟出附上完整回應的 CatalogError。"""
+def _answer(response: dict, schema: dict, label: str, raw_text: str):
+    """從 API 回應取出結構化結果，確認每一欄都是合理的值；不對勁就丟出附上完整回應的 CatalogError。"""
 
     def fail(reason: str) -> CatalogError:
         return CatalogError(
@@ -177,8 +190,13 @@ def _answer(response: dict, label: str, raw_text: str):
         spec = json.loads(texts[0])
     except ValueError:
         raise fail("結果不是合法的 JSON")
+    if not isinstance(spec, dict) or not set(schema["required"]) <= spec.keys():
+        raise fail("結果缺少欄位")
     if not spec["found"]:
         raise fail("AI 表示找不到")
+    for name, accepted in ACCEPTED.items():
+        if name in spec and not accepted(spec[name]):
+            raise fail("%s 不是合理的值：%r" % (name, spec[name]))
     if not spec["sources"]:
         raise fail("沒有附來源網址")
     return spec, fail

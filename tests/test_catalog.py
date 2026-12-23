@@ -9,6 +9,7 @@ from unittest import mock
 
 from scraper import catalog, hdd, ssd
 
+ROOT = Path(__file__).parent.parent
 NAS = "3.5吋 SATA3 NAS碟"
 IRONWOLF = hdd.parse_line(NAS, "Seagate 4TB【那嘶狼 PRO】256M/7200轉/5年保/3年 Rescue｛ST4000NT001｝, $8950 ◆ ★")
 RED = hdd.parse_line(NAS, "WD 8TB【紅標Plus】256M/5640轉/3年保｛WD80EFPX｝, $14390 ◆ ★")
@@ -70,6 +71,23 @@ class LookupTest(unittest.TestCase):
         with mock.patch.object(catalog, "_post", return_value=response(sources=[])):
             with self.assertRaises(catalog.CatalogError):
                 catalog.lookup(IRONWOLF)
+
+    def test_only_known_values_are_accepted(self) -> None:
+        # 會顯示在網頁上的欄位，值不在清單裡就不收
+        for bad in ({"recording": "<img src=x onerror=alert(1)>"}, {"recording": "cmr"}, {"sources": ["javascript:alert(1)"]},
+                    {"sources": ["https://a.example/", "原廠規格書"]}, {"sources": "https://a.example/"}):
+            with mock.patch.object(catalog, "_post", return_value=response(**bad)):
+                with self.assertRaises(catalog.CatalogError, msg=bad) as caught:
+                    catalog.lookup(IRONWOLF)
+            self.assertIn("不是合理的值", str(caught.exception))
+
+    def test_answer_with_missing_fields_fails(self) -> None:
+        for text in ('{"found": true}', "[]", "null"):
+            answer = response()
+            answer["output"][1]["content"][0]["text"] = text
+            with mock.patch.object(catalog, "_post", return_value=answer):
+                with self.assertRaises(catalog.CatalogError, msg=text):
+                    catalog.lookup(IRONWOLF)
 
     def test_response_without_result_text_fails(self) -> None:
         with mock.patch.object(catalog, "_post", return_value={"status": "incomplete", "output": []}):
@@ -178,6 +196,26 @@ class SsdCatalogTest(unittest.TestCase):
         with mock.patch.object(catalog, "_post") as post:
             self.assertEqual(catalog.update_ssd([P310], self.path), 0)
         self.assertEqual(post.call_count, 0)
+
+    def test_only_known_values_are_accepted(self) -> None:
+        good = [{"nand": None}, {"nand": "SLC"}, {"dram": None}, {"dram": True}, {"tbw": None}, {"tbw": 10}, {"tbw": 100000}]
+        bad = [{"nand": "3D TLC"}, {"nand": ["TLC"]}, {"dram": "<b>"}, {"dram": 1}, {"tbw": "440"}, {"tbw": True}, {"tbw": 0},
+               {"tbw": 9}, {"tbw": 100001}, {"tbw": 440.5}, {"sources": ['https://a.example/" onclick="alert(1)']}]
+        for changes in good:
+            with mock.patch.object(catalog, "_post", return_value=ssd_response(**changes)):
+                self.assertEqual(dict(catalog.lookup_ssd(P310), **changes), catalog.lookup_ssd(P310))
+        for changes in bad:
+            with mock.patch.object(catalog, "_post", return_value=ssd_response(**changes)):
+                with self.assertRaises(catalog.CatalogError, msg=changes):
+                    catalog.update_ssd([P310], self.path)
+        self.assertFalse(self.path.exists())  # 不合理的一筆都沒有存下來
+
+    def test_saved_specs_would_all_be_accepted(self) -> None:
+        for path in (catalog.PATH, catalog.SSD_PATH):
+            for key, spec in json.loads((ROOT / path).read_text(encoding="utf-8")).items():
+                for name, accepted in catalog.ACCEPTED.items():
+                    if name in spec and spec.get("by") != "manual":  # 手動加的由人負責
+                        self.assertTrue(accepted(spec[name]), (key, name, spec[name]))
 
     def test_not_found_or_no_sources_fails(self) -> None:
         for bad in (ssd_response(found=False), ssd_response(sources=[])):

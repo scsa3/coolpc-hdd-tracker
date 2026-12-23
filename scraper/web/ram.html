@@ -173,7 +173,7 @@ function rowHtml(d, isLowest) {
 
   const pills = [];
   if (d.v === "bundle") pills.push(`<span class="pill bundle">組裝價</span>`);
-  for (const flag of d.f) pills.push(`<span class="pill ${flag}">${esc(FLAG[flag] || flag)}</span>`);
+  for (const flag of d.f) pills.push(`<span class="pill ${FLAG[flag] ? flag : ""}">${esc(FLAG[flag] || flag)}</span>`);
 
   const width = Math.max(2, Math.round((d.ptb / MAX_PTB) * 100));
 

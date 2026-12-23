@@ -151,7 +151,7 @@ function rowHtml(d, isLowest) {
   return `<tr>
 <td class="c-name"><div class="name">
   <span class="l1"><span class="brand">${esc(d.b)}</span>${series ? `<span>${esc(series)}</span>` : ""}${nickHtml(d)}</span>
-  <span class="model">${esc(d.m)}${d.rec ? `<span class="rec ${d.rec}">${d.rec}</span>` : ""}</span>
+  <span class="model">${esc(d.m)}${d.rec ? `<span class="rec ${esc(d.rec)}">${esc(d.rec)}</span>` : ""}</span>
   <span class="mmeta">${esc(meta)}</span>
 </div></td>
 <td class="c-use"><span class="use">${esc(USAGE[d.u] || d.u)}</span></td>

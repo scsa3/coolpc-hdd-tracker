@@ -103,8 +103,8 @@ def _ai(spec):
 
 
 def _fill(page: str, data: list, day: str, files: Dict[str, str] = SHARED) -> str:
-    # "</" 換成 "<\/"，避免資料裡出現 </script> 時把網頁的 script 區塊截斷
-    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    # "<" 換成 "\u003c"（JavaScript 讀起來一樣），避免資料裡出現 </script>、<!-- 時弄壞網頁的 script 區塊
+    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     html = (WEB / page).read_text(encoding="utf-8")
     parts = {
         **{placeholder: (WEB / name).read_text(encoding="utf-8") for placeholder, name in files.items()},
