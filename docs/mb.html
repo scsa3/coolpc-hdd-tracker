@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原價屋主機板比價</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* 版面：上方一條篩選列，下方一張密集的規格報價表；數字一律靠右、等寬數字 */
+  --bg: #eef1f4;
+  --surface: #ffffff;
+  --ink: #17212b;
+  --muted: #5d6a78;
+  --line: #d9dee4;
+  --accent: #0e5a8a;
+  --accent-soft: #dbe9f3;
+  --good: #1b7a4b;
+  --warn: #9a5700;
+  --hot: #c2362b;
+  --font-body: "IBM Plex Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #11161c;
+    --surface: #19212a;
+    --ink: #e6ebf0;
+    --muted: #93a0ad;
+    --line: #2a3440;
+    --accent: #6bb6e6;
+    --accent-soft: #1d3447;
+    --good: #57c08a;
+    --warn: #e0a24a;
+    --hot: #f0776b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #11161c;
+  --surface: #19212a;
+  --ink: #e6ebf0;
+  --muted: #93a0ad;
+  --line: #2a3440;
+  --accent: #6bb6e6;
+  --accent-soft: #1d3447;
+  --good: #57c08a;
+  --warn: #e0a24a;
+  --hot: #f0776b;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+.wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 48px; display: flex; flex-direction: column; gap: 18px; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; margin-bottom: 4px; }
+.tabs a { font-size: 14px; padding: 5px 13px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; white-space: nowrap; }
+.tabs a:hover { border-color: var(--accent); }
+.tabs a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+header.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: 0.02em; text-wrap: balance; }
+.sub { margin: 0; color: var(--muted); font-size: 14px; flex-basis: 100%; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+
+.filters { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.frow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.flabel { flex: 0 0 3.2em; font-size: 13px; color: var(--muted); line-height: 1.25; }
+.flabel small { display: block; font-size: 10.5px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 0; min-width: 0; }
+.chip {
+  font: inherit; font-size: 13px; line-height: 1.3;
+  padding: 5px 11px; border-radius: 999px;
+  border: 1px solid var(--line); background: transparent; color: var(--ink);
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+.search { flex: 1 1 240px; min-width: 0; }
+.search input, .sortbox select, .sortbox input {
+  font: inherit; font-size: 14px; color: var(--ink);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 7px;
+  padding: 8px 11px; width: 100%;
+}
+.sortbox { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; }
+.sortbox label { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.sortbox select { width: auto; max-width: 100%; }
+.sortbox input { width: 6.5em; }
+.more { gap: 10px 18px; }
+.more .sortbox { min-width: 0; flex-wrap: wrap; }
+.toggle { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.toggle input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+/* 手機上篩選收進一個按鈕，見下面的 max-width: 760px；電腦上按鈕不出現，篩選照常排開 */
+.fold { display: none; }
+.folded { display: contents; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; font-size: 14px; color: var(--muted); padding: 0 2px; }
+.summary strong { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.tablewrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  text-align: left; font-size: 12px; font-weight: 500; color: var(--muted);
+  padding: 11px 12px; border-bottom: 1px solid var(--line); white-space: nowrap;
+}
+th.num, td.num { text-align: right; }
+th button {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+th button:hover { color: var(--accent); }
+th[aria-sort="ascending"] button, th[aria-sort="descending"] button { color: var(--accent); font-weight: 600; }
+th button .arrow { font-size: 10px; width: 1em; display: inline-block; }
+tbody td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.name .l1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; }
+.name .brand { font-weight: 600; }
+.name .nick { font-size: 12px; color: var(--muted); }
+.name .model { font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.rec { margin-left: 7px; font-family: var(--font-body, inherit); font-size: 11.5px; font-weight: 600; padding: 0 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.mmeta { display: none; font-size: 12.5px; color: var(--muted); }
+
+/* AI 查詢的規格：虛線框，跟原價屋的資料（實線框）分開 */
+.ai { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11.5px; }
+.ai b { font-weight: 600; font-size: 10.5px; color: var(--surface); background: var(--muted); border-radius: 3px; padding: 0 5px; }
+.ai span { padding: 0 6px; border: 1px dashed var(--muted); border-radius: 4px; color: var(--muted); white-space: nowrap; }
+.ai span.diff { border-color: var(--warn); color: var(--warn); }
+.ai a { font-size: 11.5px; }
+
+.use { font-size: 12.5px; padding: 2px 9px; border-radius: 4px; background: var(--accent-soft); color: var(--ink); white-space: nowrap; }
+.cap { font-size: 16px; font-weight: 600; }
+.cap small, .price small.unit { font-size: 11px; font-weight: 400; color: var(--muted); margin-left: 2px; }
+.small { display: block; font-size: 12px; color: var(--muted); }
+.price .now { font-size: 16px; font-weight: 600; }
+.price .cur { font-size: 11px; color: var(--muted); margin-right: 3px; font-weight: 400; }
+.price .was { display: block; font-size: 12px; color: var(--muted); }
+.price .was s { margin-right: 6px; }
+.price .down { color: var(--good); font-weight: 600; }
+.price .up { color: var(--hot); font-weight: 600; }
+
+.ptb { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; min-width: 96px; }
+.ptb .v { font-weight: 600; }
+.ptb .low { font-size: 11px; font-weight: 600; color: var(--surface); background: var(--good); border-radius: 3px; padding: 0 5px; margin-right: 6px; vertical-align: 1px; }
+.bar { width: 100%; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+
+.pills { display: flex; flex-wrap: wrap; gap: 5px; }
+.pill { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.pill.low_stock { color: var(--warn); border-color: var(--warn); }
+.pill.hot { color: var(--hot); border-color: var(--hot); }
+.pill.bundle, .pill.bundle_only { color: var(--accent); border-color: var(--accent); }
+
+[hidden] { display: none !important; }
+.empty { padding: 44px 20px; text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.empty p { margin: 0; }
+.btn { font: inherit; font-size: 14px; font-weight: 600; padding: 7px 16px; border-radius: 7px; border: 1px solid var(--accent); background: var(--accent); color: var(--surface); cursor: pointer; }
+
+footer { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; max-width: 65ch; }
+footer p { margin: 0; }
+a { color: var(--accent); }
+
+@media (max-width: 760px) {
+  .wrap { padding: 20px 16px 40px; gap: 14px; }
+  h1 { font-size: 22px; }
+  /* 五個分頁在 360px 寬的手機上剛好排成一行 */
+  .tabs { gap: 5px; }
+  .tabs a { font-size: 13px; padding: 5px 8px; }
+  .flabel { flex-basis: 100%; }
+  .fold {
+    display: block; width: 100%; font: inherit; font-size: 14px; padding: 9px 12px; cursor: pointer;
+    background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 7px;
+  }
+  .fold.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  /* 展開時篩選比螢幕長，按鈕貼在上緣，隨時看得到符合幾筆、也隨時能收起來 */
+  .fold[aria-expanded="true"] { position: sticky; top: 8px; z-index: 1; background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+  .folded { display: flex; flex-direction: column; gap: 12px; }
+  .fold[aria-expanded="false"] + .folded { display: none; }
+  .tablewrap { overflow-x: visible; }
+  thead { display: none; }
+  table, tbody { display: block; }
+  tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; padding: 14px; border-bottom: 1px solid var(--line); }
+  tbody tr:last-child { border-bottom: 0; }
+  tbody td { display: block; padding: 0; border: 0; }
+  tbody tr:hover td { background: none; }
+  td.c-use, td.c-cap, td.c-spec, td.c-war { display: none; }
+  td.c-name { grid-column: 1; grid-row: 1 / span 2; }
+  td.c-price { grid-column: 2; grid-row: 1; }
+  td.c-ptb { grid-column: 2; grid-row: 2; }
+  td.c-status, td.c-ai { grid-column: 1 / -1; }
+  td.c-ai:empty { display: none; }
+  td.c-status:empty { display: none; }
+  .mmeta { display: block; margin-top: 3px; }
+  .ptb { min-width: 84px; }
+  .ptb .v::before { content: "每 TB "; font-size: 11px; font-weight: 400; color: var(--muted); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar i { transition: width 0.2s ease; }
+}
+
+/* 價格走勢圖，每一頁共用。縮圖按鈕點了在下一列展開；圖的位置全部用百分比，寬度變了不用重畫 */
+.trend {
+  display: block; padding: 6px 8px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 7px; background: transparent;
+}
+.trend svg { display: block; width: 104px; height: 26px; overflow: visible; }
+.trend:hover, .trend[aria-expanded="true"] { border-color: var(--accent); }
+
+tbody tr:has(+ .past) td { border-bottom: 0; }
+tbody tr.past:hover td { background: none; }
+tbody .past td { padding: 2px 12px 20px; }
+.past figure { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 12px 28px; }
+.past figcaption { grid-column: 1 / -1; font-size: 14px; }
+.past .note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+
+.frame { padding: 8px 66px 26px 60px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.plot { position: relative; height: 190px; cursor: crosshair; touch-action: pan-y; }
+.plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.plot path, .trend path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.plot .sale { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.plot .y { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+.plot .y span { position: absolute; right: calc(100% + 8px); transform: translateY(-50%); }
+.plot .x { position: absolute; top: calc(100% + 6px); transform: translateX(-50%); white-space: nowrap; }
+.plot .dot { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); transform: translate(-50%, -50%); }
+.plot .end { position: absolute; left: calc(100% + 10px); transform: translateY(-50%); font-weight: 600; color: var(--ink); }
+.plot .cross { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--muted); }
+.plot .tip {
+  position: absolute; bottom: calc(100% - 14px); padding: 4px 9px; border-radius: 6px; white-space: nowrap; pointer-events: none;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: 0 2px 8px rgb(0 0 0 / 0.14);
+}
+.plot .tip b { display: block; font-size: 14px; color: var(--ink); }
+.plot:not(.on) :is(.cross, .tip, .here) { display: none; }
+
+.moves { list-style: none; margin: 0; padding: 0; font-size: 12.5px; font-variant-numeric: tabular-nums; max-height: 250px; overflow-y: auto; }
+.moves li { display: grid; grid-template-columns: 5.2em 4.2em 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); color: var(--muted); }
+.moves b { font-weight: 600; color: var(--ink); text-align: right; }
+.up { color: var(--hot); }
+.down { color: var(--good); }
+@media (max-width: 760px) {
+  td.c-spark { grid-column: 1 / -1; }
+  td.c-spark:empty { display: none; }
+  .trend, .trend svg { width: 100%; }
+  tbody tr.past { display: block; padding-top: 0; }
+  tbody tr:has(+ .past) { border-bottom: 0; }
+  tbody .past td { padding: 0; }
+  .past figure { grid-template-columns: minmax(0, 1fr); }
+  .frame { padding-right: 8px; padding-left: 52px; }
+  .plot .end { display: none; }
+}
+@media (max-width: 480px) {
+  .plot .x.odd { display: none; }
+}
+
+.name .bare .rec:first-child { margin-left: 0; }
+.name .bare:empty { display: none; }
+.use { font-weight: 600; }
+.c-size, .c-lan { white-space: nowrap; }
+.c-use .small, .c-lan .small, .c-power .small, .c-war .small { margin-top: 2px; white-space: nowrap; }
+.price .low { display: inline-block; font-size: 11px; font-weight: 600; color: var(--surface); background: var(--good); border-radius: 3px; padding: 0 5px; margin-right: 6px; vertical-align: 2px; }
+@media (max-width: 760px) {
+  td.c-size, td.c-lan, td.c-power { display: none; }
+  .price .low { display: block; width: fit-content; margin: 0 0 3px auto; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <nav class="tabs" aria-label="頁面"><a href="./">傳統硬碟</a><a href="ssd.html">SSD</a><a href="ram.html">記憶體</a><a href="mb.html" aria-current="page">主機板</a><a href="history.html">歷史價格</a></nav>
+    <h1>主機板比價</h1>
+    <p class="sub">原價屋 2026-12-22 的主機板報價，共 <span id="total"></span> 筆。走勢是 <span id="since"></span> 以來的價格，點一下放大。</p>
+  </header>
+
+  <section class="panel filters" aria-label="篩選條件">
+    <div class="frow">
+      <div class="search">
+        <input id="q" type="search" placeholder="搜尋型號或品牌，例如 B850M、TOMAHAWK、華碩、背插" aria-label="搜尋型號或品牌" autocomplete="off">
+      </div>
+      <div class="sortbox">
+        <label for="sort">排序</label>
+        <select id="sort">
+          <option value="price:1">價格：低到高</option>
+          <option value="price:-1">價格：高到低</option>
+          <option value="name:1">名稱：A 到 Z</option>
+          <option value="name:-1">名稱：Z 到 A</option>
+          <option value="phase:-1">供電相數：多到少</option>
+          <option value="phase:1">供電相數：少到多</option>
+        </select>
+      </div>
+    </div>
+    <button type="button" class="fold" id="fold" aria-expanded="false" aria-controls="folded">篩選</button>
+    <div class="folded" id="folded">
+    <div class="frow"><span class="flabel">腳位</span><div class="chips" id="f-socket"></div></div>
+    <div class="frow"><span class="flabel">晶片組</span><div class="chips" id="f-chipset"></div></div>
+    <div class="frow"><span class="flabel">記憶體</span><div class="chips" id="f-gen"></div></div>
+    <div class="frow"><span class="flabel">尺寸</span><div class="chips" id="f-size"></div></div>
+    <div class="frow"><span class="flabel">無線</span><div class="chips" id="f-wifi"></div></div>
+    <div class="frow"><span class="flabel">有線</span><div class="chips" id="f-lan"></div></div>
+    <div class="frow"><span class="flabel">品牌</span><div class="chips" id="f-brand"></div></div>
+    <div class="frow"><span class="flabel">保固</span><div class="chips" id="f-war"></div>
+      <label class="toggle" for="solo" style="margin-left:auto"><input id="solo" type="checkbox">只看可單買</label>
+    </div>
+    <div class="frow more">
+      <div class="sortbox"><label for="pmin">價格 NT$</label><input id="pmin" type="number" min="0" step="500" inputmode="numeric" placeholder="最低" aria-label="最低價格"><span aria-hidden="true">–</span><input id="pmax" type="number" min="0" step="500" inputmode="numeric" placeholder="最高" aria-label="最高價格"></div>
+    </div>
+    </div>
+  </section>
+
+  <div class="summary" id="summary" aria-live="polite"></div>
+
+  <section class="panel">
+    <div class="tablewrap">
+      <table id="table">
+        <thead>
+          <tr>
+            <th scope="col" data-sort="name"><button type="button">主機板<span class="arrow"></span></button></th>
+            <th scope="col">晶片組</th>
+            <th scope="col">尺寸</th>
+            <th scope="col">網路</th>
+            <th scope="col" data-sort="phase"><button type="button">供電相數<span class="arrow"></span></button></th>
+            <th scope="col">保固</th>
+            <th scope="col">走勢</th>
+            <th scope="col" class="num" data-sort="price"><button type="button">價格<span class="arrow"></span></button></th>
+            <th scope="col">狀態</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="empty" hidden>
+      <p>沒有符合條件的主機板。試著放寬腳位、晶片組或尺寸。</p>
+      <button type="button" class="btn" id="reset">清除篩選</button>
+    </div>
+  </section>
+
+  <footer>
+    <p>資料來源：<a href="https://www.coolpc.com.tw/evaluate.php">原價屋線上估價</a>，2026-12-22 的報價，每天更新一次。價格以原價屋現場為準。</p>
+    <p>規格都是原價屋條目上寫的，沒寫的就不顯示；M.2 插槽數、USB 數量這些原價屋沒寫，請看原廠網站。「同類最低」標的是同一種晶片組、同一代記憶體裡最便宜的。「主機板加 CPU」這類合購組合不列。</p>
+    <p>供電相數不同廠牌的算法不一樣，只能大略比較。保固寫「需註冊」的，要在期限內上原廠網站登錄才有這麼長。</p>
+    <p>歷史價格：2026/12/15 起是這個網站每天的紀錄，更早的取自<a href="https://web.archive.org/web/*/https://www.coolpc.com.tw/evaluate.php">網路檔案館</a>存下的原價屋估價頁，平均四天一份。</p>
+    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v5.0.0">v5.0.0</a>。</p>
+  </footer>
+</div>
+
+<script>
+// 每一頁共用的篩選、排序與表格繪製。
+// 每頁自己的 <script> 要定義：DATA、GROUPS（按鈕篩選）、PICK（每組按鈕對應的欄位）、
+// TEST（用範圍判斷的按鈕組，例如容量）、SORT_KEY、DEFAULT_DIR、prepare(d)、rowHtml(d, isLowest)、
+// summaryName(d)，最後呼叫 start()。預設依每 TB 單價排序，摘要顯示最便宜的一筆；
+// 要改就傳給 start({ sort, dir, summary, peers })，這時不需要 summaryName。
+// d.ptb 是單位容量的價格：硬碟和 SSD 是每 TB，記憶體是每 GB；主機板沒有容量，就是價格。
+// peers(d) 相同的品項才互相比最低價（例如 DDR4 和 DDR5 不能互換）；預設全部一起比。
+// 「只看可單買」、系列、價格範圍這幾個篩選，頁面上沒有就跳過。
+// 手機上篩選收在 #folded 裡，由 #fold 按鈕展開；電腦上按鈕不出現。
+// 按鈕篩選可以多選：每組存一個 Set，空的代表「全部」；同一組內是「或」，不同組之間是「且」。
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+const money = n => n.toLocaleString("zh-TW");
+// 當天資料裡出現過的值，排序後當按鈕選項；出現新的值時不用改網頁
+const uniq = key => [...new Set(DATA.map(d => d[key]))].sort((a, b) => (a > b) - (a < b));
+// 名稱排序：名稱相同時依容量由小到大
+const byName = (a, b) => a.name.localeCompare(b.name) || a.c - b.c;
+
+let MAX_PTB = 1;
+let state;
+const cheapest = (list, [lowest]) =>
+  `<span>每 TB 最低：<strong>NT$ ${money(lowest.ptb)}</strong>，${esc(summaryName(lowest))}</span>`;
+const PAGE = { sort: "ptb", dir: 1, summary: cheapest, peers: () => "" };
+const fresh = () => ({
+  q: "", series: "all", pmin: "", pmax: "", solo: false, sort: PAGE.sort, dir: PAGE.dir,
+  ...Object.fromEntries(Object.keys(GROUPS).map(group => [group, new Set()])),
+});
+
+function buildChips() {
+  for (const [group, options] of Object.entries(GROUPS)) {
+    $("f-" + group).innerHTML = [["all", "全部"], ...options]
+      .map(([value, label]) => `<button type="button" class="chip" data-group="${group}" data-value="${esc(value)}" aria-pressed="false">${esc(label)}</button>`)
+      .join("");
+  }
+}
+
+function buildSeries() {
+  const option = (value, label) => `<option value="${esc(value)}">${esc(label)}</option>`;
+  $("f-series").innerHTML = option("all", "全部") + [...new Set(DATA.map(d => d.sk))].sort((a, b) => a.localeCompare(b))
+    .map(key => option(key, key.replace("|", " ").trim() + (key.endsWith("|") ? " （未標示）" : ""))).join("");
+}
+
+function matches(d) {
+  for (const group in PICK) if (state[group].size && !state[group].has(PICK[group](d))) return false;
+  for (const group in TEST) if (state[group].size && ![...state[group]].some(key => TEST[group][key](d))) return false;
+  if (state.solo && (d.v === "bundle" || d.f.includes("bundle_only"))) return false;
+  if (state.series !== "all" && d.sk !== state.series) return false;
+  if (state.pmin !== "" && d.p < Number(state.pmin)) return false;
+  if (state.pmax !== "" && d.p > Number(state.pmax)) return false;
+  if (state.q) {
+    const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.every(word => d.hay.includes(word))) return false;
+  }
+  return true;
+}
+
+const isOpen = () => $("fold").getAttribute("aria-expanded") === "true";
+// 選了幾個篩選條件；價格範圍算一個
+const pickedCount = () => Object.keys(GROUPS).reduce((n, group) => n + state[group].size, 0)
+  + state.solo + (state.series !== "all") + (state.pmin !== "" || state.pmax !== "");
+
+function render() {
+  const key = SORT_KEY[state.sort];
+  const missing = d => key !== undefined && key(d) === null; // 沒有值的，不管升冪降冪都排最後
+  const order = state.sort === "name" ? byName : (a, b) => key(a) - key(b);
+  const list = DATA.filter(matches).sort((a, b) => missing(a) - missing(b) || order(a, b) * state.dir || a.ptb - b.ptb || a.p - b.p);
+  const lowest = new Map(); // 每一種裡單價最低的那一筆
+  for (const d of list) {
+    const kind = PAGE.peers(d);
+    if (!lowest.has(kind) || d.ptb < lowest.get(kind).ptb) lowest.set(kind, d);
+  }
+
+  $("rows").innerHTML = list.map(d => rowHtml(d, d === lowest.get(PAGE.peers(d)))).join("");
+  $("table").hidden = list.length === 0;
+  $("empty").hidden = list.length !== 0;
+
+  $("summary").innerHTML = `<span>符合 <strong>${list.length}</strong> 筆</span>` + (list.length ? PAGE.summary(list, [...lowest.values()]) : "");
+
+  document.querySelectorAll(".chip[data-group]").forEach(chip => {
+    const picked = state[chip.dataset.group];
+    chip.setAttribute("aria-pressed", String(chip.dataset.value === "all" ? picked.size === 0 : picked.has(chip.dataset.value)));
+  });
+  document.querySelectorAll("th[data-sort]").forEach(th => {
+    const active = th.dataset.sort === state.sort;
+    if (active) th.setAttribute("aria-sort", state.dir === 1 ? "ascending" : "descending");
+    else th.removeAttribute("aria-sort");
+    th.querySelector(".arrow").textContent = active ? (state.dir === 1 ? "▲" : "▼") : "";
+  });
+  const picked = pickedCount();
+  $("fold").textContent = isOpen() ? `收起篩選，看 ${list.length} 筆結果` : "篩選" + (picked ? `（已選 ${picked} 個）` : "");
+  $("fold").classList.toggle("active", picked > 0);
+  $("sort").value = state.sort + ":" + state.dir;
+  $("q").value = state.q;
+  if ($("solo")) $("solo").checked = state.solo;
+  if ($("f-series")) $("f-series").value = state.series;
+  // 正在輸入的價格欄不要覆寫，游標才不會跳掉
+  for (const id of ["pmin", "pmax"]) if ($(id) && document.activeElement !== $(id)) $(id).value = state[id];
+}
+
+function start(page) {
+  Object.assign(PAGE, page);
+  DATA.forEach(prepare);
+  MAX_PTB = Math.max(1, ...DATA.map(d => d.ptb));
+  state = fresh();
+  buildChips();
+  if ($("f-series")) buildSeries();
+  $("total").textContent = DATA.length;
+
+  document.querySelector(".filters").addEventListener("click", event => {
+    const chip = event.target.closest(".chip[data-group]");
+    if (!chip) return;
+    const picked = state[chip.dataset.group], value = chip.dataset.value;
+    if (value === "all") picked.clear();
+    else if (picked.has(value)) picked.delete(value);
+    else picked.add(value);
+    render();
+  });
+  $("fold").addEventListener("click", () => {
+    $("fold").setAttribute("aria-expanded", String(!isOpen()));
+    render();
+    // 往下捲過才收起來時，回到篩選區開頭，下面就是結果
+    const filters = document.querySelector(".filters");
+    if (!isOpen() && filters.getBoundingClientRect().top < 0) filters.scrollIntoView();
+  });
+  $("q").addEventListener("input", event => {
+    state.q = event.target.value;
+    const position = event.target.selectionStart;
+    render();
+    event.target.setSelectionRange(position, position);
+  });
+  if ($("solo")) $("solo").addEventListener("change", event => { state.solo = event.target.checked; render(); });
+  if ($("f-series")) $("f-series").addEventListener("change", event => { state.series = event.target.value; render(); });
+  for (const id of ["pmin", "pmax"]) {
+    if ($(id)) $(id).addEventListener("input", event => { state[id] = event.target.value; render(); });
+  }
+  $("sort").addEventListener("change", event => {
+    const [sort, dir] = event.target.value.split(":");
+    state.sort = sort;
+    state.dir = Number(dir);
+    render();
+  });
+  document.querySelectorAll("th[data-sort] button").forEach(button => {
+    button.addEventListener("click", () => {
+      const sort = button.closest("th").dataset.sort;
+      if (state.sort === sort) state.dir = -state.dir;
+      else { state.sort = sort; state.dir = DEFAULT_DIR[sort]; }
+      render();
+    });
+  });
+  $("reset").addEventListener("click", () => { state = fresh(); render(); });
+
+  render();
+}
+
+</script>
+<script>
+// 每一頁共用的價格走勢圖：列裡的縮圖按鈕，點了在下一列展開大圖。
+// 每筆 DATA 的 h 是價格有變動的日子：[[日期, 價格, 1 代表有特價但不知道多少], ...]。
+// 每個價格持續到下一筆為止，最後一筆持續到 TODAY；價格是 null 代表沒有上架。
+// 頁面要先呼叫 startTrend() 再呼叫 start()，並在 rowHtml 裡放 sparkHtml(d) 和 trendRow(d)。
+
+const TODAY = "2026-12-22";
+const OWN_SINCE = "2026-12-15"; // 這天起是自己的快照，之前是匯入的
+const OPEN = new Set(); // 展開走勢圖的品項
+const toNumber = day => Date.parse(day) / 864e5;
+const toDay = number => new Date(number * 864e5).toISOString().slice(0, 10);
+const dayText = day => (day.slice(0, 4) === TODAY.slice(0, 4) ? day.slice(5) : day).split("-").map(Number).join("/");
+
+let RECORD_START; // 最早有紀錄的日子
+let OLD_NOTE;
+let START, SPAN; // 現在顯示的期間：從哪天開始、共幾天。所有圖都用同一個期間，才能互相對照
+const xOf = day => ((toNumber(day) - START) / SPAN) * 100;
+
+// 換期間：重算每個品項在這段期間裡的價格變化
+function showFrom(day) {
+  START = toNumber(day);
+  SPAN = Math.max(1, toNumber(TODAY) - START);
+  for (const d of DATA) {
+    if (!d.h) continue;
+    const before = d.h.filter(point => point[0] <= day).pop();
+    d.view = [...(before ? [[day, ...before.slice(1)]] : []), ...d.h.filter(point => point[0] > day)];
+    const listed = d.view.filter(point => point[1] !== null), prices = listed.map(point => point[1]);
+    d.from = listed[0]; // 期間內整段都沒有上架時是 undefined
+    d.to = listed[listed.length - 1];
+    d.low = prices.length ? Math.min(...prices) : null;
+    d.high = prices.length ? Math.max(...prices) : null;
+    d.change = prices.length ? d.to[1] / d.from[1] - 1 : null;
+  }
+}
+
+const isListed = d => d.view[d.view.length - 1][1] !== null;
+
+function percentText(change) {
+  const percent = Math.round(change * 100);
+  return percent ? `<b class="${percent > 0 ? "up" : "down"}">${percent > 0 ? "+" : "−"}${Math.abs(percent)}%</b>` : "持平";
+}
+const changeText = d => (d.low === d.high ? "沒變" : percentText(d.change));
+
+function yScale(d) {
+  const { low, high } = d;
+  const rough = Math.max(high - low, high * 0.1) / 3, unit = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 5, 10].find(n => n * unit >= rough) * unit;
+  let bottom = Math.max(0, Math.floor(low / step - 0.3) * step), top = Math.ceil(high / step + 0.3) * step;
+  // 範圍至少涵蓋售價的 10%，小幅變動才不會看起來像暴漲暴跌
+  while (top - bottom < high * 0.1) {
+    if (bottom > 0 && low - bottom <= top - high) bottom -= step;
+    else top += step;
+  }
+  const ticks = [];
+  for (let value = bottom; value <= top; value += step) ticks.push(value);
+  return { ticks, y: price => ((top - price) / (top - bottom)) * 100 };
+}
+
+function dateTicks() {
+  const ticks = [];
+  if (SPAN <= 45) {
+    for (let number = START; number <= toNumber(TODAY); number += 7) ticks.push([xOf(toDay(number)), dayText(toDay(number))]);
+    return ticks;
+  }
+  const every = [1, 2, 3, 4, 6, 12].find(n => SPAN / 30 / n <= 9) || 12, date = new Date(START * 864e5);
+  for (date.setUTCDate(1); ; ) {
+    date.setUTCMonth(date.getUTCMonth() + 1);
+    const day = date.toISOString().slice(0, 10), month = date.getUTCMonth();
+    if (day > TODAY) return ticks;
+    if (month % every === 0) ticks.push([xOf(day), month ? month + 1 + "月" : date.getUTCFullYear()]);
+  }
+}
+
+// 每個價格從 from 到 to（都是圖上的橫向百分比）
+const spans = d => d.view.map(([day, price, sale], i) => ({
+  price, sale, from: xOf(day), to: xOf(i + 1 < d.view.length ? d.view[i + 1][0] : TODAY),
+}));
+
+function lineSvg(d, y) {
+  let path = "", before = null;
+  for (const { price, from, to } of spans(d)) {
+    if (price !== null) path += (before !== null && before !== price ? `M${from} ${y(before)}V${y(price)}` : "") + `M${from} ${y(price)}H${to}`;
+    before = price;
+  }
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${path}"/></svg>`;
+}
+
+function chartHtml(d) {
+  const { ticks, y } = yScale(d), last = d.view[d.view.length - 1], [fromDay, fromPrice] = d.from, price = d.to[1];
+  const sales = spans(d).filter(span => span.sale).map(({ from, to }) => `<div class="sale" style="left:${from}%;width:${to - from}%"></div>`).join("");
+
+  const range = d.low === d.high
+    ? `${dayText(fromDay)} 起標價都是 NT$ ${money(price)}` + (isListed(d) ? "" : `，${dayText(last[0])} 下架`)
+    : `${dayText(fromDay)} 的 NT$ ${money(fromPrice)} → ${isListed(d) ? "現在" : dayText(last[0]) + " 下架前"} NT$ ${money(price)}（${changeText(d)}），期間最低 ${money(d.low)}、最高 ${money(d.high)}`;
+  // 窄螢幕隔一個顯示一個日期，留下的那一半要包含年份（年份是數字，月份是文字）
+  const dates = dateTicks(), kept = Math.max(0, dates.findIndex(([, label]) => typeof label === "number")) % 2;
+  const notes = [];
+  if (sales) notes.push("淡色底是下殺期間，實際售價更低，但沒有記到是多少。");
+  if (d.view.some(point => point[1] === null)) notes.push("線斷開的地方是沒有上架。");
+  if (fromDay < OWN_SINCE) notes.push(OLD_NOTE);
+
+  return `<figure>
+<figcaption>${range}</figcaption>
+<div><div class="frame"><div class="plot" data-at="${d.at}" tabindex="0" role="img" aria-label="${esc(d.m || d.n)} 的價格走勢圖，每次變動列在圖的旁邊。左右方向鍵可以逐次查看。">
+  ${ticks.map(value => `<div class="y" style="top:${y(value)}%"><span>${money(value)}</span></div>`).join("")}
+  ${dates.map(([x, label], i) => `<span class="x${i % 2 === kept ? "" : " odd"}" style="left:${x}%">${label}</span>`).join("")}
+  ${sales}<div class="cross"></div>
+  ${lineSvg(d, y)}
+  ${isListed(d) ? `<span class="dot" style="left:100%;top:${y(price)}%"></span><span class="end" style="top:${y(price)}%">${money(price)}</span>` : ""}
+  <span class="dot here"></span><div class="tip"><b></b><span></span></div>
+</div></div>
+${notes.length ? `<p class="note">${notes.join("")}</p>` : ""}</div>
+<ol class="moves" aria-label="價格變動，新的在前">${movesHtml(d)}</ol>
+</figure>`;
+}
+
+function movesHtml(d) {
+  let last = null; // 上一個有標價的價格
+  return d.view.map(([day, price, sale], i) => {
+    const before = d.view[i - 1];
+    let note = "";
+    if (price === null) note = "沒有上架";
+    else if (!before) note = d.h[0][0] < day ? "期間開始" : day === RECORD_START ? "開始記錄" : "首次上架";
+    else if (last !== null && price !== last) note = price > last ? `<span class="up">↑ ${money(price - last)}</span>` : `<span class="down">↓ ${money(last - price)}</span>`;
+    else if (before[1] === null) note = "重新上架";
+    else if (!sale) note = "下殺結束";
+    if (sale) note += " 下殺中";
+    if (price !== null) last = price;
+    return `<li><span>${dayText(day)}</span><b>${price === null ? "–" : money(price)}</b><span>${note}</span></li>`;
+  }).reverse().join("");
+}
+
+// 縮圖按鈕。沒有歷史價格的品項不放
+const sparkHtml = d => (d.h && d.from
+  ? `<button type="button" class="trend" data-at="${d.at}" aria-expanded="${OPEN.has(d)}" aria-label="${esc(d.m || d.n)} 的價格走勢" title="${dayText(d.from[0])} 起的價格走勢">${lineSvg(d, yScale(d).y)}</button>` : "");
+
+// 展開時接在品項下面的那一列
+const trendRow = d => (OPEN.has(d) && d.h && d.from ? `<tr class="past"><td colspan="${$("table").tHead.rows[0].cells.length}">${chartHtml(d)}</td></tr>` : "");
+
+function showDay(plot, day) {
+  document.querySelectorAll(".plot.on").forEach(other => other.classList.remove("on"));
+  const d = DATA[plot.dataset.at], [, price, sale] = d.view.filter(point => point[0] <= day).pop() || [day, null];
+  const x = xOf(day), tip = plot.querySelector(".tip"), here = plot.querySelector(".here");
+  plot.querySelector(".cross").style.left = x + "%";
+  here.style.left = x + "%";
+  here.style.top = price === null ? "" : yScale(d).y(price) + "%";
+  here.hidden = price === null;
+  tip.style.left = x + "%";
+  tip.style.transform = `translateX(${-x}%)`; // 靠近左右邊緣時不會超出圖外
+  tip.querySelector("b").textContent = price === null ? "沒有上架" : "NT$ " + money(price);
+  tip.querySelector("span").textContent = dayText(day) + (sale ? "，下殺中，實際更低" : "");
+  plot.dataset.day = day;
+  plot.classList.add("on");
+}
+
+function pointAt(event) {
+  const plot = event.target.closest(".plot");
+  if (!plot) return;
+  const box = plot.getBoundingClientRect(), share = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+  showDay(plot, toDay(START + Math.round(share * SPAN)));
+}
+
+// oldNote：看到自己開始存快照以前的價格時，圖下方要加的說明
+function startTrend(oldNote) {
+  OLD_NOTE = oldNote;
+  DATA.forEach((d, at) => { d.at = at; });
+  RECORD_START = DATA.filter(d => d.h).map(d => d.h[0][0]).sort()[0] || TODAY;
+  showFrom(RECORD_START);
+
+  const rows = $("rows");
+  rows.addEventListener("click", event => {
+    const button = event.target.closest(".trend");
+    if (!button) return;
+    const d = DATA[button.dataset.at];
+    if (!OPEN.delete(d)) OPEN.add(d);
+    render();
+    document.querySelector(`.trend[data-at="${d.at}"]`).focus(); // 整張表重畫過，把焦點放回同一個按鈕
+  });
+  rows.addEventListener("pointermove", pointAt);
+  rows.addEventListener("pointerdown", pointAt);
+  rows.addEventListener("pointerout", event => {
+    const plot = event.target.closest(".plot");
+    if (plot && event.pointerType === "mouse" && !plot.contains(event.relatedTarget)) plot.classList.remove("on");
+  });
+  rows.addEventListener("focusin", event => { if (event.target.matches(".plot:focus-visible")) showDay(event.target, TODAY); });
+  rows.addEventListener("focusout", event => { if (event.target.matches(".plot")) event.target.classList.remove("on"); });
+  rows.addEventListener("keydown", event => {
+    if (!event.target.matches(".plot")) return;
+    const days = [...new Set([...DATA[event.target.dataset.at].view.map(point => point[0]), TODAY])], now = event.target.dataset.day || TODAY;
+    const day = { ArrowLeft: days.filter(d => d < now).pop(), ArrowRight: days.find(d => d > now), Home: days[0], End: TODAY }[event.key];
+    if (!day) return;
+    event.preventDefault();
+    showDay(event.target, day);
+  });
+}
+
+</script>
+<script>
+const DATA = [{"b":"ASUS","m":"PRO WS W680M-ACE SE","pf":"Intel","so":"1700","cs":"W680","g":5,"ff":"M-ATX","lan":[2.5,2.5,1],"wf":null,"ph":null,"di":null,"w":null,"wr":false,"bd":290,"p":13990,"lp":13990,"v":"standard","f":[],"x":"｛華碩 PRO WS W680M-ACE SE｝M-ATX/雙2.5G+LAN 1G *支援BMC遠端管理","h":[["2025-01-07",12990],["2026-09-10",13990]]},{"b":"ASUS","m":"PRO WS W680-ACE","pf":"Intel","so":"1700","cs":"W680","g":5,"ff":"ATX","lan":[2.5,2.5],"wf":null,"ph":null,"di":null,"w":4,"wr":true,"bd":290,"p":10990,"lp":10990,"v":"standard","f":[],"x":"｛華碩 PRO WS W680-ACE｝/ATX/1A1H1P/雙2.5G/註四年 穩定.可靠性高","h":[["2025-01-07",9990],["2025-06-13",null],["2025-06-25",9990],["2026-09-10",10990]]},{"b":"ASUS","m":"PRO WS W680-ACE IPMI","pf":"Intel","so":"1700","cs":"W680","g":5,"ff":"ATX","lan":[2.5,2.5],"wf":null,"ph":null,"di":null,"w":4,"wr":true,"bd":290,"p":14990,"lp":14990,"v":"standard","f":[],"x":"｛華碩 PRO WS W680-ACE IPMI｝/ATX/1A1H1P/雙2.5G/註四年附華碩IPMI擴展卡","h":[["2025-01-07",13990],["2026-09-10",14990]]},{"b":"ASUS","m":"PRO WS Z890-ACE SE","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[10,2.5,1],"wf":null,"ph":"16+2+1+2","di":null,"w":null,"wr":false,"bd":290,"p":18990,"lp":18990,"v":"standard","f":[],"x":"｛華碩 PRO WS Z890-ACE SE｝/ATX/M10G+2.5G+R 1G/16+2+1+2相/BMC遠端管理","h":[["2025-02-27",16990],["2025-08-30",null],["2025-09-12",16990],["2025-11-06",null],["2025-12-13",16990],["2025-12-31",null],["2026-01-14",16990],["2026-06-09",null],["2026-06-16",16990],["2026-07-08",null],["2026-07-16",16990],["2026-08-04",null],["2026-09-10",18990]]},{"b":"ASUS","m":"PRO WS W880-ACE SE","pf":"Intel","so":"1851","cs":"W880","g":5,"ff":"ATX","lan":[2.5,2.5,1],"wf":null,"ph":"8+1+2+2","di":null,"w":null,"wr":false,"bd":290,"p":17990,"lp":17990,"v":"standard","f":[],"x":"｛華碩 PRO WS W880-ACE SE｝/ATX/雙2.5G+LAN 1G/8+1+2+2相.支援VPRO","h":[["2025-07-20",16990],["2026-03-10",null],["2026-04-02",16990],["2026-08-10",null],["2026-08-26",16990],["2026-09-10",17990],["2026-09-12",null],["2026-09-18",17990],["2026-10-10",null],["2026-10-14",17990]]},{"b":"ASUS","m":"Pro WS W790-ACE","pf":"Intel","so":"4677","cs":"W790","g":5,"ff":"CEB","lan":[10,2.5],"wf":null,"ph":null,"di":8,"w":4,"wr":true,"bd":290,"p":32990,"lp":32990,"v":"standard","f":["to_order"],"x":"客訂｛華碩 Pro WS W790-ACE｝CEB/8*DDR5/10G+2.5G/註四年/IPMI遠程管理","h":[["2025-01-07",27990],["2026-09-10",32990]]},{"b":"ASUS","m":"Pro WS W790E-SAGE SE","pf":"Intel","so":"4677","cs":"W790","g":5,"ff":"EEB","lan":[10,10,1],"wf":null,"ph":"14+1+1","di":8,"w":null,"wr":false,"bd":null,"p":44900,"lp":44900,"v":"standard","f":["to_order"],"x":"客訂｛華碩 Pro WS W790E-SAGE SE｝EEB/8*DDR5/雙10G+LAN 1G/14+1+1功率級","h":[["2025-01-07",39990],["2026-09-10",44900],["2026-10-21",null],["2026-12-17",44900]]},{"b":"ASUS","m":"Pro WS W890-SAGE","pf":"Intel","so":"4710-2","cs":"W890","g":5,"ff":"CEB","lan":[10,2.5],"wf":null,"ph":"12+2+2+1+2","di":null,"w":4,"wr":true,"bd":400,"p":32990,"lp":32990,"v":"standard","f":["to_order"],"x":"｛華碩 Pro WS W890-SAGE｝CEB/LAN 10G+2.5G/註四年/12+2+2+1+2相 *客訂","h":[["2026-04-02",29990],["2026-05-20",null],["2026-05-30",29990],["2026-09-10",32990]]},{"b":"ASUS","m":"Pro WS W890E-SAGE SE","pf":"Intel","so":"4710-2","cs":"W890","g":5,"ff":"EEB","lan":[10,10,1],"wf":null,"ph":"16+2+2+1+2","di":null,"w":4,"wr":true,"bd":500,"p":44900,"lp":44900,"v":"standard","f":["to_order"],"x":"｛華碩 Pro WS W890E-SAGE SE｝EEB/雙10G+LAN 1G/註四年/16+2+2+1+2相*客訂","h":[["2026-04-02",39990],["2026-09-10",44900]]},{"b":"ASUS","m":"PRIME H610I-PLUS-CSM","pf":"Intel","so":"1700","cs":"H610","g":5,"ff":"Mini-ITX","lan":[1],"wf":null,"ph":"5+1+1","di":null,"w":4,"wr":true,"bd":90,"p":3590,"lp":3590,"v":"standard","f":[],"x":"｛華碩 PRIME H610I-PLUS-CSM｝Mini-ITX/Intel 1G/註四年/5+1+1相 [DDR5]","h":[["2025-01-07",3590]]},{"b":"ASUS","m":"PRIME H610M-F","pf":"Intel","so":"1700","cs":"H610","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"3+1+1","di":2,"w":4,"wr":true,"bd":90,"p":1990,"lp":1990,"v":"standard","f":[],"x":"｛華碩 PRIME H610M-F｝M-ATX/LAN 1G/註四年/3+1+1相/2DIMM [DDR5]","h":[["2026-01-07",2690],["2026-10-06",1990]]},{"b":"ASUS","m":"PRIME H610M-K-CSM","pf":"Intel","so":"1700","cs":"H610","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"8","di":2,"w":4,"wr":true,"bd":90,"p":2290,"lp":2290,"v":"standard","f":[],"x":"｛華碩 PRIME H610M-K-CSM｝M-ATX/LAN 1G/註四年/8相電源/2DIMM [DDR5]","h":[["2025-01-07",2990],["2025-04-15",null],["2025-04-26",2990],["2025-08-03",null],["2025-08-15",2990],["2026-10-06",2290]]},{"b":"MSI","m":"PRO H610M-S","pf":"Intel","so":"1700","cs":"H610","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"5","di":2,"w":4,"wr":true,"bd":100,"p":1990,"lp":1990,"v":"standard","f":[],"x":"｛微星 PRO H610M-S｝M-ATX/LAN 1G/註四年/5相電源/2DIMM [DDR5]","h":[["2026-04-28",2090],["2026-08-18",1990]]},{"b":"MSI","m":"PRO H610M-E","pf":"Intel","so":"1700","cs":"H610","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"8","di":2,"w":4,"wr":true,"bd":90,"p":2290,"lp":2290,"v":"standard","f":[],"x":"｛微星 PRO H610M-E｝M-ATX/LAN 1G/註四年/8相電源/2DIMM/6+1+1相","h":[["2025-08-30",2290]]},{"b":"ASRock","m":"H610M-H2/M.2 D5","pf":"Intel","so":"1700","cs":"H610","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"3+1+1","di":2,"w":4,"wr":true,"bd":null,"p":1890,"lp":1890,"v":"standard","f":[],"x":"｛華擎 H610M-H2/M.2 D5｝M-ATX/LAN 1G/註四年/2DIMM/3+1+1相 *尾盤","h":[["2025-11-16",1990],["2026-10-21",1890]]},{"b":"ASUS","m":"PRIME H610M-F D4 R2.0-CSM","pf":"Intel","so":"1700","cs":"H610","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"5","di":2,"w":4,"wr":true,"bd":100,"p":2190,"lp":2190,"v":"standard","f":[],"x":"｛華碩 PRIME H610M-F D4 R2.0-CSM｝M-ATX/LAN 1G/註四年/2DIMM/5相","h":[["2025-01-07",2690],["2026-09-10",2790],["2026-10-06",2190]]},{"b":"ASUS","m":"PRIME H610M-K D4-CSM","pf":"Intel","so":"1700","cs":"H610","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"6+1+1","di":2,"w":4,"wr":true,"bd":null,"p":2390,"lp":2390,"v":"standard","f":[],"x":"｛華碩 PRIME H610M-K D4-CSM｝M-ATX/1A1H/LAN 1G/註四年/2DIMM/6+1+1相","h":[["2025-01-07",2890],["2026-08-26",2590],["2026-09-12",2990],["2026-10-04",2590],["2026-10-06",2390]]},{"b":"ASUS","m":"PRIME H610I-PLUS D4-CSM","pf":"Intel","so":"1700","cs":"H610","g":4,"ff":"Mini-ITX","lan":[1],"wf":null,"ph":"5+1+1","di":2,"w":null,"wr":false,"bd":190,"p":3590,"lp":3590,"v":"standard","f":[],"x":"｛華碩 PRIME H610I-PLUS D4-CSM｝Mini-ITX/1A1H1P/LAN 1G/2DIMM/5+1+1相","h":[["2025-01-07",3490],["2026-09-10",3590]]},{"b":"GIGABYTE","m":"H610M K DDR4","pf":"Intel","so":"1700","cs":"H610","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"5","di":2,"w":4,"wr":true,"bd":300,"p":2790,"lp":2790,"v":"standard","f":[],"x":"｛技嘉 H610M K DDR4｝M-ATX/1H/LAN 1G/註四年/2DIMM/5相","h":[["2025-01-07",2590],["2025-07-20",null],["2026-09-16",2790]]},{"b":"GIGABYTE","m":"H610M H V2 DDR4","pf":"Intel","so":"1700","cs":"H610","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"6+1+1","di":2,"w":4,"wr":true,"bd":190,"p":2990,"lp":2990,"v":"standard","f":[],"x":"｛技嘉 H610M H V2 DDR4｝M-ATX/1A1H/LAN 1G/註四年/2DIMM/6+1+1相","h":[["2025-01-07",2690],["2026-09-10",2990]]},{"b":"GIGABYTE","m":"H610M S2H V2 DDR4","pf":"Intel","so":"1700","cs":"H610","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"6+1+1","di":2,"w":4,"wr":true,"bd":90,"p":2790,"lp":2790,"v":"standard","f":[],"x":"｛技嘉 H610M S2H V2 DDR4｝M-ATX/LAN 1G/註四年/2DIMM/6+1+1相 *尾盤","h":[["2025-01-07",2790]]},{"b":"MSI","m":"PRO H610M-S DDR4 II","pf":"Intel","so":"1700","cs":"H610","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"5","di":2,"w":4,"wr":true,"bd":90,"p":2090,"lp":2090,"v":"standard","f":[],"x":"｛微星 PRO H610M-S DDR4 II｝M-ATX/1H/LAN 1G/註四年/2DIMM/5相","h":[["2026-10-31",2090]]},{"b":"MSI","m":"PRO H610M-E DDR4","pf":"Intel","so":"1700","cs":"H610","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"6+1+1","di":2,"w":4,"wr":true,"bd":null,"p":2290,"lp":2290,"v":"standard","f":[],"x":"｛微星 PRO H610M-E DDR4｝M-ATX/LAN 1G/註四年/2DIMM/6+1+1相","h":[["2025-01-07",2290],["2025-05-07",2890],["2025-05-11",2290],["2026-08-26",2200],["2026-09-12",2290],["2026-10-16",2390],["2026-10-21",2290]]},{"b":"ASRock","m":"H610M-H2/M.2","pf":"Intel","so":"1700","cs":"H610","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"3+1+1","di":null,"w":4,"wr":false,"bd":null,"p":1890,"lp":1890,"v":"standard","f":[],"x":"｛華擎 H610M-H2/M.2｝M-ATX/LAN 1G/四年保/3+1+1相","h":[["2025-01-07",1790],["2025-02-08",1990],["2026-10-21",1890]]},{"b":"ASRock","m":"H610M COMBO II","pf":"Intel","so":"1700","cs":"H610","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"6+1+1","di":null,"w":3,"wr":false,"bd":null,"p":2290,"lp":2290,"v":"standard","f":[],"x":"｛華擎 H610M COMBO II｝M-ATX/支援D4&D5記憶體/LAN 1G/三年保/6+1+1相","h":[["2026-05-11",2290]]},{"b":"ASUS","m":"B760M-AYW WIFI D4","pf":"Intel","so":"1700","cs":"B760","g":4,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"8","di":2,"w":5,"wr":true,"bd":null,"p":3840,"lp":3990,"v":"standard","f":[],"x":"｛華碩 B760M-AYW WIFI D4｝M-ATX/2.5G+無線/註五年/2DIMM/8相 *保固升級","h":[["2025-01-07",3590],["2025-12-04",3290],["2025-12-13",null],["2026-03-19",3490],["2026-05-03",3090],["2026-05-06",3490],["2026-09-10",3990],["2026-10-21",null],["2026-10-31",3990],["2026-12-12",3840]]},{"b":"ASUS","m":"PRIME B760M-F D4-CSM","pf":"Intel","so":"1700","cs":"B760","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"8","di":2,"w":4,"wr":true,"bd":null,"p":2690,"lp":2690,"v":"standard","f":["hot"],"x":"｛華碩 PRIME B760M-F D4-CSM｝M-ATX/LAN 1G/註四年/2DIMM/8相","h":[["2026-01-30",2690],["2026-02-17",2890],["2026-09-12",3090],["2026-10-06",2790],["2026-11-03",2690]]},{"b":"ASUS","m":"PRIME B760M-K D4-CSM","pf":"Intel","so":"1700","cs":"B760","g":4,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"8","di":2,"w":4,"wr":true,"bd":null,"p":2990,"lp":3190,"v":"standard","f":[],"x":"｛華碩 PRIME B760M-K D4-CSM｝M-ATX/2.5G/註四年/2DIMM/8相","h":[["2025-01-07",2990],["2025-11-06",3090],["2026-01-30",2890],["2026-02-03",2990],["2026-09-10",3190],["2026-12-12",2990]]},{"b":"ASUS","m":"PRIME B760M-A D4-CSM","pf":"Intel","so":"1700","cs":"B760","g":4,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"8","di":null,"w":4,"wr":true,"bd":90,"p":3790,"lp":3790,"v":"standard","f":[],"x":"｛華碩 PRIME B760M-A D4-CSM｝M-ATX/2.5G/註四年/8相","h":[["2025-01-07",3190],["2026-09-10",3790]]},{"b":"ASUS","m":"PRIME B760M-A WIFI D4-CSM","pf":"Intel","so":"1700","cs":"B760","g":4,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"10","di":null,"w":4,"wr":true,"bd":null,"p":4290,"lp":4490,"v":"standard","f":[],"x":"｛華碩 PRIME B760M-A WIFI D4-CSM｝M-ATX/2.5G+無線/註四年/10相","h":[["2025-01-07",4090],["2026-01-26",null],["2026-01-30",4090],["2026-03-01",3990],["2026-09-10",4490],["2026-12-12",4290]]},{"b":"ASUS","m":"TUF GAMING B760M-E D4","pf":"Intel","so":"1700","cs":"B760","g":4,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"10+1","di":null,"w":5,"wr":true,"bd":null,"p":4290,"lp":4490,"v":"standard","f":[],"x":"｛華碩 TUF GAMING B760M-E D4｝M-ATX/2.5G/註五年/10+1相","h":[["2025-01-07",3990],["2025-10-07",3690],["2025-12-20",null],["2026-01-26",3690],["2026-01-30",null],["2026-02-17",4490],["2026-07-08",3990],["2026-09-10",4290],["2026-10-04",4490],["2026-12-12",4290]]},{"b":"ASUS","m":"TUF GAMING B760M-PLUS WIFI D4","pf":"Intel","so":"1700","cs":"B760","g":4,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"12+1","di":null,"w":5,"wr":true,"bd":190,"p":5490,"lp":5490,"v":"standard","f":[],"x":"｛華碩 TUF GAMING B760M-PLUS WIFI D4｝M-ATX/2.5G+無線/註五年/12+1相","h":[["2025-01-07",4990],["2025-10-07",4390],["2025-11-06",null],["2026-03-19",4990],["2026-09-12",5490]]},{"b":"ASUS","m":"TUF GAMING B760-PLUS WIFI D4","pf":"Intel","so":"1700","cs":"B760","g":4,"ff":"ATX","lan":[2.5],"wf":"yes","ph":"12+1","di":null,"w":5,"wr":true,"bd":100,"p":5990,"lp":5990,"v":"standard","f":[],"x":"｛華碩 TUF GAMING B760-PLUS WIFI D4｝/ATX/2.5G+無線/註五年/12+1相","h":[["2025-01-07",5090],["2025-02-08",4990],["2025-08-03",null],["2025-11-02",4990],["2025-11-06",null],["2026-04-13",5490],["2026-09-10",5990]]},{"b":"GIGABYTE","m":"B760M H DDR4","pf":"Intel","so":"1700","cs":"B760","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"6+1+1","di":2,"w":4,"wr":true,"bd":null,"p":2790,"lp":2790,"v":"standard","f":[],"x":"｛技嘉 B760M H DDR4｝M-ATX/LAN 1G/註四年保/2DIMM/6+1+1相*優惠到12/31","h":[["2025-01-07",2990],["2026-08-26",2690],["2026-09-10",3090],["2026-12-12",2790]]},{"b":"GIGABYTE","m":"B760M GAMING PLUS WIFI DDR4","pf":"Intel","so":"1700","cs":"B760","g":4,"ff":"M-ATX","lan":[1],"wf":"yes","ph":"4+1+1","di":null,"w":5,"wr":true,"bd":null,"p":3790,"lp":3790,"v":"standard","f":[],"x":"｛技嘉 B760M GAMING PLUS WIFI DDR4｝M-ATX/1G+無線/註五年/4+1+1相*優惠到12/31","h":[["2025-08-03",3790],["2025-10-26",3490],["2026-04-02",3790],["2026-09-10",3990],["2026-10-06",null],["2026-10-14",3990],["2026-10-31",3790],["2026-12-12",3650],["2026-12-15",3790]]},{"b":"GIGABYTE","m":"B760M AORUS ARI WIFI6E DDR4","pf":"Intel","so":"1700","cs":"B760","g":4,"ff":"M-ATX","lan":[2.5],"wf":"6E","ph":"12+1+1","di":null,"w":null,"wr":false,"bd":null,"p":5190,"lp":5190,"v":"standard","f":[],"x":"｛技嘉 B760M AORUS ARI WIFI6E DDR4｝雕妹/M-ATX/2.5G+無線/12+1+1相*優惠到12/31","h":[["2026-10-04",5390],["2026-11-03",5190]]},{"b":"MSI","m":"PRO B760M-E DDR4","pf":"Intel","so":"1700","cs":"B760","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"6+1+1","di":2,"w":4,"wr":true,"bd":null,"p":2690,"lp":2690,"v":"standard","f":["hot"],"x":"｛微星 PRO B760M-E DDR4｝M-ATX/LAN 1G/註四年/2DIMM/6+1+1相","h":[["2025-01-07",2690],["2025-05-11",2590],["2026-09-12",2690],["2026-09-16",2590],["2026-10-16",2690]]},{"b":"MSI","m":"PRO B760M-P DDR4","pf":"Intel","so":"1700","cs":"B760","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"8","di":4,"w":4,"wr":true,"bd":null,"p":3190,"lp":3190,"v":"standard","f":[],"x":"｛微星 PRO B760M-P DDR4｝M-ATX/LAN 1G/註四年/4DIMM/8相","h":[["2025-01-07",2990],["2026-08-26",2890],["2026-09-12",3190]]},{"b":"MSI","m":"B760M BOMBER DDR4","pf":"Intel","so":"1700","cs":"B760","g":4,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"8","di":2,"w":4,"wr":true,"bd":100,"p":2890,"lp":2890,"v":"standard","f":[],"x":"｛微星 B760M BOMBER DDR4｝M-ATX/2.5G/註四年/2DIMM/8相","h":[["2025-01-07",2690],["2025-05-07",2790],["2026-09-12",2890],["2026-12-12",2690],["2026-12-17",2890]]},{"b":"MSI","m":"B760M BOMBER WIFI DDR4","pf":"Intel","so":"1700","cs":"B760","g":4,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"6+1+1","di":2,"w":4,"wr":true,"bd":100,"p":3590,"lp":3590,"v":"standard","f":[],"x":"｛微星 B760M BOMBER WIFI DDR4｝M-ATX/2.5G+無線/註四年/2DIMM/6+1+1相","h":[["2025-01-07",3090],["2025-05-11",3190],["2026-02-27",null],["2026-04-28",3190],["2026-08-18",3290],["2026-08-26",3190],["2026-09-12",3590]]},{"b":"MSI","m":"B760M GAMING PLUS WIFI DDR4","pf":"Intel","so":"1700","cs":"B760","g":4,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"12+1+1","di":null,"w":5,"wr":true,"bd":null,"p":4490,"lp":4490,"v":"standard","f":[],"x":"｛微星 B760M GAMING PLUS WIFI DDR4｝M-ATX/LAN 2.5Gb+無線/註五年/12+1+1相","h":[["2025-01-07",4890],["2025-05-07",4190],["2025-05-11",4090],["2026-01-14",null],["2026-04-28",3990],["2026-05-03",null],["2026-05-12",3990],["2026-05-15",null],["2026-10-16",4490],["2026-12-12",null],["2026-12-19",4490]]},{"b":"MSI","m":"PRO B760-P WIFI DDR4","pf":"Intel","so":"1700","cs":"B760","g":4,"ff":"ATX","lan":[2.5],"wf":"yes","ph":"12+1+1","di":null,"w":4,"wr":true,"bd":null,"p":3990,"lp":3990,"v":"standard","f":[],"x":"｛微星 PRO B760-P WIFI DDR4｝/ATX/LAN 2.5Gb+Intel 無線/註冊四年/12+1+1相","h":[["2025-01-07",4490],["2025-01-18",3690],["2025-05-11",3990],["2025-07-20",null],["2026-10-16",3990]]},{"b":"MSI","m":"B760 GAMING PLUS WIFI DDR4","pf":"Intel","so":"1700","cs":"B760","g":4,"ff":"ATX","lan":[2.5],"wf":"yes","ph":"12+1+1","di":null,"w":null,"wr":false,"bd":null,"p":4690,"lp":4690,"v":"standard","f":[],"x":"｛微星 B760 GAMING PLUS WIFI DDR4｝/ATX/LAN 2.5Gb+無線/12+1+1相","h":[["2025-01-07",4890],["2025-05-07",4290],["2025-12-31",null],["2026-10-16",4690]]},{"b":"ASRock","m":"B760M Pro RS/D4","pf":"Intel","so":"1700","cs":"B760","g":4,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"7+1+1","di":null,"w":4,"wr":true,"bd":null,"p":3890,"lp":3890,"v":"standard","f":[],"x":"｛華擎 B760M Pro RS/D4｝M-ATX/Realtek 2.5Gb/註四年/7+1+1相","h":[["2026-10-06",3890]]},{"b":"ASUS","m":"B760M-AYW WIFI","pf":"Intel","so":"1700","cs":"B760","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"8","di":2,"w":5,"wr":true,"bd":null,"p":2790,"lp":2790,"v":"standard","f":["hot"],"x":"｛華碩 B760M-AYW WIFI｝M-ATX/2.5G+無線/註五年/2DIMM/8相","h":[["2025-01-07",3590],["2025-08-30",null],["2025-09-17",3590],["2025-12-04",3790],["2026-04-02",3590],["2026-05-06",3090],["2026-10-04",2790]]},{"b":"ASUS","m":"PRIME B760M-F-CSM","pf":"Intel","so":"1700","cs":"B760","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"8","di":2,"w":4,"wr":true,"bd":90,"p":2590,"lp":2590,"v":"standard","f":[],"x":"｛華碩 PRIME B760M-F-CSM｝M-ATX/LAN 1G/註四年/2DIMM/8相","h":[["2025-01-07",2990],["2026-10-06",2590]]},{"b":"ASUS","m":"PRIME B760M-K-CSM","pf":"Intel","so":"1700","cs":"B760","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"8","di":2,"w":4,"wr":true,"bd":90,"p":2990,"lp":2990,"v":"standard","f":[],"x":"｛華碩 PRIME B760M-K-CSM｝M-ATX/2.5G/註四年/2DIMM/8相","h":[["2025-01-07",2990],["2025-11-06",3090],["2026-02-03",2990]]},{"b":"ASUS","m":"PRIME B760M-A-CSM","pf":"Intel","so":"1700","cs":"B760","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"8","di":null,"w":4,"wr":true,"bd":null,"p":3190,"lp":3190,"v":"standard","f":[],"x":"｛華碩 PRIME B760M-A-CSM｝M-ATX/2.5G/註四年/8相","h":[["2025-01-07",3290],["2026-04-02",3190]]},{"b":"ASUS","m":"PRIME B760M-A WIFI-CSM","pf":"Intel","so":"1700","cs":"B760","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"10","di":null,"w":4,"wr":true,"bd":null,"p":3490,"lp":3490,"v":"standard","f":[],"x":"｛華碩 PRIME B760M-A WIFI-CSM｝M-ATX/2.5G+無線/註四年/10相","h":[["2025-01-07",4490],["2026-04-02",4390],["2026-05-03",3990],["2026-10-04",3490]]},{"b":"ASUS","m":"TUF GAMING B760M-PLUS WIFI II","pf":"Intel","so":"1700","cs":"B760","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"12+1","di":null,"w":null,"wr":false,"bd":null,"p":4490,"lp":4490,"v":"standard","f":[],"x":"｛華碩 TUF GAMING B760M-PLUS WIFI II｝M-ATX/2.5G+無線/12+1相","h":[["2025-01-07",4990],["2026-05-03",4490]]},{"b":"GIGABYTE","m":"B760M E","pf":"Intel","so":"1700","cs":"B760","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"6+1+1","di":2,"w":4,"wr":true,"bd":90,"p":2990,"lp":2990,"v":"standard","f":[],"x":"｛技嘉 B760M E｝M-ATX/GE LAN/註四年保/2DIMM/6+1+1相","h":[["2025-04-26",2990]]},{"b":"GIGABYTE","m":"B760M H V2","pf":"Intel","so":"1700","cs":"B760","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"5+1+1","di":2,"w":4,"wr":true,"bd":null,"p":2590,"lp":2590,"v":"standard","f":[],"x":"｛技嘉 B760M H V2｝M-ATX/LAN 1G/註四年/2DIMM/5+1+1相 *優惠到12/31","h":[["2025-12-20",2990],["2026-11-03",2590]]},{"b":"GIGABYTE","m":"B760M DS3H WIFI6E GEN5","pf":"Intel","so":"1700","cs":"B760","g":5,"ff":"M-ATX","lan":[2.5],"wf":"6E","ph":"6+2+1","di":null,"w":4,"wr":true,"bd":null,"p":3990,"lp":3990,"v":"standard","f":[],"x":"｛技嘉 B760M DS3H WIFI6E GEN5｝M-ATX/2.5G+無線/註四年保/6+2+1相 *優惠到12/31","h":[["2025-12-20",4490],["2026-10-16",3990]]},{"b":"GIGABYTE","m":"B760M GAMING WIFI6 PLUS GEN5","pf":"Intel","so":"1700","cs":"B760","g":5,"ff":"M-ATX","lan":[2.5],"wf":"6","ph":"6+2+1","di":null,"w":5,"wr":true,"bd":null,"p":2990,"lp":2990,"v":"standard","f":[],"x":"｛技嘉 B760M GAMING WIFI6 PLUS GEN5｝M-ATX/2.5G+無線/註五年/6+2+1相 *優惠到12/31","h":[["2026-03-19",3790],["2026-09-10",3690],["2026-10-16",3390],["2026-11-03",3490],["2026-12-12",2990]]},{"b":"GIGABYTE","m":"B760M GAMING X WIFI6E GEN5","pf":"Intel","so":"1700","cs":"B760","g":5,"ff":"M-ATX","lan":[2.5],"wf":"6E","ph":"8+1+1","di":null,"w":5,"wr":true,"bd":null,"p":4490,"lp":4490,"v":"standard","f":[],"x":"｛技嘉 B760M GAMING X WIFI6E GEN5｝M-ATX/2.5G+無線/註五年/8+1+1相 *優惠到12/31","h":[["2025-08-03",4990],["2026-10-16",4490]]},{"b":"GIGABYTE","m":"B760M AORUS ELITE WIFI6E-P GEN5","pf":"Intel","so":"1700","cs":"B760","g":5,"ff":"M-ATX","lan":[2.5],"wf":"6E","ph":"12+1+1","di":null,"w":null,"wr":false,"bd":null,"p":5490,"lp":5490,"v":"standard","f":["hot"],"x":"｛技嘉 B760M AORUS ELITE WIFI6E-P GEN5｝雕妹/M-ATX/2.5G+無線/12+1+1相 *優惠到12/31","h":[["2026-01-17",5990],["2026-10-16",5490]]},{"b":"MSI","m":"PRO B760M-E","pf":"Intel","so":"1700","cs":"B760","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"6+1+1","di":2,"w":4,"wr":true,"bd":100,"p":2690,"lp":2690,"v":"standard","f":[],"x":"｛微星 PRO B760M-E｝M-ATX/LAN 1G/註四年/2DIMM/6+1+1相","h":[["2025-01-07",2690],["2025-05-11",2590],["2026-09-12",2690]]},{"b":"MSI","m":"PRO B760M-B","pf":"Intel","so":"1700","cs":"B760","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"6+1","di":2,"w":4,"wr":true,"bd":null,"p":2790,"lp":2790,"v":"standard","f":[],"x":"｛微星 PRO B760M-B｝M-ATX/2.5G/註四年/2DIMM/6+1相","h":[["2025-01-07",2790]]},{"b":"MSI","m":"PRO B760M-P","pf":"Intel","so":"1700","cs":"B760","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"8","di":4,"w":4,"wr":true,"bd":100,"p":3190,"lp":3190,"v":"standard","f":[],"x":"｛微星 PRO B760M-P｝M-ATX/LAN 1G/註四年/4DIMM/8相","h":[["2025-01-07",3190],["2025-05-11",3090],["2026-08-26",2990],["2026-09-12",3190]]},{"b":"MSI","m":"PRO B760M-A WIFI","pf":"Intel","so":"1700","cs":"B760","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"14","di":null,"w":4,"wr":true,"bd":null,"p":3760,"lp":3890,"v":"standard","f":[],"x":"｛微星 PRO B760M-A WIFI｝M-ATX/2.5G+無線/註四年/14相","h":[["2025-01-07",4390],["2025-01-18",3690],["2025-03-11",null],["2025-10-23",3890],["2026-12-12",3760]]},{"b":"MSI","m":"B760M BOMBER","pf":"Intel","so":"1700","cs":"B760","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"8","di":2,"w":4,"wr":true,"bd":100,"p":2890,"lp":2890,"v":"standard","f":[],"x":"｛微星 B760M BOMBER｝M-ATX/2.5G/註四年/2DIMM/8相","h":[["2025-01-07",2690],["2025-03-05",null],["2025-03-22",2690],["2025-05-07",2790],["2026-09-12",2890],["2026-12-12",2690],["2026-12-17",2890]]},{"b":"MSI","m":"B760M BOMBER WIFI","pf":"Intel","so":"1700","cs":"B760","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"6+1+1","di":2,"w":4,"wr":true,"bd":90,"p":3490,"lp":3490,"v":"standard","f":[],"x":"｛微星 B760M BOMBER WIFI｝M-ATX/2.5G+無線/註四年/2DIMM/6+1+1相","h":[["2025-01-07",3090],["2025-08-09",3190],["2026-08-18",3290],["2026-08-26",3190],["2026-09-12",3490],["2026-11-11",3190],["2026-11-17",3490]]},{"b":"MSI","m":"B760M GAMING WIFI","pf":"Intel","so":"1700","cs":"B760","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"6+1","di":2,"w":5,"wr":true,"bd":100,"p":3890,"lp":3890,"v":"standard","f":[],"x":"｛微星 B760M GAMING WIFI｝M-ATX/2.5G+無線/註五年/2DIMM/6+1相","h":[["2025-01-07",3890],["2025-05-11",3690],["2026-10-16",3890],["2026-11-11",3790],["2026-12-17",3890]]},{"b":"MSI","m":"B760M GAMING PLUS WIFI","pf":"Intel","so":"1700","cs":"B760","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"12+1+1","di":null,"w":5,"wr":true,"bd":100,"p":4090,"lp":4090,"v":"standard","f":[],"x":"｛微星 B760M GAMING PLUS WIFI｝M-ATX/2.5G+無線/註五年/12+1+1相 *尾盤","h":[["2025-05-22",4090]]},{"b":"MSI","m":"B760 GAMING PLUS WIFI","pf":"Intel","so":"1700","cs":"B760","g":5,"ff":"ATX","lan":[2.5],"wf":"yes","ph":"12+1+1","di":null,"w":5,"wr":true,"bd":200,"p":4590,"lp":4590,"v":"standard","f":[],"x":"｛微星 B760 GAMING PLUS WIFI｝/ATX/2.5G+無線/註五年/12+1+1相","h":[["2025-01-07",4890],["2025-05-07",4290],["2026-10-16",4590]]},{"b":"ASRock","m":"B760M PG LIGHTNING","pf":"Intel","so":"1700","cs":"B760","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"7+1+1","di":null,"w":5,"wr":true,"bd":null,"p":3890,"lp":3890,"v":"standard","f":[],"x":"｛華擎 B760M PG LIGHTNING｝M-ATX/2.5G/註五年/7+1+1相","h":[["2025-01-07",3890]]},{"b":"ASUS","m":"PRIME Z790-P D4-CSM","pf":"Intel","so":"1700","cs":"Z790","g":4,"ff":"ATX","lan":[2.5],"wf":null,"ph":"14+1","di":null,"w":4,"wr":true,"bd":190,"p":6490,"lp":6490,"v":"standard","f":[],"x":"｛華碩 PRIME Z790-P D4-CSM｝/ATX/2.5G/註四年/14+1相","h":[["2025-01-07",5490],["2025-09-12",4290],["2025-09-24",null],["2026-04-28",6490]]},{"b":"MSI","m":"PRO Z790-P WIFI DDR4","pf":"Intel","so":"1700","cs":"Z790","g":4,"ff":"ATX","lan":[2.5],"wf":"yes","ph":"14+1+1","di":null,"w":4,"wr":true,"bd":null,"p":5990,"lp":5990,"v":"standard","f":[],"x":"｛微星 PRO Z790-P WIFI DDR4｝/ATX/Intel 2.5Gb+無線/註冊四年/14+1+1相電源","h":[["2025-01-07",4690],["2025-08-03",null],["2026-10-16",5990]]},{"b":"ASUS","m":"PRIME Z790-P WIFI-CSM","pf":"Intel","so":"1700","cs":"Z790","g":5,"ff":"ATX","lan":[2.5],"wf":"yes","ph":"14+1","di":null,"w":4,"wr":true,"bd":null,"p":6490,"lp":6490,"v":"standard","f":[],"x":"｛華碩 PRIME Z790-P WIFI-CSM｝/ATX/2.5G+無線/註四年/14+1相","h":[["2025-01-07",6490],["2025-05-22",5490],["2025-06-04",6490],["2025-11-06",6990],["2025-12-04",7490],["2026-02-03",6090],["2026-05-11",null],["2026-07-29",6490]]},{"b":"MSI","m":"PRO Z790-P WIFI","pf":"Intel","so":"1700","cs":"Z790","g":5,"ff":"ATX","lan":[2.5],"wf":"yes","ph":"14+1+1","di":null,"w":4,"wr":true,"bd":90,"p":5990,"lp":5990,"v":"standard","f":[],"x":"｛微星 PRO Z790-P WIFI｝/ATX/2.5G+無線/註四年/14+1+1相","h":[["2025-01-07",6490],["2025-02-14",null],["2025-05-24",5290],["2026-08-18",5590],["2026-10-16",5990]]},{"b":"ASUS","m":"PRIME H810M-K-CSM","pf":"Intel","so":"1851","cs":"H810","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"6+1+1+1","di":2,"w":4,"wr":true,"bd":100,"p":3090,"lp":3090,"v":"standard","f":[],"x":"｛華碩 PRIME H810M-K-CSM｝M-ATX/LAN 1G/註四年/2DIMM/6+1+1+1相","h":[["2026-01-23",2990],["2026-09-10",3090]]},{"b":"ASUS","m":"PRIME H810M-E-CSM","pf":"Intel","so":"1851","cs":"H810","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"6+1+1+1","di":2,"w":4,"wr":true,"bd":null,"p":3190,"lp":3190,"v":"standard","f":[],"x":"｛華碩 PRIME H810M-E-CSM｝M-ATX/LAN 1G/註四年/2DIMM/6+1+1+1相","h":[["2026-01-17",3190]]},{"b":"GIGABYTE","m":"H810M K GEN5","pf":"Intel","so":"1851","cs":"H810","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"3+1+2","di":2,"w":4,"wr":true,"bd":null,"p":2990,"lp":2990,"v":"standard","f":[],"x":"｛技嘉 H810M K GEN5｝M-ATX/LAN 1G/註四年/2DIMM/3+1+2相","h":[["2026-04-13",2990]]},{"b":"GIGABYTE","m":"H810M H","pf":"Intel","so":"1851","cs":"H810","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"4+1+2","di":2,"w":4,"wr":true,"bd":null,"p":3000,"lp":3190,"v":"standard","f":[],"x":"｛技嘉 H810M H｝M-ATX/LAN 1G/註四年/2DIMM/4+1+2相","h":[["2026-01-30",3190],["2026-12-12",3000]]},{"b":"GIGABYTE","m":"H810M H GEN5","pf":"Intel","so":"1851","cs":"H810","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"4+1+2","di":2,"w":4,"wr":true,"bd":null,"p":3090,"lp":3190,"v":"standard","f":[],"x":"｛技嘉 H810M H GEN5｝M-ATX/LAN 1G/註四年/2DIMM/4+1+2相","h":[["2026-06-24",3190],["2026-11-17",3090]]},{"b":"MSI","m":"PRO H810M-E","pf":"Intel","so":"1851","cs":"H810","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"4+1+1+1","di":2,"w":4,"wr":true,"bd":90,"p":3090,"lp":3090,"v":"standard","f":[],"x":"｛微星 PRO H810M-E｝M-ATX/2.5G/註四年/2DIMM/4+1+1+1相","h":[["2026-03-07",2790],["2026-09-12",2890],["2026-10-16",3090],["2026-10-21",2890],["2026-12-12",2700],["2026-12-17",3090]]},{"b":"MSI","m":"PRO H810M-B","pf":"Intel","so":"1851","cs":"H810","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"6+1+1+1","di":2,"w":4,"wr":true,"bd":90,"p":3190,"lp":3190,"v":"standard","f":[],"x":"｛微星 PRO H810M-B｝M-ATX/2.5G/註四年/2DIMM/6+1+1+1相","h":[["2025-12-31",2890],["2026-01-26",3290],["2026-04-02",3490],["2026-08-18",3290],["2026-10-16",3190]]},{"b":"MSI","m":"PRO H810M-B WIFI6E","pf":"Intel","so":"1851","cs":"H810","g":5,"ff":"M-ATX","lan":[2.5],"wf":"6E","ph":"6+1+1+1","di":2,"w":4,"wr":true,"bd":90,"p":3590,"lp":3590,"v":"standard","f":[],"x":"｛微星 PRO H810M-B WIFI6E｝M-ATX/2.5G+無線/註四年/2DIMM/6+1+1+1相","h":[["2026-03-19",3690],["2026-08-18",3590],["2026-10-16",3690],["2026-10-21",3590]]},{"b":"MSI","m":"H810M GAMING WIFI6E","pf":"Intel","so":"1851","cs":"H810","g":5,"ff":"M-ATX","lan":[2.5],"wf":"6E","ph":"6+1+1+1","di":2,"w":4,"wr":true,"bd":90,"p":3890,"lp":3890,"v":"standard","f":[],"x":"｛微星 H810M GAMING WIFI6E｝M-ATX/2.5G+Wi-Fi 6E/註四年/2DIMM/6+1+1+1相","h":[["2026-08-26",3790],["2026-09-12",3890]]},{"b":"ASRock","m":"H810M-H","pf":"Intel","so":"1851","cs":"H810","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"6+1+1+1+1","di":2,"w":4,"wr":true,"bd":null,"p":2290,"lp":2290,"v":"standard","f":[],"x":"｛華擎 H810M-H｝M-ATX/LAN 1G/註四年/2DIMM/6+1+1+1+1相","h":[["2025-10-23",2290]]},{"b":"ASUS","m":"ROG STRIX B860-I GAMING WIFI","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"Mini-ITX","lan":[2.5],"wf":"7","ph":"10+1+2+1","di":null,"w":5,"wr":true,"bd":90,"p":6990,"lp":6990,"v":"standard","f":[],"x":"｛華碩 ROG STRIX B860-I GAMING WIFI｝Mini-ITX/Intel 2.5Gb+Wi-Fi 7/註五年/10+1+2+1相","h":[["2025-01-16",7590],["2025-07-04",6490],["2026-07-31",null],["2026-10-04",6990]]},{"b":"ASUS","m":"B860M-E-CSM","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"6+1+1+1","di":2,"w":4,"wr":true,"bd":null,"p":3390,"lp":3390,"v":"standard","f":[],"x":"｛華碩 B860M-E-CSM｝M-ATX/2.5G/註四年/2DIMM/6+1+1+1相","h":[["2025-12-13",3490],["2026-09-10",3390]]},{"b":"ASUS","m":"B860M AYW GAMING WIFI","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"6+1+1+1","di":2,"w":5,"wr":true,"bd":null,"p":4590,"lp":4590,"v":"standard","f":["hot"],"x":"｛華碩 B860M AYW GAMING WIFI｝M-ATX/2.5G+無線/註五年/2DIMM/6+1+1+1相/獨家","h":[["2025-01-16",4590],["2025-03-29",3990],["2025-08-03",null],["2025-09-12",3990],["2025-11-30",4590],["2026-01-30",3990],["2026-10-04",4590]]},{"b":"ASUS","m":"PRIME B860M-K-CSM","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"6+1+1+1","di":2,"w":4,"wr":true,"bd":null,"p":3790,"lp":3790,"v":"standard","f":[],"x":"｛華碩 PRIME B860M-K-CSM｝M-ATX/2.5G/註四年/2DIMM/6+1+1+1相","h":[["2025-01-16",3990],["2025-03-29",2990],["2025-06-04",3990],["2025-09-12",3690],["2025-11-12",3990],["2026-07-08",3590],["2026-09-10",3990],["2026-11-03",3790]]},{"b":"ASUS","m":"PRIME B860M-A-CSM","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"7+1+1+1","di":null,"w":4,"wr":true,"bd":null,"p":4350,"lp":4690,"v":"standard","f":[],"x":"｛華碩 PRIME B860M-A-CSM｝M-ATX/2.5G/註四年/7+1+1+1相","h":[["2025-01-16",4690],["2025-03-29",3990],["2025-11-30",4690],["2026-07-08",3990],["2026-09-10",4690],["2026-12-12",4350]]},{"b":"ASUS","m":"PRIME B860M-A WIFI-CSM","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"7+1+1+1","di":null,"w":4,"wr":true,"bd":null,"p":4990,"lp":4990,"v":"standard","f":[],"x":"｛華碩 PRIME B860M-A WIFI-CSM｝M-ATX/2.5G+無線/註四年/7+1+1+1相","h":[["2025-01-16",5190],["2025-03-29",4490],["2025-08-30",4690],["2025-11-30",5190],["2026-08-26",4790],["2026-09-10",5090],["2026-10-04",4990]]},{"b":"ASUS","m":"B860M MAX GAMING AX","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"6+1+1+1","di":null,"w":5,"wr":true,"bd":null,"p":4890,"lp":4890,"v":"standard","f":[],"x":"｛華碩 B860M MAX GAMING AX｝M-ATX/2.5G+無線/註五年/6+1+1+1相","h":[["2026-04-30",5090],["2026-09-10",4990],["2026-10-04",4890]]},{"b":"ASUS","m":"TUF GAMING B860M-PLUS WIFI","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[2.5],"wf":"7","ph":"12+1+2+1","di":null,"w":5,"wr":true,"bd":null,"p":6490,"lp":6490,"v":"standard","f":[],"x":"｛華碩 TUF GAMING B860M-PLUS WIFI｝M-ATX/2.5G+Wi-Fi7/註五年/12+1+2+1相","h":[["2025-01-16",6490]]},{"b":"ASUS","m":"TUF GAMING B860-PLUS WIFI","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"12+1+2+1","di":null,"w":5,"wr":true,"bd":100,"p":6990,"lp":6990,"v":"standard","f":[],"x":"｛華碩 TUF GAMING B860-PLUS WIFI｝/ATX/2.5G+Wi-Fi7/註五年/12+1+2+1相","h":[["2025-01-16",6790],["2026-09-10",6990]]},{"b":"ASUS","m":"ROG STRIX B860-G GAMING WIFI","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[2.5],"wf":"7","ph":"14+1+2+1","di":null,"w":null,"wr":false,"bd":null,"p":7490,"lp":7490,"v":"standard","f":[],"x":"｛華碩 ROG STRIX B860-G GAMING WIFI｝M-ATX/2.5G+Wi-Fi7/14+1+2+1相","h":[["2025-01-16",7490],["2026-07-08",6490],["2026-09-10",6990],["2026-10-04",7490]]},{"b":"ASUS","m":"ROG STRIX B860-A GAMING WIFI S","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"14+1+2+1","di":null,"w":null,"wr":false,"bd":null,"p":7390,"lp":7690,"v":"standard","f":[],"x":"｛華碩 ROG STRIX B860-A GAMING WIFI S｝吹雪/ATX/2.5G+Wi-Fi7/14+1+2+1相","h":[["2026-01-23",7690],["2026-12-12",7390]]},{"b":"ASUS","m":"ROG STRIX B860-F GAMING WIFI","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"16+1+2+1","di":null,"w":null,"wr":false,"bd":null,"p":8490,"lp":8490,"v":"standard","f":[],"x":"｛華碩 ROG STRIX B860-F GAMING WIFI｝/ATX/2.5G+Wi-Fi7/16+1+2+1相","h":[["2025-01-16",8490],["2025-11-02",null],["2025-11-12",8090],["2025-11-18",null],["2026-03-21",8090],["2026-05-03",8490],["2026-07-08",7990],["2026-09-10",8490]]},{"b":"GIGABYTE","m":"B860M H","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"4+1+2","di":2,"w":4,"wr":true,"bd":null,"p":3290,"lp":3290,"v":"standard","f":[],"x":"｛技嘉 B860M H｝M-ATX/2.5G/註四年/2DIMM/4+1+2相 *優惠到12/31","h":[["2025-11-06",3490],["2026-09-10",3590],["2026-11-03",3290]]},{"b":"GIGABYTE","m":"B860M EAGLE V2","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"6+1+2","di":2,"w":4,"wr":true,"bd":null,"p":3690,"lp":3690,"v":"standard","f":[],"x":"｛技嘉 B860M EAGLE V2｝M-ATX/2.5G/註四年/2DIMM/6+1+2相 *優惠到12/31","h":[["2026-07-31",3990],["2026-11-03",3690]]},{"b":"GIGABYTE","m":"B860M GAMING WIFI6","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[2.5],"wf":"6","ph":"8+1+2","di":null,"w":5,"wr":true,"bd":null,"p":4590,"lp":4590,"v":"standard","f":[],"x":"｛技嘉 B860M GAMING WIFI6｝M-ATX/2.5G+無線/註五年/8+1+2相 *優惠到12/31","h":[["2025-01-16",4690],["2025-04-26",3990],["2025-06-04",4690],["2025-06-13",3990],["2025-07-04",4690],["2026-09-12",4590],["2026-09-16",4990],["2026-10-16",4690],["2026-12-12",4590]]},{"b":"GIGABYTE","m":"B860M GAMING X WIFI6E","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[2.5],"wf":"6E","ph":"8+1+2","di":null,"w":5,"wr":true,"bd":null,"p":4990,"lp":4990,"v":"standard","f":[],"x":"｛技嘉 B860M GAMING X WIFI6E｝M-ATX/2.5G+無線/註五年/8+1+2相 *優惠到12/31","h":[["2025-01-16",5990],["2025-07-20",5590],["2026-07-08",5290],["2026-09-10",5390],["2026-10-16",5090],["2026-11-03",4990]]},{"b":"GIGABYTE","m":"B860M AORUS ELITE WIFI6E","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[2.5],"wf":"6E","ph":"12+1+2","di":null,"w":5,"wr":true,"bd":null,"p":6190,"lp":6190,"v":"standard","f":["hot"],"x":"｛技嘉 B860M AORUS ELITE WIFI6E｝M-ATX/2.5G+無線/註五年/12+1+2相*獨家 *優惠到12/31","h":[["2025-01-16",6490],["2026-10-16",6190]]},{"b":"GIGABYTE","m":"B860M AORUS ELITE WIFI6E ICE","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[2.5],"wf":"6E","ph":"12+1+2","di":null,"w":null,"wr":false,"bd":null,"p":6190,"lp":6190,"v":"standard","f":["hot"],"x":"｛技嘉 B860M AORUS ELITE WIFI6E ICE｝冰魄白 M-ATX/2.5G+無線/12+1+2相*獨家*優惠到12/31","h":[["2025-01-16",6490],["2026-10-16",6190]]},{"b":"GIGABYTE","m":"B860 EAGLE WIFI6E","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"ATX","lan":[2.5],"wf":"6E","ph":"12+1+2","di":null,"w":4,"wr":true,"bd":null,"p":6190,"lp":6190,"v":"standard","f":[],"x":"｛技嘉 B860 EAGLE WIFI6E｝/ATX/2.5G+無線/註四年/12+1+2相 *優惠到12/31","h":[["2025-01-16",5990],["2026-09-10",6490],["2026-10-04",5990],["2026-11-03",6190]]},{"b":"GIGABYTE","m":"B860 GAMING X WIFI6E","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"ATX","lan":[2.5],"wf":"6E","ph":"12+1+2","di":null,"w":5,"wr":true,"bd":null,"p":6490,"lp":6490,"v":"standard","f":[],"x":"｛技嘉 B860 GAMING X WIFI6E｝/ATX/2.5G+無線/註五年/12+1+2相 *優惠到12/31","h":[["2025-01-16",6990],["2025-04-26",6490],["2026-06-19",6990],["2026-07-08",6490],["2026-09-10",6790],["2026-10-16",6490]]},{"b":"GIGABYTE","m":"B860 AORUS ELITE WIFI7 ICE","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"12+1+2","di":null,"w":5,"wr":true,"bd":null,"p":7490,"lp":7490,"v":"standard","f":[],"x":"｛技嘉 B860 AORUS ELITE WIFI7 ICE｝/ATX/2.5G+Wi-Fi7/註五年/12+1+2相 *優惠到12/31","h":[["2025-01-16",7490],["2026-09-10",7990],["2026-10-16",7490]]},{"b":"MSI","m":"MPG B860I EDGE TI WIFI","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"Mini-ITX","lan":[5],"wf":"7","ph":"8+1+1+1","di":null,"w":5,"wr":true,"bd":190,"p":6490,"lp":6490,"v":"standard","f":[],"x":"｛微星 MPG B860I EDGE TI WIFI｝Mini-ITX/Intel 5G+Wi-Fi7/註五年/8+1+1+1相","h":[["2025-09-12",6990],["2025-10-07",5990],["2026-09-12",6490]]},{"b":"MSI","m":"PRO B860M-E","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[5],"wf":null,"ph":"6+1+1+1","di":2,"w":4,"wr":true,"bd":100,"p":3490,"lp":3490,"v":"standard","f":[],"x":"｛微星 PRO B860M-E｝M-ATX/5G/註四年/2DIMM/6+1+1+1相","h":[["2025-12-31",3690],["2026-03-05",3490],["2026-08-26",3390],["2026-09-12",3490],["2026-09-16",3390],["2026-12-17",3490]]},{"b":"MSI","m":"PRO B860M-S","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"5+1+1","di":2,"w":4,"wr":true,"bd":null,"p":3390,"lp":3390,"v":"standard","f":[],"x":"｛微星 PRO B860M-S｝M-ATX/2.5G/註四年/2DIMM/5+1+1相","h":[["2026-11-17",3390]]},{"b":"MSI","m":"PRO B860M-X","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[5],"wf":null,"ph":"8+2+1","di":2,"w":4,"wr":true,"bd":null,"p":3690,"lp":3690,"v":"standard","f":["hot"],"x":"｛微星 PRO B860M-X｝M-ATX/5G/註四年/2DIMM/8+2+1相.獨家","h":[["2026-02-03",3490],["2026-04-13",3790],["2026-09-12",3690]]},{"b":"MSI","m":"PRO B860M-B","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[5],"wf":null,"ph":"6+1+1+1","di":2,"w":4,"wr":true,"bd":null,"p":3690,"lp":3690,"v":"standard","f":[],"x":"｛微星 PRO B860M-B｝M-ATX/5G/註四年/2DIMM/6+1+1+1相 *尾盤","h":[["2025-10-09",4490],["2025-10-23",3690],["2025-10-26",3490],["2025-11-16",null],["2025-11-30",3490],["2026-03-05",3890],["2026-04-17",3690],["2026-05-06",null],["2026-06-09",3690]]},{"b":"MSI","m":"PRO B860M-B WIFI","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[5],"wf":"7","ph":"6+1+1+1","di":2,"w":4,"wr":true,"bd":190,"p":4490,"lp":4490,"v":"standard","f":[],"x":"｛微星 PRO B860M-B WIFI｝M-ATX/5G+Wi-Fi7/註四年/2DIMM/6+1+1+1相","h":[["2026-03-19",4290],["2026-09-12",4490],["2026-10-14",4290],["2026-10-16",4490]]},{"b":"MSI","m":"B860M GAMING WIFI","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[2.5],"wf":"7","ph":"8+1+1+1","di":null,"w":5,"wr":true,"bd":90,"p":4690,"lp":4690,"v":"standard","f":[],"x":"｛微星 B860M GAMING WIFI｝M-ATX/2.5G+Wi-Fi7/註五年/8+1+1+1相","h":[["2025-09-12",4590],["2025-10-07",3990],["2026-03-05",4590],["2026-09-12",4690]]},{"b":"MSI","m":"B860M GAMING PLUS WIFI6E","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[5],"wf":"6E","ph":"12+1+1+1","di":null,"w":5,"wr":true,"bd":90,"p":5490,"lp":5490,"v":"standard","f":[],"x":"｛微星 B860M GAMING PLUS WIFI6E｝M-ATX/Intel 5G+無線/註五年/12+1+1+1相","h":[["2026-11-17",5490],["2026-12-12",5400],["2026-12-17",5490]]},{"b":"MSI","m":"B860M GAMING PLUS WIFI","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[5],"wf":"7","ph":"12+1+1+1","di":null,"w":5,"wr":true,"bd":200,"p":6190,"lp":6190,"v":"standard","f":[],"x":"｛微星 B860M GAMING PLUS WIFI｝M-ATX/Intel 5G+Wi-Fi7/註五年/12+1+1+1相","h":[["2025-01-16",5690],["2026-09-12",6190],["2026-12-12",5290],["2026-12-17",6190]]},{"b":"MSI","m":"MAG B860M MORTAR WIFI","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[5],"wf":"7","ph":"12+1+1+1","di":null,"w":5,"wr":true,"bd":null,"p":6690,"lp":6690,"v":"standard","f":[],"x":"｛微星 MAG B860M MORTAR WIFI｝M-ATX/Intel 5G+Wi-Fi7/註五年/12+1+1+1相","h":[["2025-03-11",6890],["2025-05-07",6490],["2025-11-16",null],["2025-11-19",6490],["2026-09-12",6690]]},{"b":"MSI","m":"PRO B860-P","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"ATX","lan":[5],"wf":null,"ph":"12+1+1+1","di":null,"w":4,"wr":true,"bd":190,"p":5090,"lp":5090,"v":"standard","f":[],"x":"｛微星 PRO B860-P｝/ATX/5G/註四年/12+1+1+1相","h":[["2025-05-22",4890],["2025-11-16",null],["2025-11-19",4890],["2026-09-12",5090]]},{"b":"MSI","m":"PRO B860-P WIFI","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"ATX","lan":[5],"wf":"yes","ph":"12+1+1+1","di":null,"w":4,"wr":true,"bd":190,"p":5590,"lp":5590,"v":"standard","f":[],"x":"｛微星 PRO B860-P WIFI｝/ATX/5G/註四年/12+1+1+1相","h":[["2025-05-22",5390],["2025-11-16",null],["2025-11-19",5390],["2026-09-12",5590]]},{"b":"MSI","m":"B860 GAMING PLUS WIFI","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"12+1+1+1","di":null,"w":5,"wr":true,"bd":190,"p":6590,"lp":6590,"v":"standard","f":[],"x":"｛微星 B860 GAMING PLUS WIFI｝/ATX/Intel 5G+Wi-Fi7/註五年/12+1+1+1相","h":[["2025-05-22",6390],["2025-11-16",null],["2025-11-19",6390],["2026-09-12",6590]]},{"b":"MSI","m":"MAG B860 TOMAHAWK WIFI","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"12+1+1+1","di":null,"w":5,"wr":true,"bd":500,"p":6990,"lp":6990,"v":"standard","f":["hot"],"x":"｛微星 MAG B860 TOMAHAWK WIFI｝/ATX/Intel 5G+Wi-Fi7/註五年/12+1+1+1相","h":[["2025-01-16",6890],["2025-11-16",null],["2025-11-19",6890],["2026-09-12",6990]]},{"b":"ASRock","m":"B860M-H2","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"5+1+1+1+1","di":2,"w":4,"wr":true,"bd":null,"p":2990,"lp":2990,"v":"standard","f":[],"x":"｛華擎 B860M-H2｝M-ATX/LAN 1G/註四年/2DIMM/5+1+1+1+1相","h":[["2025-01-26",3990],["2025-09-24",2990]]},{"b":"ASRock","m":"B860M Rock WiFi","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"5+1+1+1+1","di":2,"w":5,"wr":true,"bd":null,"p":4190,"lp":4190,"v":"standard","f":[],"x":"｛華擎 B860M Rock WiFi｝M-ATX/2.5G+無線/註五年/2DIMM/5+1+1+1+1相","h":[["2026-03-25",4190]]},{"b":"ASRock","m":"B860M LiveMixer WiFi","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"10+1+1+1","di":null,"w":5,"wr":true,"bd":null,"p":4690,"lp":4690,"v":"standard","f":[],"x":"｛華擎 B860M LiveMixer WiFi｝M-ATX/2.5G+無線/註五年/10+1+1+1相","h":[["2025-11-16",4690],["2025-12-13",3990],["2026-02-03",4690]]},{"b":"ASRock","m":"B860M-X WiFi","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"7+1+1+1+1","di":2,"w":5,"wr":true,"bd":100,"p":4990,"lp":4990,"v":"standard","f":[],"x":"｛華擎 B860M-X WiFi｝M-ATX/2.5G+無線/註五年/2DIMM/7+1+1+1+1相","h":[["2025-01-26",4990]]},{"b":"ASRock","m":"B860M Pro RS WiFi","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"10+1+1+1+1","di":null,"w":5,"wr":true,"bd":100,"p":5990,"lp":5990,"v":"standard","f":[],"x":"｛華擎 B860M Pro RS WiFi｝M-ATX/2.5G+無線/註五年/10+1+1+1+1相","h":[["2025-01-26",5990]]},{"b":"ASRock","m":"B860M Steel Legend WiFi","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"12+1+1+1","di":null,"w":5,"wr":true,"bd":90,"p":5490,"lp":5490,"v":"standard","f":[],"x":"｛華擎 B860M Steel Legend WiFi｝M-ATX/2.5G+無線/註五年/12+1+1+1相","h":[["2025-01-16",7490],["2025-09-24",5490],["2026-07-08",null],["2026-07-16",5490]]},{"b":"ASRock","m":"B860 Rock WiFi 7","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"8+1+1+1+1","di":null,"w":5,"wr":true,"bd":null,"p":4390,"lp":4390,"v":"standard","f":[],"x":"｛華擎 B860 Rock WiFi 7｝/ATX/2.5G+Wi-Fi7/註五年/8+1+1+1+1相","h":[["2026-03-25",4390]]},{"b":"ASRock","m":"B860 Challenger WiFi","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"10+1+1+1+1","di":null,"w":5,"wr":true,"bd":null,"p":4990,"lp":4990,"v":"standard","f":[],"x":"｛華擎 B860 Challenger WiFi｝/ATX/2.5G+Wi-Fi7/註五年/10+1+1+1+1相","h":[["2026-10-14",4990]]},{"b":"ASRock","m":"B860 Steel Legend WiFi","pf":"Intel","so":"1851","cs":"B860","g":5,"ff":"ATX","lan":[2.5],"wf":"yes","ph":"14+1+1+1","di":null,"w":5,"wr":true,"bd":190,"p":8290,"lp":8290,"v":"standard","f":[],"x":"｛華擎 B860 Steel Legend WiFi｝/ATX/2.5G+無線/註五年/14+1+1+1相","h":[["2025-01-16",8290],["2025-01-23",null],["2025-01-26",8290]]},{"b":"ASUS","m":"Z890 MAX GAMING WIFI7","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"12+1+2+1","di":null,"w":null,"wr":false,"bd":null,"p":6990,"lp":6990,"v":"standard","f":[],"x":"｛華碩 Z890 MAX GAMING WIFI7｝/ATX/2.5G+Wi-Fi7/12+1+2+1相","h":[["2025-12-13",7490],["2026-08-10",6490],["2026-09-10",6990]]},{"b":"ASUS","m":"PRIME Z890-P WIFI-CSM","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"14+1+2","di":null,"w":4,"wr":true,"bd":null,"p":7490,"lp":7490,"v":"standard","f":[],"x":"｛華碩 PRIME Z890-P WIFI-CSM｝/ATX/2.5G+Wi-Fi7/註四年/14+1+2相","h":[["2025-01-07",8490],["2025-03-29",7990],["2025-06-04",7490],["2025-08-30",8490],["2026-04-02",7590],["2026-05-03",8490],["2026-09-10",7490]]},{"b":"ASUS","m":"Z890 AYW GAMING WIFI W","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[2.5],"wf":"yes","ph":"12+1+2","di":null,"w":5,"wr":true,"bd":null,"p":8700,"lp":8990,"v":"standard","f":["hot"],"x":"｛華碩 Z890 AYW GAMING WIFI W｝/ATX/2.5G+無線/註五年/白色/12+1+2相.獨家","h":[["2025-01-07",9990],["2025-03-08",8990],["2025-12-04",9990],["2026-04-19",8990],["2026-12-12",8700]]},{"b":"ASUS","m":"TUF GAMING Z890-PRO WIFI","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"16+1+2","di":null,"w":5,"wr":true,"bd":null,"p":9990,"lp":9990,"v":"standard","f":[],"x":"｛華碩 TUF GAMING Z890-PRO WIFI｝/ATX/2.5G+Wi-Fi7/註五年/銀白版/16+1+2相","h":[["2025-01-07",10990],["2025-05-07",9990],["2025-11-30",10990],["2026-09-10",null],["2026-10-01",9990]]},{"b":"ASUS","m":"ROG STRIX Z890-A GAMING WIFI","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"16+1+2","di":null,"w":null,"wr":false,"bd":100,"p":12990,"lp":12990,"v":"standard","f":[],"x":"｛華碩 ROG STRIX Z890-A GAMING WIFI｝/ATX/2.5G+Wi-Fi7/銀白版/16+1+2相","h":[["2025-01-07",12990]]},{"b":"ASUS","m":"ROG STRIX Z890-F GAMING WIFI","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"16+1+2","di":null,"w":null,"wr":false,"bd":100,"p":14990,"lp":14990,"v":"standard","f":[],"x":"｛華碩 ROG STRIX Z890-F GAMING WIFI｝/ATX/2.5G+Wi-Fi7/16+1+2相","h":[["2025-01-07",14990],["2026-08-10",14000],["2026-09-12",14990]]},{"b":"ASUS","m":"ProArt Z890-CREATOR WIFI","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[10,2.5],"wf":"7","ph":"16+1+2","di":null,"w":null,"wr":false,"bd":100,"p":15990,"lp":15990,"v":"standard","f":[],"x":"｛華碩 ProArt Z890-CREATOR WIFI｝/ATX/Marvell10G+2.5G+Wi-Fi7/16+1+2相","h":[["2025-01-07",14990],["2026-09-18",15990]]},{"b":"ASUS","m":"ROG MAXIMUS Z890 HERO","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[5,2.5],"wf":"7","ph":"22+1+2+2","di":null,"w":null,"wr":false,"bd":null,"p":19700,"lp":20990,"v":"standard","f":["hot"],"x":"｛華碩 ROG MAXIMUS Z890 HERO｝/ATX/5G+2.5G+Wi-Fi7/22+1+2+2相","h":[["2025-01-07",20990],["2026-12-12",19700]]},{"b":"GIGABYTE","m":"Z890I AORUS ULTRA","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"Mini-ITX","lan":[2.5],"wf":"7","ph":"8+1+2","di":null,"w":5,"wr":true,"bd":null,"p":10990,"lp":10990,"v":"standard","f":[],"x":"｛技嘉 Z890I AORUS ULTRA｝Mini-ITX/2.5G+Wi-Fi7+註五年/8+1+2相 *優惠至12/31","h":[["2025-03-05",11990],["2026-10-14",10990]]},{"b":"GIGABYTE","m":"Z890M GAMING X","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"8+1+2","di":null,"w":5,"wr":true,"bd":null,"p":5990,"lp":5990,"v":"standard","f":[],"x":"｛技嘉 Z890M GAMING X｝M-ATX/2.5G/註五年/8+1+2相 *優惠至 12/31","h":[["2025-11-06",6990],["2026-05-17",6890],["2026-10-14",5890],["2026-12-12",5990]]},{"b":"GIGABYTE","m":"Z890M FORCE DUO X WIFI7","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"M-ATX","lan":[5],"wf":"7","ph":"12+1+2","di":null,"w":5,"wr":true,"bd":null,"p":6990,"lp":6990,"v":"standard","f":[],"x":"｛技嘉 Z890M FORCE DUO X WIFI7｝M-ATX/5G+Wi-Fi7/註五年/12+1+2相 *優惠至12/31","h":[["2026-07-31",7990],["2026-10-14",6990]]},{"b":"GIGABYTE","m":"Z890 EAGLE WIFI7 PLUS","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"14+1+2","di":null,"w":4,"wr":true,"bd":190,"p":7290,"lp":7290,"v":"standard","f":[],"x":"｛技嘉 Z890 EAGLE WIFI7 PLUS｝/ATX/2.5G+Wi-Fi7/註四年/14+1+2相*優惠至12/31","h":[["2026-04-02",8290],["2026-12-12",7290]]},{"b":"GIGABYTE","m":"Z890 GAMING X WIFI7","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"16+1+2","di":null,"w":5,"wr":true,"bd":null,"p":8290,"lp":8290,"v":"standard","f":[],"x":"｛技嘉 Z890 GAMING X WIFI7｝/ATX/2.5G+Wi-Fi7/註五年/16+1+2相 *優惠至12/31","h":[["2025-01-07",9290],["2026-10-14",8290]]},{"b":"GIGABYTE","m":"Z890 AORUS ELITE WIFI7 PLUS","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[5,2.5],"wf":"7","ph":"16+1+2","di":null,"w":5,"wr":true,"bd":null,"p":8990,"lp":8990,"v":"standard","f":[],"x":"｛技嘉 Z890 AORUS ELITE WIFI7 PLUS｝/ATX/5G+2.5G+Wi-Fi7/註五年/16+1+2相 *優惠至12/31","h":[["2026-07-31",9990],["2026-10-14",8990]]},{"b":"GIGABYTE","m":"Z890 AORUS ELITE WIFI7 ICE","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"16+1+2","di":null,"w":null,"wr":false,"bd":null,"p":8990,"lp":8990,"v":"standard","f":["hot"],"x":"｛技嘉 Z890 AORUS ELITE WIFI7 ICE｝冰魄白/ATX/2.5G+Wi-Fi7/16+1+2相-獨家 *優惠至12/31","h":[["2025-01-07",9990],["2025-07-20",9490],["2026-10-14",8490],["2026-11-03",8990]]},{"b":"GIGABYTE","m":"Z890 AORUS ELITE DUO X","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"16+1+2","di":2,"w":5,"wr":true,"bd":null,"p":10490,"lp":10490,"v":"standard","f":[],"x":"｛技嘉 Z890 AORUS ELITE DUO X｝/ATX/5G+Wi-Fi7/註五年/2DIMM/16+1+2相 *優惠至12/31","h":[["2026-03-21",11490],["2026-05-17",10990],["2026-06-09",11490],["2026-10-14",10490]]},{"b":"GIGABYTE","m":"Z890 AORUS PRO ICE","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"16+1+2","di":null,"w":5,"wr":true,"bd":null,"p":11990,"lp":11990,"v":"standard","f":[],"x":"｛技嘉 Z890 AORUS PRO ICE｝冰魄白/ATX/5G+Wi-Fi7/註五年/16+1+2相 *優惠至12/31","h":[["2025-01-07",13990],["2025-09-12",12990],["2025-09-24",10990],["2025-11-02",12990],["2026-06-09",null],["2026-08-04",12990],["2026-10-14",11990]]},{"b":"GIGABYTE","m":"Z890 AORUS MASTER","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[10],"wf":"7","ph":"18+1+2","di":null,"w":5,"wr":true,"bd":null,"p":16990,"lp":16990,"v":"standard","f":[],"x":"｛技嘉 Z890 AORUS MASTER｝/ATX/10G+Wi-Fi7/註五年/18+1+2相 *優惠至12/31","h":[["2025-01-07",17990],["2026-10-14",16990]]},{"b":"GIGABYTE","m":"Z890 AORUS XTREME AI TOP","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"E-ATX","lan":[10,10],"wf":"7","ph":"22+1+2","di":null,"w":null,"wr":false,"bd":null,"p":33990,"lp":33990,"v":"standard","f":[],"x":"｛技嘉 Z890 AORUS XTREME AI TOP(E-ATX/2*10G+Wi-Fi7/22+1+2相 *優惠至12/31","h":[["2025-01-07",34990],["2026-08-10",33900],["2026-10-14",32900],["2026-11-03",33990]]},{"b":"MSI","m":"MPG Z890I EDGE TI WIFI","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"Mini-ITX","lan":[5],"wf":"7","ph":"10+1+1+1","di":null,"w":5,"wr":true,"bd":290,"p":11590,"lp":11590,"v":"standard","f":[],"x":"｛微星 MPG Z890I EDGE TI WIFI｝Mini-ITX/Killer 5G+Wi-Fi7/註五年/10+1+1+1相","h":[["2025-01-21",11290],["2025-05-07",10990],["2026-09-12",11590]]},{"b":"MSI","m":"PRO Z890-S WIFI6E","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[2.5],"wf":"6E","ph":"12+1+1+1","di":null,"w":4,"wr":true,"bd":90,"p":7390,"lp":7390,"v":"standard","f":[],"x":"｛微星 PRO Z890-S WIFI6E｝/ATX/2.5G+無線/註四年/12+1+1+1相","h":[["2026-10-16",7390]]},{"b":"MSI","m":"PRO Z890-S WIFI","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"12+1+1+1","di":null,"w":4,"wr":true,"bd":190,"p":7490,"lp":7490,"v":"standard","f":[],"x":"｛微星 PRO Z890-S WIFI｝/ATX/2.5G+Wi-Fi7/註四年/12+1+1+1相","h":[["2025-01-07",7590],["2025-05-07",6990],["2026-09-12",7490],["2026-11-11",7090],["2026-12-17",7490]]},{"b":"MSI","m":"PRO Z890-S WIFI WHITE","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"12+1+1+1","di":null,"w":null,"wr":false,"bd":90,"p":7490,"lp":7490,"v":"standard","f":["hot"],"x":"｛微星 PRO Z890-S WIFI WHITE｝/ATX/2.5G+Wi-Fi7/雪白版/12+1+1+1相","h":[["2025-01-07",7590],["2025-05-07",6990],["2026-09-12",7490]]},{"b":"MSI","m":"PRO Z890-S WIFI PZ","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"12+1+1+1","di":null,"w":null,"wr":false,"bd":190,"p":7990,"lp":7990,"v":"standard","f":[],"x":"｛微星 PRO Z890-S WIFI PZ｝背插/ATX/2.5G+Wi-Fi7/銀/12+1+1+1相","h":[["2025-10-23",7590],["2026-09-12",7990]]},{"b":"MSI","m":"PRO Z890-P WIFI","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"14+1+1+1","di":null,"w":4,"wr":true,"bd":190,"p":8490,"lp":8490,"v":"standard","f":[],"x":"｛微星 PRO Z890-P WIFI｝/ATX/5G+Wi-Fi7/註四年/14+1+1+1相","h":[["2025-01-07",8190],["2025-04-26",null],["2025-04-30",8190],["2025-05-07",7990],["2026-09-12",8490],["2026-12-12",7990],["2026-12-17",8490]]},{"b":"MSI","m":"PRO Z890-A WIFI","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"16+1+1+1","di":null,"w":4,"wr":true,"bd":290,"p":8990,"lp":8990,"v":"standard","f":[],"x":"｛微星 PRO Z890-A WIFI｝/ATX/5G+Wi-Fi7/註四年/16+1+1+1相","h":[["2025-01-07",9190],["2025-05-07",8490],["2026-09-12",8990],["2026-12-12",8390],["2026-12-17",8990]]},{"b":"MSI","m":"Z890 GAMING PLUS WIFI6E","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[5],"wf":"6E","ph":"14+1+1+1","di":null,"w":5,"wr":true,"bd":290,"p":9990,"lp":9990,"v":"standard","f":[],"x":"｛微星 Z890 GAMING PLUS WIFI6E｝/ATX/Killer 5G+無線/註五年/14+1+1+1相","h":[["2026-11-17",9790],["2026-12-17",9990]]},{"b":"MSI","m":"Z890 GAMING PLUS WIFI","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"14+1+1+1","di":null,"w":5,"wr":true,"bd":290,"p":9990,"lp":9990,"v":"standard","f":[],"x":"｛微星 Z890 GAMING PLUS WIFI｝/ATX/Killer 5G+Wi-Fi7/註五年/14+1+1+1相","h":[["2025-01-07",9490],["2025-05-07",8990],["2026-09-12",9990]]},{"b":"MSI","m":"MAG Z890 TOMAHAWK WIFI","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"16+1+1+1","di":null,"w":null,"wr":false,"bd":null,"p":9290,"lp":10990,"v":"standard","f":["hot"],"x":"｛微星 MAG Z890 TOMAHAWK WIFI｝/ATX/Killer 5G+Wi-Fi7/16+1+1+1相*獨家","h":[["2025-01-07",9990],["2026-09-12",10990],["2026-12-12",9290]]},{"b":"MSI","m":"MPG Z890 EDGE TI WIFI","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"16+1+1+1","di":null,"w":5,"wr":true,"bd":290,"p":13490,"lp":13490,"v":"standard","f":[],"x":"｛微星 MPG Z890 EDGE TI WIFI｝/ATX/Killer 5G+Wi-Fi7/註五年/16+1+1+1相","h":[["2025-01-07",12490],["2026-09-12",13490]]},{"b":"MSI","m":"MPG Z890 CARBON WIFI","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[5,2.5],"wf":"7","ph":"20+1+1+1","di":null,"w":5,"wr":true,"bd":290,"p":15990,"lp":15990,"v":"standard","f":[],"x":"｛微星 MPG Z890 CARBON WIFI｝/ATX/Killer5G+Intel2.5G+Wi-Fi7/註五年/20+1+1+1相","h":[["2025-01-07",14690],["2026-09-12",15990]]},{"b":"MSI","m":"MEG Z890 UNIFY-X","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"20+2+1+1","di":null,"w":5,"wr":true,"bd":290,"p":18990,"lp":18990,"v":"standard","f":[],"x":"｛微星 MEG Z890 UNIFY-X｝/ATX/Killer5G+Wi-Fi7/註五年/20+2+1+1相","h":[["2025-01-07",18190],["2025-05-11",17690],["2026-09-12",18990]]},{"b":"MSI","m":"MEG Z890 ACE","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[10],"wf":"7","ph":"24+2+1+1","di":null,"w":5,"wr":true,"bd":100,"p":19990,"lp":19990,"v":"standard","f":[],"x":"｛微星 MEG Z890 ACE｝/ATX/10G+Wi-Fi7/註五年/24+2+1+1相","h":[["2025-01-07",19490],["2025-05-11",18990],["2026-09-12",19990]]},{"b":"MSI","m":"MEG Z890 GODLIKE","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"E-ATX","lan":[10,5],"wf":"7","ph":"26+2+1","di":null,"w":5,"wr":true,"bd":300,"p":35990,"lp":35990,"v":"standard","f":[],"x":"｛微星 MEG Z890 GODLIKE｝E-ATX/10G+Killer 5G+Wi-Fi7/註五年/26+2+1相","h":[["2025-02-27",34900],["2025-08-03",31900],["2025-08-30",34900],["2026-09-12",35990]]},{"b":"ASRock","m":"Z890I Nova WiFi","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"Mini-ITX","lan":[5],"wf":"7","ph":"12+1+1+1+1","di":null,"w":5,"wr":true,"bd":100,"p":11890,"lp":11890,"v":"standard","f":[],"x":"｛華擎 Z890I Nova WiFi｝Mini-ITX/5G+Wi-Fi7/註五年/12+1+1+1+1相","h":[["2025-01-16",11990],["2026-01-11",9990],["2026-04-13",11890]]},{"b":"ASRock","m":"Z890M Riptide WiFi","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"16+1+1","di":null,"w":5,"wr":true,"bd":100,"p":7990,"lp":7990,"v":"standard","f":[],"x":"｛華擎 Z890M Riptide WiFi｝M-ATX/Killer 2.5G+無線/註五年/16+1+1相","h":[["2025-01-07",9590],["2025-06-25",8990],["2025-07-20",9590],["2026-01-11",7990]]},{"b":"ASRock","m":"Z890 Nova WiFi","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[5,2.5],"wf":"7","ph":"20+1+2","di":null,"w":5,"wr":true,"bd":null,"p":12590,"lp":12590,"v":"standard","f":[],"x":"｛華擎 Z890 Nova WiFi｝/ATX/5G+Killer 2.5G+Wi-Fi7/註五年/20+1+2相 *尾盤","h":[["2025-01-07",14590],["2025-06-25",12990],["2025-07-20",14590],["2026-01-11",12990],["2026-10-21",12590]]},{"b":"ASRock","m":"Z890 Taichi Lite","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[5,2.5],"wf":"7","ph":"20+1+2","di":null,"w":5,"wr":true,"bd":null,"p":13990,"lp":13990,"v":"standard","f":[],"x":"｛華擎 Z890 Taichi Lite｝/ATX/5G+Dragon 2.5G+Wi-Fi7/註五年/20+1+2相","h":[["2025-01-07",16990],["2025-06-25",15390],["2025-07-20",16990],["2025-12-13",14990],["2026-01-11",13990]]},{"b":"ASRock","m":"Z890 Taichi","pf":"Intel","so":"1851","cs":"Z890","g":5,"ff":"ATX","lan":[5,2.5],"wf":"7","ph":"20+1+2","di":null,"w":5,"wr":true,"bd":100,"p":14990,"lp":14990,"v":"standard","f":[],"x":"｛華擎 Z890 Taichi｝/ATX/5G+Dragon 2.5G+Wi-Fi7/註五年/20+1+2相","h":[["2025-01-07",17990],["2025-06-25",16390],["2025-07-20",17990],["2025-12-13",15990],["2026-01-11",14990]]},{"b":"ASUS","m":"H110M-K","pf":"Intel","so":"1151","cs":"H110","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":null,"di":null,"w":4,"wr":true,"bd":null,"p":2990,"lp":2990,"v":"standard","f":[],"x":"｛華碩 H110M-K｝M-ATX/1A1D/U3/LAN 1G/全固/註四年/D-SUB+DVI輸出","h":[["2025-01-07",2490],["2025-10-07",2790],["2026-09-10",2990]]},{"b":"ASUS","m":"PRIME H310M-K","pf":"Intel","so":"1151","cs":"H310","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":null,"di":null,"w":4,"wr":true,"bd":null,"p":2990,"lp":2990,"v":"standard","f":[],"x":"｛華碩 PRIME H310M-K｝M-ATX/1A1D/LAN 1G/註四年D-SUB+DVI輸出","h":[["2025-01-07",2490],["2025-10-07",2790],["2026-09-10",2990]]},{"b":"ASUS","m":"PRIME H510M-K","pf":"Intel","so":"1200","cs":"H510","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":null,"di":null,"w":4,"wr":true,"bd":200,"p":2990,"lp":2990,"v":"standard","f":[],"x":"｛華碩 PRIME H510M-K｝M-ATX/1A1H/Intel 1G/註四年/D-SUB+HDMI輸出","h":[["2025-01-07",2790],["2026-09-10",null],["2026-10-01",2990]]},{"b":"ASUS","m":"PRIME A520M-K/CSM","pf":"AMD","so":"AM4","cs":"A520","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"6","di":null,"w":4,"wr":true,"bd":50,"p":2090,"lp":2090,"v":"standard","f":["hot"],"x":"｛華碩 PRIME A520M-K/CSM｝M-ATX/1A1H/LAN 1G/註四年/D-SUB+HDMI輸出/6相","h":[["2025-03-06",1990],["2026-05-03",2090]]},{"b":"GIGABYTE","m":"A520M K V2","pf":"AMD","so":"AM4","cs":"A520","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"6+1","di":2,"w":4,"wr":true,"bd":null,"p":2090,"lp":2090,"v":"standard","f":[],"x":"｛技嘉 A520M K V2｝M-ATX/1A1H/LAN 1G/註四年/2DIMM/D-SUB+HDMI輸出/6+1相","h":[["2025-01-07",1990],["2026-09-16",2090]]},{"b":"GIGABYTE","m":"A520M H ARGB","pf":"AMD","so":"AM4","cs":"A520","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"6+1","di":2,"w":4,"wr":true,"bd":null,"p":2090,"lp":2090,"v":"standard","f":[],"x":"｛技嘉 A520M H ARGB｝M-ATX/LAN 1G/註四年/2DIMM/HDMI+Display輸出/6+1相","h":[["2026-01-30",1990],["2026-08-26",null],["2026-09-10",1990],["2026-09-16",2090]]},{"b":"MSI","m":"PRO A520M-S","pf":"AMD","so":"AM4","cs":"A520","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"6","di":2,"w":4,"wr":true,"bd":null,"p":1990,"lp":1990,"v":"standard","f":[],"x":"｛微星 PRO A520M-S｝M-ATX/LAN 1G/註四年/2DIMM/6相","h":[["2026-10-16",1990]]},{"b":"MSI","m":"A520M-A PRO","pf":"AMD","so":"AM4","cs":"A520","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"6","di":2,"w":4,"wr":true,"bd":100,"p":2090,"lp":2090,"v":"standard","f":[],"x":"｛微星 A520M-A PRO｝M-ATX/1D1H/LAN 1G/註四年/2DIMM/DVI+HDMI輸出/6相","h":[["2025-01-07",1990],["2025-05-11",1890],["2026-04-13",2090],["2026-08-26",1990],["2026-10-01",1890],["2026-10-16",2090],["2026-10-21",1890],["2026-12-12",1790],["2026-12-15",1890],["2026-12-17",2090]]},{"b":"ASRock","m":"A520M-ITX/ac","pf":"AMD","so":"AM4","cs":"A520","g":4,"ff":"Mini-ITX","lan":[1],"wf":null,"ph":"8","di":null,"w":4,"wr":true,"bd":null,"p":3390,"lp":3390,"v":"standard","f":[],"x":"｛華擎 A520M-ITX/ac｝Mini-ITX/1H1P/LAN 1G/ac+BT/註四年/HDMI+Display輸出/8相","h":[["2025-01-07",3390]]},{"b":"ASRock","m":"A520M-HVS","pf":"AMD","so":"AM4","cs":"A520","g":4,"ff":"M-ATX","lan":[],"wf":null,"ph":"6","di":null,"w":4,"wr":true,"bd":null,"p":1790,"lp":1790,"v":"standard","f":[],"x":"｛華擎 A520M-HVS｝M-ATX/1A1H/Realtek LAN/註四年/D-SUB+HDMI輸出/6相","h":[["2026-02-11",1890],["2026-08-26",1650],["2026-12-12",1790]]},{"b":"ASUS","m":"PRIME B550M-K ARGB-CSM","pf":"AMD","so":"AM4","cs":"B550","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"4+2","di":2,"w":4,"wr":true,"bd":null,"p":2490,"lp":2490,"v":"standard","f":[],"x":"｛華碩 PRIME B550M-K ARGB-CSM｝M-ATX/LAN 1G/2DIMM/註四年/4+2相","h":[["2025-01-07",2590],["2026-05-03",2690],["2026-10-06",2490]]},{"b":"ASUS","m":"PRIME B550M-K WIFI","pf":"AMD","so":"AM4","cs":"B550","g":4,"ff":"M-ATX","lan":[1],"wf":"6","ph":"4+2","di":2,"w":4,"wr":true,"bd":100,"p":2890,"lp":2890,"v":"standard","f":[],"x":"｛華碩 PRIME B550M-K WIFI｝M-ATX/LAN 1G+Wi-Fi 6/註四年/2DIMM/4+2相","h":[["2026-06-12",2890]]},{"b":"ASUS","m":"TUF GAMING B550M-PLUS","pf":"AMD","so":"AM4","cs":"B550","g":4,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"8+2","di":null,"w":5,"wr":true,"bd":100,"p":3390,"lp":3390,"v":"standard","f":[],"x":"｛華碩 TUF GAMING B550M-PLUS｝M-ATX/1H1P/2.5G/註五年/8+2相","h":[["2025-01-07",3290],["2025-06-04",null],["2026-02-08",3090],["2026-05-06",3190],["2026-07-27",null],["2026-07-31",3190],["2026-09-10",3390]]},{"b":"ASUS","m":"TUF GAMING B550M-PLUS WIFI II","pf":"AMD","so":"AM4","cs":"B550","g":4,"ff":"M-ATX","lan":[2.5],"wf":"6","ph":"8+2","di":null,"w":5,"wr":true,"bd":100,"p":3790,"lp":3790,"v":"standard","f":[],"x":"｛華碩 TUF GAMING B550M-PLUS WIFI II｝M-ATX/R 2.5G+Wi-Fi 6/註五年/8+2相","h":[["2026-02-08",3490],["2026-05-06",3590],["2026-07-08",null],["2026-07-29",3590],["2026-09-10",3790]]},{"b":"GIGABYTE","m":"B550M H ARGB","pf":"AMD","so":"AM4","cs":"B550","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"4+2","di":2,"w":4,"wr":true,"bd":100,"p":2490,"lp":2490,"v":"standard","f":[],"x":"｛技嘉 B550M H ARGB｝M-ATX/LAN 1G/註四年/2DIMM/4+2相","h":[["2026-01-30",2490],["2026-08-26",null],["2026-09-10",2490]]},{"b":"GIGABYTE","m":"B550M K","pf":"AMD","so":"AM4","cs":"B550","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"4+2","di":4,"w":4,"wr":true,"bd":null,"p":2690,"lp":2690,"v":"standard","f":["hot"],"x":"｛技嘉 B550M K｝M-ATX/1H1P/LAN 1G/註四年/4DIMM/4+2相","h":[["2025-01-07",2490],["2026-03-05",2690]]},{"b":"GIGABYTE","m":"B550M AORUS ELITE","pf":"AMD","so":"AM4","cs":"B550","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"5+3","di":null,"w":5,"wr":true,"bd":null,"p":2990,"lp":2990,"v":"standard","f":[],"x":"｛技嘉 B550M AORUS ELITE｝M-ATX/1D1H/LAN 1G/註五年/5+3相","h":[["2025-01-07",3190],["2025-07-20",2990]]},{"b":"GIGABYTE","m":"B550M GAMING X WIFI6","pf":"AMD","so":"AM4","cs":"B550","g":4,"ff":"M-ATX","lan":[1],"wf":"6","ph":"5+3","di":null,"w":5,"wr":true,"bd":null,"p":3490,"lp":3490,"v":"standard","f":[],"x":"｛技嘉 B550M GAMING X WIFI6｝M-ATX/LAN 1G+無線/註五年/5+3相 *優惠至12/31","h":[["2025-06-25",2990],["2026-01-30",null],["2026-02-08",2990],["2026-09-10",3390],["2026-09-16",3690],["2026-12-12",3490]]},{"b":"MSI","m":"PRO B550M-B","pf":"AMD","so":"AM4","cs":"B550","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"4+2","di":2,"w":4,"wr":true,"bd":190,"p":2690,"lp":2690,"v":"standard","f":[],"x":"｛微星 PRO B550M-B｝M-ATX/LAN 1G/註四年/2DIMM/4+2相","h":[["2026-04-21",3190],["2026-08-18",2590],["2026-09-12",2690]]},{"b":"MSI","m":"PRO B550M-P","pf":"AMD","so":"AM4","cs":"B550","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"4+2+1","di":4,"w":4,"wr":true,"bd":null,"p":2790,"lp":2790,"v":"standard","f":[],"x":"｛微星 PRO B550M-P｝M-ATX/LAN 1G/註四年/4DIMM/4+2+1相","h":[["2026-08-26",2690],["2026-09-12",2790]]},{"b":"MSI","m":"PRO B550M-P WIFI6E","pf":"AMD","so":"AM4","cs":"B550","g":4,"ff":"M-ATX","lan":[1],"wf":"6E","ph":"4+2+1","di":4,"w":4,"wr":true,"bd":null,"p":3090,"lp":3090,"v":"standard","f":[],"x":"｛微星 PRO B550M-P WIFI6E｝M-ATX/LAN 1G+無線/註四年/4DIMM/4+2+1相","h":[["2026-08-26",2990],["2026-09-12",3090],["2026-10-04",2990],["2026-10-16",3090]]},{"b":"MSI","m":"B550M PRO-VDH WIFI","pf":"AMD","so":"AM4","cs":"B550","g":4,"ff":"M-ATX","lan":[],"wf":"yes","ph":"4+2+1","di":null,"w":4,"wr":true,"bd":null,"p":3390,"lp":3390,"v":"standard","f":[],"x":"｛微星 B550M PRO-VDH WIFI｝M-ATX/Realtek LAN+ac/註四年/4+2+1相","h":[["2025-05-24",3190],["2025-12-20",null],["2026-04-21",3090],["2026-08-26",2990],["2026-09-12",3390]]},{"b":"MSI","m":"B550M GAMING PLUS WIFI6E","pf":"AMD","so":"AM4","cs":"B550","g":4,"ff":"M-ATX","lan":[1],"wf":"6E","ph":"4+2+1","di":null,"w":5,"wr":true,"bd":null,"p":3990,"lp":3990,"v":"standard","f":[],"x":"｛微星 B550M GAMING PLUS WIFI6E｝M-ATX/LAN 1G+無線/註五年/4+2+1相","h":[["2026-08-26",3590],["2026-09-12",3990]]},{"b":"ASRock","m":"B550M-ITX/ac","pf":"AMD","so":"AM4","cs":"B550","g":4,"ff":"Mini-ITX","lan":[1],"wf":null,"ph":"8","di":null,"w":4,"wr":true,"bd":100,"p":3990,"lp":3990,"v":"standard","f":[],"x":"｛華擎 B550M-ITX/ac｝ITX/1H1P/LAN 1G/ac+BT/註四年/8相","h":[["2025-01-23",3990]]},{"b":"ASRock","m":"B550M-HDV","pf":"AMD","so":"AM4","cs":"B550","g":4,"ff":"M-ATX","lan":[1],"wf":null,"ph":"6","di":null,"w":4,"wr":true,"bd":null,"p":2890,"lp":2890,"v":"standard","f":[],"x":"｛華擎 B550M-HDV｝M-ATX/1A1D1H/LAN 1G/註四年/6相","h":[["2026-10-06",2890]]},{"b":"ASRock","m":"A620AM-HVS","pf":"AMD","so":"AM5","cs":"A620","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"4+1+1","di":2,"w":4,"wr":true,"bd":null,"p":2590,"lp":2590,"v":"standard","f":[],"x":"｛華擎 A620AM-HVS｝M-ATX/LAN 1G/註四年/2DIMM/D-SUB+HDMI輸出/4+1+1相","h":[["2025-06-25",2590]]},{"b":"ASUS","m":"PRIME B650M-F-CSM","pf":"AMD","so":"AM5","cs":"B650","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"9","di":2,"w":4,"wr":true,"bd":100,"p":2790,"lp":2790,"v":"standard","f":[],"x":"｛華碩 PRIME B650M-F-CSM｝M-ATX/LAN 1G/註四年/2DIMM/9相","h":[["2025-01-07",2990],["2025-07-20",null],["2025-08-30",2990],["2026-09-12",3090],["2026-10-06",2790]]},{"b":"ASUS","m":"PRIME B650M-R-CSM","pf":"AMD","so":"AM5","cs":"B650","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"8+1","di":2,"w":4,"wr":true,"bd":null,"p":2890,"lp":3090,"v":"standard","f":[],"x":"｛華碩 PRIME B650M-R-CSM｝M-ATX/Realtek 2.5G/註四年/2DIMM/8+1相","h":[["2025-10-23",3090],["2026-12-12",2890]]},{"b":"ASUS","m":"B650M-AYW WIFI","pf":"AMD","so":"AM5","cs":"B650","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"11","di":2,"w":5,"wr":true,"bd":null,"p":3790,"lp":3790,"v":"standard","f":[],"x":"｛華碩 B650M-AYW WIFI｝M-ATX/2.5G+無線/註五年/2DIMM/11相","h":[["2025-01-07",3990],["2026-07-08",3490],["2026-09-10",3790],["2026-09-15",null],["2026-11-17",3790]]},{"b":"ASUS","m":"TUF GAMING B650M-E WIFI","pf":"AMD","so":"AM5","cs":"B650","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"8+2+1","di":null,"w":5,"wr":true,"bd":null,"p":4290,"lp":4290,"v":"standard","f":[],"x":"｛華碩 TUF GAMING B650M-E WIFI｝M-ATX/2.5G+無線/註五年/8+2+1相","h":[["2025-01-07",4090],["2025-03-29",4290],["2025-06-04",4090],["2026-04-02",3990],["2026-09-10",4290]]},{"b":"ASUS","m":"TUF GAMING B650M-PLUS","pf":"AMD","so":"AM5","cs":"B650","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"12+2+2","di":null,"w":5,"wr":true,"bd":null,"p":4390,"lp":4390,"v":"standard","f":["hot"],"x":"｛華碩 TUF GAMING B650M-PLUS｝M-ATX/2.5G/註五年/12+2+2相 獨家","h":[["2025-01-07",4090],["2025-03-29",4190],["2026-01-14",4090],["2026-09-10",4390]]},{"b":"ASUS","m":"TUF GAMING B650M-PLUS WIFI","pf":"AMD","so":"AM5","cs":"B650","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"12+2+2","di":null,"w":5,"wr":true,"bd":null,"p":4690,"lp":4690,"v":"standard","f":[],"x":"｛華碩 TUF GAMING B650M-PLUS WIFI｝M-ATX/2.5G+無線/註五年/12+2+2相","h":[["2025-01-07",4990],["2026-01-14",4790],["2026-08-04",4390],["2026-09-10",4690]]},{"b":"ASUS","m":"TUF GAMING B650-E WIFI","pf":"AMD","so":"AM5","cs":"B650","g":5,"ff":"ATX","lan":[2.5],"wf":"yes","ph":"8+2+2","di":null,"w":5,"wr":true,"bd":null,"p":4690,"lp":4690,"v":"standard","f":[],"x":"｛華碩 TUF GAMING B650-E WIFI｝/ATX/2.5G+無線/註五年/8+2+2相","h":[["2025-01-07",4990],["2025-02-17",null],["2025-02-20",4990],["2026-08-04",4490],["2026-09-10",4690]]},{"b":"ASUS","m":"TUF GAMING B650-PLUS WIFI","pf":"AMD","so":"AM5","cs":"B650","g":5,"ff":"ATX","lan":[2.5],"wf":"yes","ph":"12+2","di":null,"w":null,"wr":false,"bd":null,"p":4990,"lp":4990,"v":"standard","f":[],"x":"｛華碩 TUF GAMING B650-PLUS WIFI｝/ATX/2.5G+無線/12+2相","h":[["2025-01-16",5490],["2025-03-29",5790],["2025-11-30",null],["2025-12-04",5790],["2026-03-01",5490],["2026-03-05",5790],["2026-04-02",5490],["2026-07-08",4990]]},{"b":"ASUS","m":"ROG STRIX B650-A GAMING WIFI","pf":"AMD","so":"AM5","cs":"B650","g":5,"ff":"ATX","lan":[2.5],"wf":"yes","ph":"12+2+1","di":null,"w":null,"wr":false,"bd":null,"p":5490,"lp":5490,"v":"standard","f":[],"x":"｛華碩 ROG STRIX B650-A GAMING WIFI｝/ATX/Intel2.5G+無線/12+2+1相","h":[["2025-01-07",5990],["2025-07-04",5490]]},{"b":"GIGABYTE","m":"B650M H","pf":"AMD","so":"AM5","cs":"B650","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"5+2+2","di":2,"w":4,"wr":true,"bd":null,"p":2990,"lp":2990,"v":"standard","f":[],"x":"｛技嘉 B650M H｝M-ATX/LAN 1G/註四年/2DIMM/5+2+2相","h":[["2025-01-07",2990]]},{"b":"GIGABYTE","m":"B650EM FORCE WIFI6E","pf":"AMD","so":"AM5","cs":"B650E","g":5,"ff":"M-ATX","lan":[2.5],"wf":"6E","ph":"8+2+2","di":null,"w":5,"wr":true,"bd":null,"p":4190,"lp":4190,"v":"standard","f":["hot"],"x":"｛技嘉 B650EM FORCE WIFI6E｝M-ATX/2.5G+無線/註五年/8+2+2相 *優惠至12/31","h":[["2025-12-20",3990],["2026-09-10",4190],["2026-09-16",4490],["2026-10-01",3990],["2026-10-04",4490],["2026-12-12",4190]]},{"b":"GIGABYTE","m":"B650E EAGLE WIFI6E","pf":"AMD","so":"AM5","cs":"B650E","g":5,"ff":"ATX","lan":[2.5],"wf":"6E","ph":"8+2+2","di":null,"w":4,"wr":true,"bd":100,"p":4990,"lp":4990,"v":"standard","f":[],"x":"｛技嘉 B650E EAGLE WIFI6E｝/ATX/2.5G+無線/註四年/8+2+2相","h":[["2025-12-20",4990]]},{"b":"MSI","m":"PRO B650M-B","pf":"AMD","so":"AM5","cs":"B650","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"6+2+1","di":2,"w":4,"wr":true,"bd":null,"p":2590,"lp":2690,"v":"standard","f":[],"x":"｛微星 PRO B650M-B｝M-ATX/2.5G/註四年/2DIMM/6+2+1相","h":[["2025-01-07",3190],["2025-05-07",3090],["2025-05-11",2590],["2025-11-16",null],["2026-01-30",2590],["2026-09-12",2690],["2026-12-12",2590]]},{"b":"MSI","m":"B650M BOMBER WIFI","pf":"AMD","so":"AM5","cs":"B650","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"6+2+1","di":2,"w":5,"wr":true,"bd":null,"p":3690,"lp":3690,"v":"standard","f":[],"x":"｛微星 B650M BOMBER WIFI｝M-ATX/R2.5G+無線/註五年/2DIMM/6+2+1相","h":[["2026-02-08",3490],["2026-09-12",3690]]},{"b":"MSI","m":"B650M GAMING WIFI","pf":"AMD","so":"AM5","cs":"B650","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"6+2+1","di":2,"w":5,"wr":true,"bd":null,"p":3790,"lp":3790,"v":"standard","f":[],"x":"｛微星 B650M GAMING WIFI｝M-ATX/R2.5G+無線/註五年/2DIMM/6+2+1相","h":[["2025-01-07",3890],["2025-03-31",3690],["2026-09-12",3790]]},{"b":"MSI","m":"B650M GAMING PLUS WIFI","pf":"AMD","so":"AM5","cs":"B650","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"10+2+1","di":null,"w":5,"wr":true,"bd":null,"p":4390,"lp":4390,"v":"standard","f":[],"x":"｛微星 B650M GAMING PLUS WIFI｝M-ATX/2.5G+無線/註五年/10+2+1相","h":[["2025-01-07",3990],["2025-03-31",4390],["2025-05-07",4190],["2025-05-11",4290],["2025-10-23",null],["2026-01-17",4290],["2026-09-12",4390]]},{"b":"MSI","m":"PRO B650-S WIFI","pf":"AMD","so":"AM5","cs":"B650","g":5,"ff":"ATX","lan":[2.5],"wf":"yes","ph":"12+2+1","di":null,"w":5,"wr":true,"bd":null,"p":4290,"lp":4290,"v":"standard","f":[],"x":"｛微星 PRO B650-S WIFI｝/ATX/LAN2.5G+AMD 無線/註五年)12+2+1相","h":[["2025-01-07",3890],["2025-05-11",3990],["2026-02-27",null],["2026-06-21",4990],["2026-07-08",null],["2026-09-10",3890],["2026-09-12",4290],["2026-10-01",3990],["2026-10-06",4290]]},{"b":"ASRock","m":"B650M-H/M.2+","pf":"AMD","so":"AM5","cs":"B650","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"6+1+1","di":2,"w":4,"wr":true,"bd":null,"p":2790,"lp":2790,"v":"standard","f":[],"x":"｛華擎 B650M-H/M.2+｝M-ATX/LAN 1G/註四年/2DIMM/6+1+1相","h":[["2026-03-25",2790]]},{"b":"ASRock","m":"B650M Pro RS","pf":"AMD","so":"AM5","cs":"B650","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"8+2+1","di":null,"w":4,"wr":true,"bd":null,"p":3390,"lp":3390,"v":"standard","f":[],"x":"｛華擎 B650M Pro RS｝M-ATX/2.5G/註四年保/8+2+1相","h":[["2025-01-07",3990],["2025-09-24",3390],["2026-08-26",null],["2026-10-14",3390]]},{"b":"ASRock","m":"B650M PG Lightning WiFi","pf":"AMD","so":"AM5","cs":"B650","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"6+2+1","di":null,"w":4,"wr":true,"bd":null,"p":3690,"lp":3690,"v":"standard","f":[],"x":"｛華擎 B650M PG Lightning WiFi｝M-ATX/2.5G+無線/註四年/6+2+1相","h":[["2025-09-12",3990],["2025-09-24",3690]]},{"b":"ASRock","m":"B650M Pro X3D WIFI","pf":"AMD","so":"AM5","cs":"B650","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"8+2+1","di":null,"w":5,"wr":true,"bd":null,"p":4290,"lp":4290,"v":"standard","f":[],"x":"｛華擎 B650M Pro X3D WIFI｝M-ATX/2.5G+無線/註五年/8+2+1相","h":[["2026-02-11",4290]]},{"b":"ASUS","m":"PRIME B840M-A-CSM","pf":"AMD","so":"AM5","cs":"B840","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"8+2+1","di":null,"w":4,"wr":true,"bd":null,"p":2990,"lp":2990,"v":"standard","f":[],"x":"｛華碩 PRIME B840M-A-CSM｝M-ATX/2.5G/註四年保/8+2+1相","h":[["2025-01-07",3490],["2025-06-25",null],["2025-08-15",3490],["2025-10-07",null],["2026-04-28",3390],["2026-09-18",null],["2026-11-22",2990]]},{"b":"GIGABYTE","m":"B840M H","pf":"AMD","so":"AM5","cs":"B840","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"5+2+2","di":2,"w":4,"wr":true,"bd":null,"p":2690,"lp":2690,"v":"standard","f":[],"x":"｛技嘉 B840M H｝M-ATX/LAN 1G/註四年/2DIMM/5+2+2相 *優惠至12/31","h":[["2026-01-30",3590],["2026-07-08",3190],["2026-11-03",2990],["2026-12-12",2690]]},{"b":"MSI","m":"PRO B840-P WIFI","pf":"AMD","so":"AM5","cs":"B840","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"7+2+1","di":null,"w":4,"wr":true,"bd":null,"p":4590,"lp":4590,"v":"standard","f":[],"x":"｛微星 PRO B840-P WIFI｝/ATX/2.5G+Wi-Fi7/註四年/7+2+1相","h":[["2025-01-16",4490],["2025-05-07",4590]]},{"b":"MSI","m":"B840 GAMING PLUS WIFI","pf":"AMD","so":"AM5","cs":"B840","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"7+2+1","di":null,"w":5,"wr":true,"bd":null,"p":4990,"lp":4990,"v":"standard","f":[],"x":"｛微星 B840 GAMING PLUS WIFI｝/ATX/2.5G+Wi-Fi7/註五年/7+2+1相","h":[["2025-01-16",4990]]},{"b":"ASRock","m":"B840M-HVS","pf":"AMD","so":"AM5","cs":"B840","g":5,"ff":"M-ATX","lan":[1],"wf":null,"ph":"4+1+1","di":2,"w":4,"wr":true,"bd":null,"p":2690,"lp":2690,"v":"standard","f":["hot"],"x":"｛華擎 B840M-HVS｝M-ATX/LAN 1G/註四年保/2DIMM/4+1+1相","h":[["2025-06-25",2990],["2026-09-10",2690]]},{"b":"ASUS","m":"ROG STRIX B850-I GAMING WIFI7 W","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"Mini-ITX","lan":[2.5],"wf":"7","ph":"10+2+1","di":null,"w":5,"wr":true,"bd":null,"p":9990,"lp":9990,"v":"standard","f":[],"x":"｛華碩 ROG STRIX B850-I GAMING WIFI7 W｝ITX/2.5G+Wi-Fi7/註五年/白/10+2+1相","h":[["2026-03-05",9290],["2026-09-10",9990]]},{"b":"ASUS","m":"PRIME B850M-K-CSM","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"8+2+1","di":2,"w":4,"wr":true,"bd":100,"p":3890,"lp":3890,"v":"standard","f":[],"x":"｛華碩 PRIME B850M-K-CSM｝M-ATX/2.5G/註四年保/2DIMM/8+2+1相","h":[["2025-09-12",4490],["2026-08-18",3890],["2026-12-12",3690],["2026-12-15",3890]]},{"b":"ASUS","m":"B850M AYW GAMING WIFI","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"8+2+1","di":null,"w":5,"wr":true,"bd":null,"p":4590,"lp":4990,"v":"standard","f":[],"x":"｛華碩 B850M AYW GAMING WIFI｝M-ATX/2.5G+無線/註五年/8+2+1相","h":[["2025-04-26",4990],["2026-08-10",null],["2026-08-11",4990],["2026-08-18",null],["2026-09-10",4490],["2026-10-06",4690],["2026-11-03",4990],["2026-12-12",4590]]},{"b":"ASUS","m":"TUF GAMING B850M-PLUS II","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"14+2+1","di":null,"w":5,"wr":true,"bd":null,"p":5790,"lp":6290,"v":"standard","f":[],"x":"｛華碩 TUF GAMING B850M-PLUS II｝M-ATX/2.5G/註五年/14+2+1相","h":[["2025-12-17",5990],["2026-07-08",4990],["2026-09-10",5490],["2026-10-06",5690],["2026-11-11",6290],["2026-12-12",5790]]},{"b":"ASUS","m":"TUF GAMING B850M-PLUS WIFI7","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[2.5],"wf":"7","ph":"14+2+1","di":null,"w":5,"wr":true,"bd":null,"p":6600,"lp":6990,"v":"standard","f":[],"x":"｛華碩 TUF GAMING B850M-PLUS WIFI7｝M-ATX/2.5G+Wi-Fi7/註五年/14+2+1相","h":[["2025-09-12",6490],["2026-08-18",null],["2026-08-26",6490],["2026-09-10",6990],["2026-12-12",6600]]},{"b":"ASUS","m":"TUF GAMING B850M-PLUS WIFI7 W","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[2.5],"wf":"7","ph":"14+2+1","di":null,"w":null,"wr":false,"bd":null,"p":6390,"lp":7090,"v":"standard","f":[],"x":"｛華碩 TUF GAMING B850M-PLUS WIFI7 W｝M-ATX/2.5G+Wi-Fi7/14+2+1相/白","h":[["2025-09-12",6590],["2026-03-05",6190],["2026-04-02",6590],["2026-07-08",5990],["2026-08-04",null],["2026-08-11",5990],["2026-09-10",7090],["2026-12-12",6390]]},{"b":"ASUS","m":"B850 MAX GAMING WIFI W","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[2.5],"wf":"yes","ph":"8+2+1","di":null,"w":5,"wr":true,"bd":null,"p":5490,"lp":5490,"v":"standard","f":[],"x":"｛華碩 B850 MAX GAMING WIFI W｝/ATX/2.5G+無線/註五年/銀白.獨家/8+2+1相","h":[["2025-04-04",5490]]},{"b":"ASUS","m":"TUF GAMING B850-PLUS WIFI","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"14+2+1","di":null,"w":5,"wr":true,"bd":null,"p":7090,"lp":7490,"v":"standard","f":[],"x":"｛華碩 TUF GAMING B850-PLUS WIFI｝/ATX/2.5G+Wi-Fi7/註五年/14+2+1相","h":[["2025-01-07",6490],["2025-03-29",null],["2025-04-15",6490],["2025-09-12",6990],["2026-09-10",7490],["2026-12-12",7090]]},{"b":"ASUS","m":"TUF GAMING B850-BTF WIFI W","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"14+2+1","di":null,"w":5,"wr":true,"bd":null,"p":8290,"lp":8290,"v":"standard","f":["hot"],"x":"｛華碩 TUF GAMING B850-BTF WIFI W｝背插/ATX/2.5G+Wi-Fi7/註五年/14+2+1相/白","h":[["2025-05-07",7990],["2026-09-10",8290]]},{"b":"ASUS","m":"TUF GAMING B850-PRO WIFI7 W NEO","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"14+2+1","di":null,"w":null,"wr":false,"bd":null,"p":8290,"lp":8290,"v":"standard","f":[],"x":"｛華碩 TUF GAMING B850-PRO WIFI7 W NEO｝/ATX/2.5G+Wi-Fi7/白/14+2+1相","h":[["2026-03-05",7990],["2026-07-08",7490],["2026-09-10",7990],["2026-10-04",8290]]},{"b":"ASUS","m":"ProArt B850-CREATOR WIFI NEO","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[5,5],"wf":"7","ph":"14+2+1","di":null,"w":5,"wr":true,"bd":null,"p":9490,"lp":9490,"v":"standard","f":[],"x":"｛華碩 ProArt B850-CREATOR WIFI NEO｝/ATX/雙5G+Wi-Fi7/註五年/14+2+1相","h":[["2026-04-13",8490],["2026-09-10",9490]]},{"b":"ASUS","m":"ROG STRIX B850-G GAMING WIFI","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[2.5],"wf":"7","ph":"14+2+1","di":null,"w":null,"wr":false,"bd":null,"p":7490,"lp":7990,"v":"standard","f":[],"x":"｛華碩 ROG STRIX B850-G GAMING WIFI｝白 M-ATX/2.5G+Wi-Fi7/14+2+1相","h":[["2025-06-13",7490],["2026-07-08",6490],["2026-07-29",null],["2026-09-16",7990],["2026-09-18",6990],["2026-10-04",7490],["2026-11-03",7990],["2026-12-12",7490]]},{"b":"ASUS","m":"ROG STRIX B850-A GAMING WIFI7 S NEO","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"14+2+2","di":null,"w":null,"wr":false,"bd":null,"p":8490,"lp":8490,"v":"standard","f":[],"x":"｛華碩 ROG STRIX B850-A GAMING WIFI7 S NEO｝吹雪/ATX/5G+Wi-Fi7/14+2+2相","h":[["2026-03-19",8490]]},{"b":"ASUS","m":"ROG STRIX B850-F GAMING WIFI7 NEO","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"16+2+2","di":null,"w":5,"wr":true,"bd":null,"p":9990,"lp":9990,"v":"standard","f":[],"x":"｛華碩 ROG STRIX B850-F GAMING WIFI7 NEO｝/ATX/5G+Wi-Fi7/註五年/16+2+2相","h":[["2026-03-05",9490],["2026-09-10",9990]]},{"b":"GIGABYTE","m":"B850M FORCE WIFI6E V2","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[2.5],"wf":"6E","ph":"8+2+2","di":null,"w":5,"wr":true,"bd":null,"p":4690,"lp":4690,"v":"standard","f":["hot"],"x":"｛技嘉 B850M FORCE WIFI6E V2｝M-ATX/2.5G+無線/註五年/8+2+2相 *優惠至12/31","h":[["2025-12-20",4490],["2026-09-16",4990],["2026-10-14",4690]]},{"b":"GIGABYTE","m":"B850M GAMING X WIFI6E","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[2.5],"wf":"6E","ph":"10+2+2","di":null,"w":5,"wr":true,"bd":null,"p":6190,"lp":6190,"v":"standard","f":[],"x":"｛技嘉 B850M GAMING X WIFI6E｝M-ATX/2.5G+無線/註五年/10+2+2相 *優惠至12/31","h":[["2025-01-07",5990],["2026-09-16",6490],["2026-10-14",6190]]},{"b":"GIGABYTE","m":"B850M AORUS STEALTH ICE","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[5],"wf":"7","ph":"8+2+2","di":null,"w":5,"wr":true,"bd":null,"p":5690,"lp":5690,"v":"standard","f":[],"x":"｛技嘉 B850M AORUS STEALTH ICE｝背插/M-ATX/5G+Wi-Fi7/註五年/8+2+2相/白 *優惠至12/31","h":[["2026-08-04",5990],["2026-10-14",5690]]},{"b":"GIGABYTE","m":"B850M AORUS ELITE WIFI6E ICE","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[2.5],"wf":"6E","ph":"12+2+2","di":null,"w":null,"wr":false,"bd":null,"p":6490,"lp":6490,"v":"standard","f":[],"x":"｛技嘉 B850M AORUS ELITE WIFI6E ICE｝白 M-ATX/2.5G+無線/12+2+2相 *優惠至12/31","h":[["2025-01-07",6490],["2025-09-12",6190],["2026-09-16",6790],["2026-10-14",6490]]},{"b":"GIGABYTE","m":"B850M AORUS ELITE WIFI7 ICE-P","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[2.5],"wf":"7","ph":"12+2+2","di":null,"w":null,"wr":false,"bd":null,"p":6690,"lp":6690,"v":"standard","f":["hot"],"x":"｛技嘉 B850M AORUS ELITE WIFI7 ICE-P｝雕妹 M-ATX/2.5G+Wi-Fi7/12+2+2相*獨家 *優惠至12/31","h":[["2025-08-03",6490],["2026-10-01",6990],["2026-10-14",6690]]},{"b":"GIGABYTE","m":"B850 EAGLE WIFI6E","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[1],"wf":"6E","ph":"8+2+2","di":null,"w":4,"wr":true,"bd":null,"p":5990,"lp":5990,"v":"standard","f":[],"x":"｛技嘉 B850 EAGLE WIFI6E｝/ATX/1G+無線/註四年/8+2+2相 *優惠至12/31","h":[["2025-01-07",5990],["2026-09-16",6490],["2026-10-14",5990],["2026-10-21",6390],["2026-11-03",5990]]},{"b":"GIGABYTE","m":"B850 GAMING X WIFI6E","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[2.5],"wf":"6E","ph":"12+2+2","di":null,"w":5,"wr":true,"bd":null,"p":6990,"lp":6990,"v":"standard","f":[],"x":"｛技嘉 B850 GAMING X WIFI6E｝/ATX/2.5G+無線/註五年/12+2+2相 *優惠至12/31","h":[["2025-01-07",6990],["2025-07-20",6790],["2026-09-16",7490],["2026-10-14",6990]]},{"b":"GIGABYTE","m":"B850 AORUS ELITE WIFI7","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"14+2+2","di":null,"w":5,"wr":true,"bd":null,"p":7490,"lp":7490,"v":"standard","f":[],"x":"｛技嘉 B850 AORUS ELITE WIFI7｝/ATX/2.5G+Wi-Fi7/註五年/14+2+2相 *優惠至12/31","h":[["2025-01-07",7990],["2026-10-14",7490]]},{"b":"GIGABYTE","m":"B850 AORUS ELITE WIFI7 ICE","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"14+2+2","di":null,"w":5,"wr":true,"bd":null,"p":7490,"lp":7490,"v":"standard","f":[],"x":"｛技嘉 B850 AORUS ELITE WIFI7 ICE｝冰魄白 ATX/2.5G+Wi-Fi7/註五年/14+2+2相 *優惠至12/31","h":[["2025-01-07",7990],["2026-10-14",7490]]},{"b":"GIGABYTE","m":"B850 AORUS STEALTH","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"14+2+2","di":null,"w":5,"wr":true,"bd":null,"p":7790,"lp":7790,"v":"standard","f":[],"x":"｛技嘉 B850 AORUS STEALTH｝背插/ATX/5G+Wi-Fi7/註五年/14+2+2相 *優惠至12/31","h":[["2026-03-21",7990],["2026-10-14",7490],["2026-11-03",7790]]},{"b":"GIGABYTE","m":"B850 AORUS STEALTH ICE","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"14+2+2","di":null,"w":5,"wr":true,"bd":null,"p":7790,"lp":7790,"v":"standard","f":["hot"],"x":"｛技嘉 B850 AORUS STEALTH ICE｝背插/ATX/5G+Wi-Fi7/白/註五年/14+2+2相 *優惠至12/31","h":[["2025-07-04",7990],["2026-09-16",8290],["2026-10-04",7990],["2026-10-14",7790]]},{"b":"GIGABYTE","m":"B850 AORUS ELITE-P ICE","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"16+2+2","di":null,"w":null,"wr":false,"bd":null,"p":7990,"lp":7990,"v":"standard","f":[],"x":"｛技嘉 B850 AORUS ELITE-P ICE｝雕妹/ATX/5G+Wi-Fi7/16+2+2相 *優惠至12/31","h":[["2026-06-24",8490],["2026-10-14",7990]]},{"b":"MSI","m":"MPG B850I EDGE TI WIFI","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"Mini-ITX","lan":[5],"wf":"7","ph":"8+2+1","di":null,"w":5,"wr":true,"bd":null,"p":8590,"lp":8590,"v":"standard","f":[],"x":"｛微星 MPG B850I EDGE TI WIFI｝Mini-ITX/5G+Wi-Fi7/註五年/8+2+1相*任搭優惠12/27止","h":[["2025-08-09",8990],["2026-12-12",8590]]},{"b":"MSI","m":"PRO B850M-G","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[5],"wf":null,"ph":"7+2+1","di":2,"w":4,"wr":true,"bd":null,"p":3790,"lp":3790,"v":"standard","f":[],"x":"｛微星 PRO B850M-G｝M-ATX/5G/註四年/2DIMM/7+2+1相","h":[["2025-12-31",3690],["2026-09-12",3790]]},{"b":"MSI","m":"PRO B850M-P WIFI","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[5],"wf":"7","ph":"7+2+1","di":null,"w":4,"wr":true,"bd":100,"p":4690,"lp":4690,"v":"standard","f":[],"x":"｛微星 PRO B850M-P WIFI｝M-ATX/5G+Wi-Fi7/註四年/7+2+1相","h":[["2025-08-15",4590],["2026-09-12",4690]]},{"b":"MSI","m":"PRO B850M-A WIFI","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[5],"wf":"7","ph":"8+2+1","di":null,"w":4,"wr":true,"bd":100,"p":5390,"lp":5390,"v":"standard","f":[],"x":"｛微星 PRO B850M-A WIFI｝M-ATX/5G+Wi-Fi7/註四年/8+2+1相","h":[["2025-06-28",5290],["2026-09-12",5390]]},{"b":"MSI","m":"PRO B850M-A WIFI PZ","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[5],"wf":"7","ph":"8+2+1","di":null,"w":4,"wr":true,"bd":100,"p":5390,"lp":5390,"v":"standard","f":[],"x":"｛微星 PRO B850M-A WIFI PZ｝背插/M-ATX/5G+Wi-Fi7/註四年/8+2+1相","h":[["2025-12-06",5290],["2026-09-12",5390]]},{"b":"MSI","m":"B850M GAMING WIFI6E","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[2.5],"wf":"6E","ph":"7+2+1","di":null,"w":5,"wr":true,"bd":null,"p":4490,"lp":4590,"v":"standard","f":[],"x":"｛微星 B850M GAMING WIFI6E｝M-ATX/2.5G+無線/註五年/7+2+1相","h":[["2025-12-10",4490],["2026-09-12",4590],["2026-12-12",4490]]},{"b":"MSI","m":"B850M GAMING PLUS WIFI6E","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[2.5],"wf":"6E","ph":"10+2+1","di":null,"w":5,"wr":true,"bd":100,"p":5390,"lp":5390,"v":"standard","f":[],"x":"｛微星 B850M GAMING PLUS WIFI6E｝M-ATX/2.5G+無線/註五年/10+2+1相","h":[["2025-12-10",5290],["2026-08-04",null],["2026-08-26",5290],["2026-09-12",5390],["2026-12-12",5180],["2026-12-17",5390]]},{"b":"MSI","m":"B850M GAMING PLUS WIFI","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[5],"wf":"7","ph":"8+2+1","di":null,"w":5,"wr":true,"bd":100,"p":5590,"lp":5590,"v":"standard","f":[],"x":"｛微星 B850M GAMING PLUS WIFI｝M-ATX/5G+Wi-Fi7/註五年/8+2+1相","h":[["2025-06-28",5790],["2025-10-07",5490],["2026-09-12",5590]]},{"b":"MSI","m":"MAG B850M MORTAR","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[5],"wf":null,"ph":"12+2+1","di":null,"w":5,"wr":true,"bd":null,"p":6490,"lp":6490,"v":"standard","f":["gift","hot"],"x":"｛微星 MAG B850M MORTAR｝M-ATX/5G/註五年/12+2+1相 *送 AX210NGW WI-FI6E 網卡","h":[["2025-06-04",6290],["2026-09-12",6490]]},{"b":"MSI","m":"MAG B850M MORTAR WIFI","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[5],"wf":"7","ph":"12+2+1","di":null,"w":5,"wr":true,"bd":null,"p":6790,"lp":6790,"v":"standard","f":[],"x":"｛微星 MAG B850M MORTAR WIFI｝M-ATX/5G+Wi-Fi7/註五年/12+2+1相","h":[["2025-06-04",6790],["2026-09-12",6990],["2026-09-16",6790]]},{"b":"MSI","m":"B850MPOWER","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[5],"wf":"7","ph":"12+2+1","di":2,"w":5,"wr":true,"bd":100,"p":7690,"lp":7690,"v":"standard","f":[],"x":"｛微星 B850MPOWER｝M-ATX/5G+Wi-Fi7/註五年/2DIMM/12+2+1相-超頻玩家設計","h":[["2025-12-10",7490],["2026-09-12",7690]]},{"b":"MSI","m":"MPG B850M EDGE TI MAX WIFI","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[5],"wf":"7","ph":"14+2+1","di":null,"w":5,"wr":true,"bd":190,"p":8690,"lp":8690,"v":"standard","f":[],"x":"｛微星 MPG B850M EDGE TI MAX WIFI｝M-ATX/5G+Wi-Fi7/註五年/14+2+1相*任搭優惠12/27止","h":[["2026-10-04",8690],["2026-12-12",8290],["2026-12-17",8690]]},{"b":"MSI","m":"PRO B850-P WIFI","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"12+2+1","di":null,"w":4,"wr":true,"bd":90,"p":5990,"lp":5990,"v":"standard","f":[],"x":"｛微星 PRO B850-P WIFI｝/ATX/5G+Wi-Fi7/註四年/12+2+1相","h":[["2025-01-16",5390],["2025-05-07",5790],["2026-09-12",5990]]},{"b":"MSI","m":"B850 GAMING PLUS WIFI","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"12+2+1","di":null,"w":5,"wr":true,"bd":90,"p":5990,"lp":5990,"v":"standard","f":[],"x":"｛微星 B850 GAMING PLUS WIFI｝/ATX/5G+Wi-Fi7/註五年/12+2+1相","h":[["2025-01-16",5890],["2025-05-07",6290],["2025-10-07",5790],["2026-09-12",5990]]},{"b":"MSI","m":"B850 GAMING PLUS WIFI PZ","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"12+2+1","di":null,"w":5,"wr":true,"bd":190,"p":7590,"lp":7590,"v":"standard","f":[],"x":"｛微星 B850 GAMING PLUS WIFI PZ｝背插/ATX/5G+Wi-Fi7/註五年/12+2+1相/白","h":[["2025-08-15",6290],["2026-09-12",6490],["2026-10-16",7590],["2026-10-21",6490],["2026-10-31",7590]]},{"b":"MSI","m":"MAG B850 GAMING PLUS MAX WIFI","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"12+2+1","di":null,"w":5,"wr":true,"bd":null,"p":6490,"lp":6490,"v":"standard","f":[],"x":"｛微星 MAG B850 GAMING PLUS MAX WIFI｝/ATX/5G+Wi-Fi7/註五年/12+2+1相","h":[["2026-03-19",6290],["2026-08-26",null],["2026-09-18",6490]]},{"b":"MSI","m":"MPG B850 EDGE TI WIFI","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"14+2+1","di":null,"w":null,"wr":false,"bd":290,"p":8690,"lp":8690,"v":"standard","f":[],"x":"｛微星 MPG B850 EDGE TI WIFI｝/ATX/5G+Wi-Fi7/雪白版/14+2+1相*任搭優惠12/27止","h":[["2025-03-08",8490],["2025-03-12",null],["2025-04-04",8490],["2026-09-12",8690],["2026-12-12",8290],["2026-12-17",8690]]},{"b":"ASRock","m":"B850M-X","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"6+1+1","di":2,"w":5,"wr":true,"bd":null,"p":3490,"lp":3490,"v":"standard","f":[],"x":"｛華擎 B850M-X｝M-ATX/2.5G/註五年/2DIMM/6+1+1相","h":[["2025-05-22",3990],["2025-07-20",3490],["2025-08-03",3590],["2026-10-21",3490]]},{"b":"ASRock","m":"B850M-X WIFI","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"6+1+1","di":2,"w":5,"wr":true,"bd":100,"p":3790,"lp":3790,"v":"standard","f":[],"x":"｛華擎 B850M-X WIFI｝M-ATX/2.5G+無線/註五年/2DIMM/6+1+1相","h":[["2025-01-16",4490],["2025-07-20",3790]]},{"b":"ASRock","m":"B850M Pro-A","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"8+2+1","di":null,"w":4,"wr":true,"bd":100,"p":3990,"lp":3990,"v":"standard","f":[],"x":"｛華擎 B850M Pro-A｝M-ATX/2.5G/註四年/8+2+1相","h":[["2025-01-23",4890],["2025-08-30",3990]]},{"b":"ASRock","m":"B850M Pro-A WiFi","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"8+2+1","di":null,"w":4,"wr":true,"bd":100,"p":4190,"lp":4190,"v":"standard","f":[],"x":"｛華擎 B850M Pro-A WiFi｝M-ATX/2.5G+無線/註四年/8+2+1相","h":[["2025-01-23",5390],["2025-09-24",4190]]},{"b":"ASRock","m":"B850M Pro RS","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[2.5],"wf":null,"ph":"8+2+1","di":null,"w":5,"wr":true,"bd":100,"p":4590,"lp":4590,"v":"standard","f":[],"x":"｛華擎 B850M Pro RS｝M-ATX/2.5G/註五年/8+2+1相","h":[["2025-01-23",5590],["2025-08-30",4590]]},{"b":"ASRock","m":"B850M Pro RS WiFi","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"8+2+1","di":null,"w":5,"wr":true,"bd":100,"p":4590,"lp":4590,"v":"standard","f":[],"x":"｛華擎 B850M Pro RS WiFi｝M-ATX/2.5G+無線/註五年/8+2+1相","h":[["2025-01-23",5990],["2025-07-20",4590]]},{"b":"ASRock","m":"B850M Pro RS WiFi White","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[2.5],"wf":"yes","ph":"8+2+1","di":null,"w":5,"wr":true,"bd":100,"p":4990,"lp":4990,"v":"standard","f":[],"x":"｛華擎 B850M Pro RS WiFi White｝M-ATX/2.5G+無線/註五年/8+2+1相/白","h":[["2025-06-25",5990],["2025-07-20",4890],["2025-08-03",4990],["2025-09-17",null],["2025-10-23",4990]]},{"b":"ASRock","m":"B850M Challenger WiFi","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[2.5],"wf":"7","ph":"8+1+1","di":null,"w":5,"wr":true,"bd":100,"p":4990,"lp":4990,"v":"standard","f":[],"x":"｛華擎 B850M Challenger WiFi｝M-ATX/2.5G+Wi-Fi7/註五年/8+1+1相","h":[["2026-03-25",4990]]},{"b":"ASRock","m":"B850M Challenger WiFi White","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[2.5],"wf":"7","ph":"8+1+1","di":null,"w":5,"wr":true,"bd":100,"p":4990,"lp":4990,"v":"standard","f":[],"x":"｛華擎 B850M Challenger WiFi White｝M-ATX/2.5G+Wi-Fi7/註五年/8+1+1相/白","h":[["2026-03-25",4990]]},{"b":"ASRock","m":"B850M Riptide WiFi","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[2.5],"wf":"7","ph":"12+2+1","di":null,"w":5,"wr":true,"bd":null,"p":5690,"lp":5690,"v":"standard","f":[],"x":"｛華擎 B850M Riptide WiFi｝M-ATX/2.5G+Wi-Fi7/註五年/12+2+1相","h":[["2025-03-22",6990],["2025-07-20",5690]]},{"b":"ASRock","m":"B850 Rock WiFi 7","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"9+2+1","di":null,"w":5,"wr":true,"bd":null,"p":4990,"lp":4990,"v":"standard","f":[],"x":"｛華擎 B850 Rock WiFi 7｝/ATX/2.5G+Wi-Fi7/註五年/9+2+1相","h":[["2026-02-17",4990]]},{"b":"ASRock","m":"B850 Challenger WiFi","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"12+2+1","di":null,"w":5,"wr":true,"bd":100,"p":5790,"lp":5790,"v":"standard","f":[],"x":"｛華擎 B850 Challenger WiFi｝/ATX/2.5G+Wi-Fi7/註五年/12+2+1相","h":[["2025-09-12",5790]]},{"b":"ASRock","m":"B850 Challenger WiFi White","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"12+2+1","di":null,"w":5,"wr":true,"bd":100,"p":5790,"lp":5790,"v":"standard","f":[],"x":"｛華擎 B850 Challenger WiFi White｝/ATX/2.5G+Wi-Fi7/註五年/12+2+1相/白","h":[["2025-09-12",5790]]},{"b":"ASRock","m":"B850 Pro-A","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[2.5],"wf":null,"ph":"14+2+1","di":null,"w":5,"wr":true,"bd":100,"p":5990,"lp":5990,"v":"standard","f":[],"x":"｛華擎 B850 Pro-A｝/ATX/2.5G/註五年/14+2+1相","h":[["2025-01-26",5990]]},{"b":"ASRock","m":"B850 Pro RS","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[2.5],"wf":null,"ph":"14+2+1","di":null,"w":5,"wr":true,"bd":null,"p":6490,"lp":6490,"v":"standard","f":[],"x":"｛華擎 B850 Pro RS｝/ATX/2.5G/註五年/14+2+1相","h":[["2025-02-14",6490]]},{"b":"ASUS","m":"ROG STRIX X870-I GAMING WIFI","pf":"AMD","so":"AM5","cs":"X870","g":5,"ff":"Mini-ITX","lan":[2.5],"wf":"7","ph":"10+2+1","di":null,"w":5,"wr":true,"bd":null,"p":13990,"lp":13990,"v":"standard","f":[],"x":"｛華碩 ROG STRIX X870-I GAMING WIFI｝Mini-ITX/2.5G+Wi-Fi7/註五年/10+2+1相","h":[["2025-01-18",13990]]},{"b":"ASUS","m":"PRIME X870-P WIFI-CSM","pf":"AMD","so":"AM5","cs":"X870","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"14+2+1","di":null,"w":4,"wr":true,"bd":null,"p":7290,"lp":7590,"v":"standard","f":[],"x":"｛華碩 PRIME X870-P WIFI-CSM｝/ATX/2.5G+Wi-Fi7/註四年/14+2+1相","h":[["2025-01-07",7590],["2025-07-04",7090],["2026-01-04",7590],["2026-12-12",7290]]},{"b":"ASUS","m":"X870 AYW GAMING WIFI W","pf":"AMD","so":"AM5","cs":"X870","g":5,"ff":"ATX","lan":[2.5],"wf":"yes","ph":"12+2+1","di":null,"w":5,"wr":true,"bd":190,"p":7490,"lp":7490,"v":"standard","f":[],"x":"｛華碩 X870 AYW GAMING WIFI W｝/ATX/2.5G+無線/註五年/12+2+1相/白","h":[["2025-04-04",7990],["2026-09-10",7490],["2026-11-03",7990],["2026-11-17",7490]]},{"b":"ASUS","m":"X870 MAX GAMING WIFI7 W","pf":"AMD","so":"AM5","cs":"X870","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"12+2+1","di":null,"w":5,"wr":true,"bd":null,"p":7990,"lp":8490,"v":"standard","f":[],"x":"｛華碩 X870 MAX GAMING WIFI7 W｝/ATX/2.5G+Wi-Fi7/註五年/12+2+1相/白","h":[["2025-05-07",8490],["2025-07-04",7990],["2025-11-12",9490],["2026-01-04",8490],["2026-07-08",7490],["2026-09-10",7990],["2026-11-11",8490],["2026-12-12",7990]]},{"b":"ASUS","m":"TUF GAMING X870-PLUS WIFI","pf":"AMD","so":"AM5","cs":"X870","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"16+2+1","di":null,"w":5,"wr":true,"bd":null,"p":9990,"lp":9990,"v":"standard","f":[],"x":"｛華碩 TUF GAMING X870-PLUS WIFI｝/ATX/2.5G+Wi-Fi7/註五年/16+2+1相","h":[["2025-01-07",9990],["2025-07-04",9490],["2025-11-12",9990],["2026-07-08",9490],["2026-09-12",9990]]},{"b":"ASUS","m":"TUF GAMING X870-PRO WIFI7 W NEO","pf":"AMD","so":"AM5","cs":"X870","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"16+2+1","di":null,"w":null,"wr":false,"bd":null,"p":10490,"lp":10990,"v":"standard","f":[],"x":"｛華碩 TUF GAMING X870-PRO WIFI7 W NEO｝/ATX/5G+Wi-Fi7/16+2+1相/白","h":[["2026-01-30",10990],["2026-02-03",9990],["2026-02-04",10990],["2026-07-08",9990],["2026-09-10",10490],["2026-11-03",10990],["2026-12-12",10490]]},{"b":"ASUS","m":"ProArt X870E-CREATOR WIFI","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[10,2.5],"wf":"7","ph":"16+2+2","di":null,"w":null,"wr":false,"bd":null,"p":17990,"lp":17990,"v":"standard","f":[],"x":"｛華碩 ProArt X870E-CREATOR WIFI｝/ATX/10G+2.5G+Wi-Fi7/16+2+2相","h":[["2025-01-07",14990],["2025-02-14",null],["2025-03-05",14990],["2025-03-11",null],["2025-03-12",14990],["2026-07-08",null],["2026-07-16",14990],["2026-09-10",17990]]},{"b":"ASUS","m":"ROG STRIX X870E-A GAMING WIFI7 NEO","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"16+2+2","di":null,"w":5,"wr":true,"bd":null,"p":14990,"lp":14990,"v":"standard","f":[],"x":"｛華碩 ROG STRIX X870E-A GAMING WIFI7 NEO｝/ATX/5G+Wi-Fi7/註五年/白/16+2+2相","h":[["2026-04-13",14990],["2026-09-10",14100],["2026-09-12",14990]]},{"b":"ASUS","m":"ROG STRIX X870E-E GAMING WIFI7 NEO","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"18+2+2","di":null,"w":5,"wr":true,"bd":null,"p":17700,"lp":17990,"v":"standard","f":[],"x":"｛華碩 ROG STRIX X870E-E GAMING WIFI7 NEO｝/ATX/5G+Wi-Fi7/註五年/18+2+2相","h":[["2026-07-08",17990],["2026-09-10",18990],["2026-11-11",17990],["2026-11-22",18990],["2026-12-12",17700]]},{"b":"ASUS","m":"ROG CROSSHAIR X870E HERO","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[5,2.5],"wf":"7","ph":"18+2+2","di":null,"w":null,"wr":false,"bd":null,"p":19700,"lp":20990,"v":"standard","f":[],"x":"｛華碩 ROG CROSSHAIR X870E HERO｝/ATX/5G+2.5G+Wi-Fi7/18+2+2相","h":[["2025-01-07",20990],["2025-01-16",null],["2025-01-18",20990],["2025-02-08",null],["2025-02-22",20990],["2026-12-12",19700]]},{"b":"ASUS","m":"ROG CROSSHAIR X870E HERO BTF","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[5,2.5],"wf":"7","ph":"18+2+2","di":null,"w":null,"wr":false,"bd":null,"p":20990,"lp":20990,"v":"standard","f":[],"x":"｛華碩 ROG CROSSHAIR X870E HERO BTF｝背插/ATX/5G+2.5G+Wi-Fi7/18+2+2相","h":[["2025-10-10",20990]]},{"b":"ASUS","m":"ROG CROSSHAIR X870E DARK HERO","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[10,5],"wf":"7","ph":"20+2+2","di":null,"w":null,"wr":false,"bd":null,"p":23990,"lp":23990,"v":"standard","f":[],"x":"｛華碩 ROG CROSSHAIR X870E DARK HERO｝/ATX/10G+5G+Wi-Fi7/20+2+2相","h":[["2026-01-30",23990],["2026-09-10",23000],["2026-10-14",23990]]},{"b":"ASUS","m":"ROG CROSSHAIR X870E APEX","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"18+2+2","di":2,"w":5,"wr":true,"bd":null,"p":23990,"lp":23990,"v":"standard","f":[],"x":"｛華碩 ROG CROSSHAIR X870E APEX｝/ATX/5G+Wi-Fi7/註五年/2DIMM/18+2+2相","h":[["2025-06-04",23990]]},{"b":"GIGABYTE","m":"X870I AORUS PRO ICE","pf":"AMD","so":"AM5","cs":"X870","g":5,"ff":"Mini-ITX","lan":[2.5],"wf":"7","ph":"8+2+1","di":null,"w":null,"wr":false,"bd":null,"p":9990,"lp":9990,"v":"standard","f":[],"x":"｛技嘉 X870I AORUS PRO ICE｝Mini-ITX/2.5G+Wi-Fi7/8+2+1相 *優惠至12/31","h":[["2025-01-07",10990],["2026-08-26",9990],["2026-10-16",8990],["2026-11-03",9990]]},{"b":"GIGABYTE","m":"X870 EAGLE WIFI7","pf":"AMD","so":"AM5","cs":"X870","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"14+2+2","di":null,"w":4,"wr":true,"bd":null,"p":6990,"lp":6990,"v":"standard","f":[],"x":"｛技嘉 X870 EAGLE WIFI7｝/ATX/2.5G+Wi-Fi7/註四年/14+2+2相 *優惠至12/31","h":[["2025-01-07",7390],["2026-09-10",7090],["2026-09-16",7490],["2026-10-16",6990]]},{"b":"GIGABYTE","m":"X870 GAMING X WIFI7","pf":"AMD","so":"AM5","cs":"X870","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"16+2+2","di":null,"w":5,"wr":true,"bd":null,"p":8990,"lp":8990,"v":"standard","f":[],"x":"｛技嘉 X870 GAMING X WIFI7｝/ATX/2.5G+Wi-Fi7/註五年/16+2+2相 *優惠至12/31","h":[["2025-01-07",9490],["2026-10-16",8990]]},{"b":"GIGABYTE","m":"X870 AORUS ELITE WIFI7","pf":"AMD","so":"AM5","cs":"X870","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"16+2+2","di":null,"w":null,"wr":false,"bd":null,"p":9990,"lp":9990,"v":"standard","f":[],"x":"｛技嘉 X870 AORUS ELITE WIFI7｝/ATX/2.5G+Wi-Fi7/16+2+2相 *優惠至12/31","h":[["2025-01-07",10490],["2026-09-16",10890],["2026-10-16",10490],["2026-11-03",10390],["2026-12-12",9990]]},{"b":"GIGABYTE","m":"X870 AORUS ELITE WIFI7 ICE","pf":"AMD","so":"AM5","cs":"X870","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"16+2+2","di":null,"w":null,"wr":false,"bd":null,"p":9990,"lp":9990,"v":"standard","f":["hot"],"x":"｛技嘉 X870 AORUS ELITE WIFI7 ICE｝/ATX/2.5G+Wi-Fi 7/獨家-冰魄白/16+2+2相*優惠至12/31","h":[["2025-01-07",10490],["2026-09-16",10890],["2026-10-16",10490],["2026-11-03",10390],["2026-12-12",9990]]},{"b":"GIGABYTE","m":"X870 AORUS STEALTH","pf":"AMD","so":"AM5","cs":"X870","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"16+2+2","di":null,"w":5,"wr":true,"bd":null,"p":10990,"lp":10990,"v":"standard","f":[],"x":"｛技嘉 X870 AORUS STEALTH｝背插/ATX/5G+Wi-Fi7/註五年/16+2+2相 *優惠至12/31","h":[["2025-12-31",10990],["2026-09-16",11490],["2026-10-16",10990]]},{"b":"GIGABYTE","m":"X870 AORUS STEALTH ICE","pf":"AMD","so":"AM5","cs":"X870","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"16+2+2","di":null,"w":5,"wr":true,"bd":null,"p":10990,"lp":10990,"v":"standard","f":[],"x":"｛技嘉 X870 AORUS STEALTH ICE｝背插/ATX/5G+Wi-Fi7/註五年/16+2+2相 *優惠至12/31","h":[["2025-07-04",10990],["2026-09-12",11490],["2026-10-16",10990]]},{"b":"GIGABYTE","m":"X870E AERO X3D WOOD","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[5,5],"wf":"7","ph":"16+2+2","di":null,"w":5,"wr":true,"bd":null,"p":12990,"lp":12990,"v":"standard","f":[],"x":"｛技嘉 X870E AERO X3D WOOD｝木質/ATX/雙5G+Wi-Fi7/註五年/16+2+2相/白*優惠至12/31","h":[["2025-12-20",13490],["2026-09-12",13990],["2026-10-16",12990]]},{"b":"GIGABYTE","m":"X870E AERO X3D DARK WOOD","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[5,5],"wf":"7","ph":"16+2+2","di":null,"w":5,"wr":true,"bd":null,"p":12990,"lp":12990,"v":"standard","f":[],"x":"｛技嘉 X870E AERO X3D DARK WOOD｝木質/ATX/雙5G+Wi-Fi7/註五年/16+2+2相 *優惠至12/31","h":[["2026-04-19",13990],["2026-08-18",13490],["2026-09-12",13990],["2026-10-16",12990]]},{"b":"GIGABYTE","m":"X870E AORUS PRO X3D ICE","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"18+2+2","di":null,"w":5,"wr":true,"bd":null,"p":12990,"lp":12990,"v":"standard","f":[],"x":"｛技嘉 X870E AORUS PRO X3D ICE｝冰魄白/ATX/5G+Wi-Fi7/註五年/18+2+2相*優惠至12/31","h":[["2025-11-06",13990],["2026-10-16",12990]]},{"b":"GIGABYTE","m":"X870E AORUS MASTER","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"16+2+2","di":null,"w":5,"wr":true,"bd":null,"p":19490,"lp":19490,"v":"standard","f":["hot"],"x":"｛技嘉 X870E AORUS MASTER｝/ATX/5G+Wi-Fi7/註五年/16+2+2相 *優惠至12/31","h":[["2025-01-07",20490],["2026-08-26",19490],["2026-10-16",18490],["2026-11-03",19490]]},{"b":"GIGABYTE","m":"X870 AORUS TACHYON ICE","pf":"AMD","so":"AM5","cs":"X870","g":5,"ff":"E-ATX","lan":[5],"wf":"7","ph":"18+2+2","di":null,"w":5,"wr":true,"bd":null,"p":19990,"lp":19990,"v":"standard","f":[],"x":"｛技嘉 X870 AORUS TACHYON ICE｝E-ATX/5G+Wi-Fi7/註五年/18+2+2相 *優惠至12/31","h":[["2025-07-20",20990],["2026-06-19",19990],["2026-10-16",18990],["2026-12-12",19990]]},{"b":"GIGABYTE","m":"X870E AORUS MASTER X3D ICE","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[10,5],"wf":"7","ph":"18+2+2","di":null,"w":null,"wr":false,"bd":null,"p":19990,"lp":19990,"v":"standard","f":[],"x":"｛技嘉 X870E AORUS MASTER X3D ICE｝/ATX/5G+10G+Wi-Fi7/18+2+2相*優惠至12/31","h":[["2025-10-23",20990],["2026-10-16",19990]]},{"b":"GIGABYTE","m":"X870 AORUS INFINITY","pf":"AMD","so":"AM5","cs":"X870","g":5,"ff":"E-ATX","lan":[5],"wf":"7","ph":"18+2+2","di":null,"w":5,"wr":true,"bd":190,"p":24990,"lp":24990,"v":"standard","f":[],"x":"｛技嘉 X870 AORUS INFINITY｝E-ATX/5G+Wi-Fi7/註五年/18+2+2相","h":[["2026-06-24",24990]]},{"b":"MSI","m":"MPG X870I EDGE TI EVO WIFI","pf":"AMD","so":"AM5","cs":"X870","g":5,"ff":"Mini-ITX","lan":[5],"wf":"7","ph":"8+2+1","di":null,"w":5,"wr":true,"bd":400,"p":12990,"lp":12990,"v":"standard","f":[],"x":"｛微星 MPG X870I EDGE TI EVO WIFI｝Mini-ITX/5G+Wi-Fi7/註五年/8+2+1相*任搭到12/27止","h":[["2026-03-05",12990],["2026-12-12",12390],["2026-12-17",12990]]},{"b":"MSI","m":"PRO X870E-S EVO WIFI","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"12+2+1","di":null,"w":4,"wr":true,"bd":190,"p":8190,"lp":8190,"v":"standard","f":[],"x":"｛微星 PRO X870E-S EVO WIFI｝/ATX/5G+Wi-Fi7/註四年/12+2+1相","h":[["2026-04-21",8090],["2026-08-18",7990],["2026-09-12",8190]]},{"b":"MSI","m":"PRO X870E-P WIFI","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"14+2+1","di":null,"w":4,"wr":true,"bd":190,"p":8690,"lp":8690,"v":"standard","f":[],"x":"｛微星 PRO X870E-P WIFI｝/ATX/5G+Wi-Fi7/註四年/14+2+1相","h":[["2025-09-17",9590],["2025-10-07",8490],["2026-09-12",8690]]},{"b":"MSI","m":"X870 GAMING PLUS WIFI","pf":"AMD","so":"AM5","cs":"X870","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"14+2+1","di":null,"w":5,"wr":true,"bd":null,"p":8690,"lp":8690,"v":"standard","f":[],"x":"｛微星 X870 GAMING PLUS WIFI｝/ATX/5G+Wi-Fi7/註五年/14+2+1相","h":[["2025-01-07",8690],["2025-05-07",8990],["2025-05-11",8690]]},{"b":"MSI","m":"MAG X870E GAMING MAX WIFI","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"12+2+1","di":null,"w":5,"wr":true,"bd":290,"p":9590,"lp":9590,"v":"standard","f":[],"x":"｛微星 MAG X870E GAMING MAX WIFI｝/ATX/5G+Wi-Fi7/註五年/12+2+1相","h":[["2026-08-26",8990],["2026-09-12",9290],["2026-10-16",9590]]},{"b":"MSI","m":"X870E GAMING PLUS WIFI","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"14+2+1","di":null,"w":5,"wr":true,"bd":290,"p":9290,"lp":9290,"v":"standard","f":[],"x":"｛微星 X870E GAMING PLUS WIFI｝/ATX/5G+Wi-Fi7/註五年/14+2+1相","h":[["2025-09-17",9990],["2025-10-07",8990],["2026-09-10",8690],["2026-09-12",9290]]},{"b":"MSI","m":"MAG X870E TOMAHAWK WIFI","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"14+2+1","di":null,"w":null,"wr":false,"bd":290,"p":11990,"lp":11990,"v":"standard","f":[],"x":"｛微星 MAG X870E TOMAHAWK WIFI｝/ATX/5G+Wi-Fi7/14+2+1相","h":[["2025-03-08",11890],["2025-05-07",11490],["2026-09-12",11990]]},{"b":"MSI","m":"MAG X870E TOMAHAWK MAX WIFI PZ","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"14+2+1","di":null,"w":null,"wr":false,"bd":290,"p":12490,"lp":12490,"v":"standard","f":[],"x":"｛微星 MAG X870E TOMAHAWK MAX WIFI PZ｝背插/ATX/5G+Wi-Fi7/14+2+1相","h":[["2025-12-31",11990],["2026-09-12",12490]]},{"b":"MSI","m":"MPG X870E EDGE TI WIFI","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"14+2+1","di":null,"w":5,"wr":true,"bd":500,"p":12490,"lp":12490,"v":"standard","f":[],"x":"｛微星 MPG X870E EDGE TI WIFI｝/ATX/5G+Wi-Fi7/註五年/14+2+1相/銀白*任搭到12/27止","h":[["2025-02-27",12890],["2025-03-11",null],["2025-03-29",12890],["2025-05-07",12990],["2025-10-23",11990],["2026-09-12",12490],["2026-12-12",12090],["2026-12-17",12490]]},{"b":"MSI","m":"MPG X870E CARBON WIFI","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[5,2.5],"wf":"7","ph":"18+2+1","di":null,"w":null,"wr":false,"bd":500,"p":15490,"lp":15490,"v":"standard","f":[],"x":"｛微星 MPG X870E CARBON WIFI｝/ATX/5G+2.5G+Wi-Fi7/18+2+1相*任搭到12/27止","h":[["2025-01-16",13990],["2025-02-14",null],["2025-02-27",13990],["2025-03-06",null],["2025-03-08",13990],["2025-04-10",null],["2025-04-26",13990],["2025-05-07",14990],["2026-09-10",14600],["2026-09-12",15490],["2026-12-12",14370],["2026-12-17",15490]]},{"b":"MSI","m":"MPG X870E CARBON MAX WIFI","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[5,2.5],"wf":"7","ph":"18+2+1","di":null,"w":null,"wr":false,"bd":500,"p":18490,"lp":18490,"v":"standard","f":[],"x":"｛微星 MPG X870E CARBON MAX WIFI｝/ATX/5G+2.5G+Wi-Fi7/18+2+1相","h":[["2026-05-30",15990],["2026-09-12",16490],["2026-10-16",18490],["2026-10-31",16490],["2026-12-17",18490]]},{"b":"MSI","m":"MEG X870E UNIFY-X MAX","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"18+2+1","di":null,"w":5,"wr":true,"bd":490,"p":19990,"lp":19990,"v":"standard","f":[],"x":"｛微星 MEG X870E UNIFY-X MAX｝/ATX/5G+Wi-Fi7/註五年/18+2+1相","h":[["2026-05-30",18900],["2026-09-12",19990]]},{"b":"MSI","m":"MEG X870E ACE MAX","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[10,5],"wf":"7","ph":"18+2+1","di":null,"w":5,"wr":true,"bd":490,"p":22990,"lp":22990,"v":"standard","f":[],"x":"｛微星 MEG X870E ACE MAX｝/ATX/10G+5G+Wi-Fi7/註五年/18+2+1相","h":[["2026-01-21",19990],["2026-04-28",null],["2026-05-27",19990],["2026-09-12",20990],["2026-12-17",22990]]},{"b":"MSI","m":"MEG X870E GODLIKE MAX","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"E-ATX","lan":[10,5],"wf":"7","ph":"24+2+1","di":null,"w":5,"wr":true,"bd":490,"p":36990,"lp":36990,"v":"standard","f":[],"x":"｛微星 MEG X870E GODLIKE MAX｝E-ATX/10G+5G+Wi-Fi7/註五年/24+2+1相","h":[["2026-04-02",38990],["2026-08-10",34990],["2026-09-12",36990]]},{"b":"ASRock","m":"X870 Steel Legend WiFi","pf":"AMD","so":"AM5","cs":"X870","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"14+2+1","di":null,"w":5,"wr":true,"bd":null,"p":6990,"lp":6990,"v":"standard","f":["gift"],"x":"｛華擎 X870 Steel Legend WiFi｝/ATX/2.5G+Wi-Fi7/註五年/14+2+1相*送拉鍊收納包","h":[["2025-01-07",9990],["2025-05-11",8990],["2025-07-04",9990],["2025-09-24",6990]]},{"b":"ASRock","m":"X870 Challenger WiFi","pf":"AMD","so":"AM5","cs":"X870","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"16+2+1","di":null,"w":5,"wr":true,"bd":null,"p":7190,"lp":7190,"v":"standard","f":["gift"],"x":"｛華擎 X870 Challenger WiFi｝/ATX/ 2.5G+Wi-Fi7/註五年/16+2+1相*送收納包","h":[["2026-10-14",7190]]},{"b":"ASRock","m":"X870 Challenger WiFi White","pf":"AMD","so":"AM5","cs":"X870","g":5,"ff":"ATX","lan":[2.5],"wf":"7","ph":"16+2+1","di":null,"w":5,"wr":true,"bd":null,"p":7190,"lp":7190,"v":"standard","f":["gift"],"x":"｛華擎 X870 Challenger WiFi White｝白/ATX/2.5G+Wi-Fi7/註五年/16+2+1相*送收納包","h":[["2026-05-11",7190]]},{"b":"ASRock","m":"X870E Challenger WiFi","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"20+2+1","di":null,"w":5,"wr":true,"bd":null,"p":9490,"lp":9490,"v":"standard","f":["gift"],"x":"｛華擎 X870E Challenger WiFi｝/ATX/5G+Wi-Fi7/註五年/20+2+1相*送拉鍊收納包","h":[["2026-10-14",9490]]},{"b":"ASRock","m":"X870E Challenger WiFi White","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"20+2+1","di":null,"w":5,"wr":true,"bd":null,"p":9490,"lp":9490,"v":"standard","f":["gift"],"x":"｛華擎 X870E Challenger WiFi White｝白/ATX/5G+Wi-Fi7/註五年/20+2+1相*送收納包","h":[["2026-05-11",9490]]},{"b":"ASRock","m":"X870 Nova WiFi","pf":"AMD","so":"AM5","cs":"X870","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"20+2+1","di":null,"w":5,"wr":true,"bd":null,"p":9990,"lp":9990,"v":"standard","f":["gift"],"x":"｛華擎 X870 Nova WiFi｝/ATX/5G+Wi-Fi7/註五年/20+2+1相*送拉鍊收納包","h":[["2025-10-23",9990]]},{"b":"ASRock","m":"X870 Taichi Creator","pf":"AMD","so":"AM5","cs":"X870","g":5,"ff":"ATX","lan":[10,5],"wf":"7","ph":"18+2+1","di":null,"w":5,"wr":true,"bd":100,"p":11990,"lp":11990,"v":"standard","f":["gift"],"x":"｛華擎 X870 Taichi Creator｝/ATX/10G+5G+Wi-Fi7/註五年/18+2+1相 *送拉鍊收納包","h":[["2025-10-23",11990],["2026-06-09",null],["2026-06-19",11990]]},{"b":"ASRock","m":"X870E Taichi","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"E-ATX","lan":[5],"wf":"7","ph":"24+2+1","di":null,"w":5,"wr":true,"bd":290,"p":14990,"lp":14990,"v":"standard","f":["gift"],"x":"｛華擎 X870E Taichi｝EATX/5G+Wi-Fi7/註五年/24+2+1相 *送拉鍊收納包","h":[["2025-01-07",17990],["2025-03-22",null],["2025-03-29",17990],["2025-04-04",null],["2025-05-07",17990],["2025-06-25",16390],["2025-07-20",14990],["2026-04-21",null],["2026-05-11",14990]]},{"b":"ASRock","m":"X870E Taichi OCF","pf":"AMD","so":"AM5","cs":"X870E","g":5,"ff":"ATX","lan":[5],"wf":"7","ph":"22+2+1","di":null,"w":5,"wr":true,"bd":null,"p":18990,"lp":18990,"v":"standard","f":["gift"],"x":"｛華擎 X870E Taichi OCF｝/ATX/5G+Wi-Fi7/註五年/22+2+1相 *送拉鍊收納包","h":[["2025-11-16",18990]]},{"b":"ASUS","m":"PRO WS B850M-ACE SE","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"M-ATX","lan":[10,2.5],"wf":null,"ph":"8+2+1","di":null,"w":4,"wr":true,"bd":290,"p":13990,"lp":13990,"v":"standard","f":[],"x":"｛華碩 PRO WS B850M-ACE SE｝M-ATX/Realtek10G+2.5G/註四年/8+2+1相","h":[["2025-10-23",12990],["2025-11-12",null],["2025-11-16",12990],["2026-03-19",null],["2026-03-25",12990],["2026-09-10",13990]]},{"b":"GIGABYTE","m":"B850 AI TOP","pf":"AMD","so":"AM5","cs":"B850","g":5,"ff":"ATX","lan":[10,10],"wf":"7","ph":"16+2+2","di":null,"w":5,"wr":true,"bd":null,"p":12490,"lp":12490,"v":"standard","f":[],"x":"｛技嘉 B850 AI TOP｝/ATX/2*10GE+Wi-Fi7/註五年/16+2+2相 *優惠至12/31","h":[["2025-01-07",12990],["2026-12-12",12490]]},{"b":"ASUS","m":"PRO WS TRX50-SAGE WIFI A","pf":"AMD","so":"sTR5","cs":"TRX50","g":5,"ff":"CEB","lan":[10,2.5],"wf":"7","ph":null,"di":null,"w":4,"wr":true,"bd":290,"p":28900,"lp":28900,"v":"standard","f":[],"x":"｛華碩 PRO WS TRX50-SAGE WIFI A｝CEB/10G+2.5G+Wi-Fi7/註四年","h":[["2025-08-03",23990],["2025-09-12",null],["2025-09-17",23990],["2026-09-10",null],["2026-09-12",28900],["2026-11-17",null],["2026-12-12",28900]]},{"b":"ASUS","m":"PRO WS TRX50-SAGE WIFI","pf":"AMD","so":"sTR5","cs":"TRX50","g":5,"ff":"CEB","lan":[10,2.5],"wf":"7","ph":"36","di":null,"w":4,"wr":true,"bd":290,"p":31990,"lp":31990,"v":"standard","f":[],"x":"｛華碩 PRO WS TRX50-SAGE WIFI｝CEB/10G+2.5G+Wi-Fi7/註四年 36相","h":[["2025-01-07",29990],["2025-07-04",25990],["2025-08-15",null],["2025-09-12",25990],["2026-09-10",31990]]},{"b":"GIGABYTE","m":"TRX50 AI TOP-2B","pf":"AMD","so":"sTR5","cs":"TRX50","g":5,"ff":"E-ATX","lan":[10,10],"wf":"7","ph":"16+8+4","di":null,"w":5,"wr":true,"bd":290,"p":29990,"lp":29990,"v":"standard","f":[],"x":"｛技嘉 TRX50 AI TOP-2B｝E-ATX/雙10G+Wi-Fi7/註五年/16+8+4相","h":[["2025-10-23",29990]]},{"b":"ASUS","m":"PRO WS WRX90E-SAGE SE","pf":"AMD","so":"sTR5","cs":"WRX90","g":5,"ff":"EEB","lan":[10,10,1],"wf":null,"ph":"(16*2)+3+3+3","di":8,"w":4,"wr":true,"bd":500,"p":44990,"lp":44990,"v":"standard","f":[],"x":"｛華碩 PRO WS WRX90E-SAGE SE｝EEB/2*Intel 10G+LAN 1G/註四年/8DIMM/(16*2)+3+3+3","h":[["2025-01-07",39990],["2025-05-11",null],["2025-06-04",39990],["2025-09-12",null],["2025-09-24",39990],["2026-09-10",44990],["2026-10-14",null],["2026-11-22",44990]]}];
+
+const FLAG = { to_order: "客訂", gift: "有贈品", hot: "熱賣" };
+const lanText = lan => lan.map(speed => speed + "G").join(" + ");
+const wifiText = wf => (wf === null ? "" : wf === "yes" ? "有無線" : "Wi-Fi " + wf);
+const kindText = d => `${d.cs} DDR${d.g}`;
+
+// 同一種腳位有幾張：腳位和晶片組的按鈕都把多的排前面，少見的工作站、舊平台排後面
+const COUNT = {};
+for (const d of DATA) COUNT[d.so] = (COUNT[d.so] || 0) + 1;
+const bySocket = (a, b) => COUNT[b.so] - COUNT[a.so] || (a.so > b.so) - (a.so < b.so) || (a.cs > b.cs) - (a.cs < b.cs);
+const SORTED = [...DATA].sort(bySocket);
+const SIZES = ["ATX", "M-ATX", "Mini-ITX", "E-ATX", "CEB", "EEB"];
+const orNone = (key, label) => uniq(key).filter(value => value !== null).map(value => [String(value), label(value)])
+  .concat(DATA.some(d => d[key] === null) ? [["none", "未標示"]] : []);
+DATA.forEach(d => { d.speed = d.lan.length ? d.lan[0] : null; }); // 最快的那個有線網路孔
+
+const GROUPS = {
+  socket: [...new Map(SORTED.map(d => [d.so, `${d.pf} ${d.so}`]))],
+  chipset: [...new Set(SORTED.map(d => d.cs))].map(cs => [cs, cs]),
+  gen: uniq("g").reverse().map(g => [String(g), "DDR" + g]),
+  size: SIZES.filter(ff => DATA.some(d => d.ff === ff)).map(ff => [ff, ff]).concat(DATA.some(d => d.ff === null) ? [["none", "未標示"]] : []),
+  wifi: [["yes", "有無線"], ["7", "Wi-Fi 7"], ["no", "沒標示"]],
+  lan: orNone("speed", speed => speed + "G"),
+  brand: uniq("b").map(b => [b, b]),
+  war: orNone("w", years => years + " 年"),
+};
+const PICK = {
+  socket: d => d.so, chipset: d => d.cs, gen: d => String(d.g), size: d => d.ff || "none", brand: d => d.b,
+  lan: d => String(d.speed || "none"), war: d => String(d.w || "none"),
+};
+const TEST = { wifi: { yes: d => d.wf !== null, 7: d => d.wf === "7", no: d => d.wf === null } };
+const SORT_KEY = { price: d => d.p, phase: d => d.phase };
+const DEFAULT_DIR = { name: 1, price: 1, phase: -1 };
+
+function prepare(d) {
+  d.ptb = d.p; // 主機板沒有容量，直接比價格
+  d.c = 0;
+  d.name = (d.b + " " + d.m).toLowerCase();
+  // 「(16*2)+3+3+3」是 41 相
+  d.phase = d.ph && d.ph.split("+").reduce((sum, part) => sum + part.replace(/[()]/g, "").split("*").reduce((a, b) => a * b, 1), 0);
+  d.hay = [d.b, d.m, d.cs, d.pf, d.so, "ddr" + d.g, d.ff, d.wf && "wifi", d.wf && "wifi" + d.wf, d.x].filter(Boolean).join(" ").toLowerCase();
+}
+
+function summary(list) {
+  // 每種腳位最便宜的一張；工作站、舊平台只有在篩選到剩它們時才列，不然太長
+  const best = new Map();
+  for (const d of [...list].sort((a, b) => a.p - b.p)) if (!best.has(d.so)) best.set(d.so, d);
+  const all = [...best.values()].sort(bySocket), common = all.filter(d => COUNT[d.so] >= 10);
+  const shown = common.length ? common : all;
+  if (shown.length === 1) return `<span>最便宜：<strong>NT$ ${money(shown[0].p)}</strong>，${esc(shown[0].b)} ${esc(shown[0].m)}</span>`;
+  return `<span>最便宜：${shown.map(d => `${esc(d.so)} <strong>NT$ ${money(d.p)}</strong>`).join("、")}</span>`;
+}
+
+function rowHtml(d, isLowest) {
+  const lan = lanText(d.lan), wifi = wifiText(d.wf), years = d.w ? `${d.w} 年` : "";
+  const tags = d.di ? `<span class="rec" title="記憶體插槽數">${d.di} 條插槽</span>` : "";
+  const meta = [d.cs, d.so, "DDR" + d.g, d.ff, [lan, wifi].filter(Boolean).join(" + "), d.ph && d.ph + " 相", years && "保固 " + years].filter(Boolean).join(" · ");
+
+  let was = "";
+  if (d.lp > d.p) was = `<span class="was"><s>${money(d.lp)}</s><span class="down">↓ ${money(d.lp - d.p)}</span></span>`;
+  else if (d.lp < d.p) was = `<span class="was"><s>${money(d.lp)}</s><span class="up">↑ ${money(d.p - d.lp)}</span></span>`;
+
+  const pills = [];
+  if (d.v === "bundle") pills.push(`<span class="pill bundle" title="要搭 CPU 或組整台才有的價格">搭購價</span>`);
+  if (d.bd) pills.push(`<span class="pill" title="原價屋條目寫的是「↓任搭${d.bd}↓」，要怎麼搭請看原價屋">任搭 ↓${money(d.bd)}</span>`);
+  for (const flag of d.f) pills.push(`<span class="pill ${FLAG[flag] ? flag : ""}">${esc(FLAG[flag] || flag)}</span>`);
+
+  return `<tr>
+<td class="c-name"><div class="name">
+  <span class="l1"><span class="brand">${esc(d.b)}</span><span>${esc(d.m)}</span></span>
+  <span class="model bare">${tags}</span>
+  <span class="mmeta">${esc(meta)}</span>
+</div></td>
+<td class="c-use"><span class="use">${esc(d.cs)}</span><span class="small">${esc(d.so)} · DDR${d.g}</span></td>
+<td class="c-size">${d.ff ? esc(d.ff) : `<span class="small">未標示</span>`}</td>
+<td class="c-lan">${lan || `<span class="small">有線未標示</span>`}${wifi ? `<span class="small">${esc(wifi)}</span>` : ""}</td>
+<td class="c-power num" style="text-align:left">${d.ph ? esc(d.ph) : `<span class="small">未標示</span>`}</td>
+<td class="c-war num" style="text-align:left">${years ? years + (d.wr ? `<span class="small">需註冊</span>` : "") : `<span class="small">未標示</span>`}</td>
+<td class="c-spark">${sparkHtml(d)}</td>
+<td class="c-price num price"><span class="now">${isLowest ? `<span class="low" title="${esc(kindText(d))} 裡最便宜的">同類最低</span>` : ""}<span class="cur">NT$</span>${money(d.p)}</span>${was}</td>
+<td class="c-status"><div class="pills">${pills.join("")}</div></td>
+</tr>${trendRow(d)}`;
+}
+
+$("solo").closest("label").hidden = !DATA.some(d => d.v === "bundle"); // 現在沒有搭購價時，這個選項沒有作用
+startTrend("2026/12/14 以前平均四天才有一筆紀錄，變動的日期可能晚幾天，中間的短期特價也可能沒記到。");
+$("since").textContent = dayText(RECORD_START);
+start({ sort: "price", summary, peers: kindText });
+</script>
+</body>
+</html>

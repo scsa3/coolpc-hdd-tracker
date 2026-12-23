@@ -64,8 +64,8 @@ body {
 }
 .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 48px; display: flex; flex-direction: column; gap: 18px; }
 
-.tabs { display: flex; gap: 6px; flex-basis: 100%; margin-bottom: 4px; }
-.tabs a { font-size: 14px; padding: 5px 13px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; margin-bottom: 4px; }
+.tabs a { font-size: 14px; padding: 5px 13px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; white-space: nowrap; }
 .tabs a:hover { border-color: var(--accent); }
 .tabs a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
 header.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
@@ -178,6 +178,9 @@ a { color: var(--accent); }
 @media (max-width: 760px) {
   .wrap { padding: 20px 16px 40px; gap: 14px; }
   h1 { font-size: 22px; }
+  /* 五個分頁在 360px 寬的手機上剛好排成一行 */
+  .tabs { gap: 5px; }
+  .tabs a { font-size: 13px; padding: 5px 8px; }
   .flabel { flex-basis: 100%; }
   .fold {
     display: block; width: 100%; font: inherit; font-size: 14px; padding: 9px 12px; cursor: pointer;
@@ -273,7 +276,7 @@ tbody .past td { padding: 2px 12px 20px; }
 <body>
 <div class="wrap">
   <header class="top">
-    <nav class="tabs" aria-label="頁面"><a href="./">傳統硬碟</a><a href="ssd.html">SSD</a><a href="ram.html" aria-current="page">記憶體</a><a href="history.html">歷史價格</a></nav>
+    <nav class="tabs" aria-label="頁面"><a href="./">傳統硬碟</a><a href="ssd.html">SSD</a><a href="ram.html" aria-current="page">記憶體</a><a href="mb.html">主機板</a><a href="history.html">歷史價格</a></nav>
     <h1>記憶體比價</h1>
     <p class="sub">原價屋 2026-12-22 的記憶體報價，共 <span id="total"></span> 筆。走勢是 <span id="since"></span> 以來的價格，點一下放大。</p>
   </header>
@@ -349,7 +352,7 @@ tbody .past td { padding: 2px 12px 20px; }
     <p>資料來源：<a href="https://www.coolpc.com.tw/evaluate.php">原價屋線上估價</a>，2026-12-22 的報價，每天更新一次。價格以原價屋現場為準。</p>
     <p>規格都是原價屋條目上寫的，或從條目上的原廠料號看出來的；沒寫的就不顯示。DDR3、DDR4、DDR5 和桌上型、筆電、伺服器之間不能互換，所以「同類最低」標的是同一種類裡每 GB 最便宜的。</p>
     <p>歷史價格：2026/12/15 起是這個網站每天的紀錄，更早的取自<a href="https://web.archive.org/web/*/https://www.coolpc.com.tw/evaluate.php">網路檔案館</a>存下的原價屋估價頁，平均四天一份。店家換過好幾次寫法，這裡把品牌、系列和規格都相同的當作同一個產品。</p>
-    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v4.1.4">v4.1.4</a>。</p>
+    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v5.0.0">v5.0.0</a>。</p>
   </footer>
 </div>
 
@@ -359,7 +362,7 @@ tbody .past td { padding: 2px 12px 20px; }
 // TEST（用範圍判斷的按鈕組，例如容量）、SORT_KEY、DEFAULT_DIR、prepare(d)、rowHtml(d, isLowest)、
 // summaryName(d)，最後呼叫 start()。預設依每 TB 單價排序，摘要顯示最便宜的一筆；
 // 要改就傳給 start({ sort, dir, summary, peers })，這時不需要 summaryName。
-// d.ptb 是單位容量的價格：硬碟和 SSD 是每 TB，記憶體是每 GB。
+// d.ptb 是單位容量的價格：硬碟和 SSD 是每 TB，記憶體是每 GB；主機板沒有容量，就是價格。
 // peers(d) 相同的品項才互相比最低價（例如 DDR4 和 DDR5 不能互換）；預設全部一起比。
 // 「只看可單買」、系列、價格範圍這幾個篩選，頁面上沒有就跳過。
 // 手機上篩選收在 #folded 裡，由 #fold 按鈕展開；電腦上按鈕不出現。
