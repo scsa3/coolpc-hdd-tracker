@@ -29,6 +29,7 @@ git merge-base main origin/main
 
 版號只寫在 `scraper/__init__.py` 的 `__version__` 一個地方，網頁底部和抓取用的 User-Agent 都從這裡取。發版時三件事要一起做，否則網頁上的版號會連到不存在的頁面：
 
-1. 改 `__version__`，提交並推上去。
+1. 改 `__version__`，再重新產生網頁：`python -m scraper site -o docs`，然後把 `scraper/` 和 `docs/` 一起提交並推上去。
+   沒有重新產生的話，網站會停在舊版，要等當天晚上的每日排程才會更新。
 2. 在這個提交打同名標籤並推上去：`git tag -a v2.1.0 -m v2.1.0 && git push origin v2.1.0`
 3. 建 GitHub Release：`gh release create v2.1.0 --verify-tag --title v2.1.0 --notes "這版改了什麼"`
