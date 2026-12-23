@@ -351,7 +351,7 @@ tbody .past td { padding: 2px 12px 20px; }
     <p>資料來源：<a href="https://www.coolpc.com.tw/evaluate.php">原價屋線上估價</a>，2026-12-22 的報價，每天更新一次。價格以原價屋現場為準。</p>
     <p>規格都是原價屋條目上寫的，或從條目上的原廠料號看出來的；沒寫的就不顯示。DDR3、DDR4、DDR5 和桌上型、筆電、伺服器之間不能互換，所以「同類最低」標的是同一種類裡每 GB 最便宜的。</p>
     <p>歷史價格：2026/12/15 起是這個網站每天的紀錄，更早的取自<a href="https://web.archive.org/web/*/https://www.coolpc.com.tw/evaluate.php">網路檔案館</a>存下的原價屋估價頁，平均四天一份。店家換過好幾次寫法，這裡把品牌、系列和規格都相同的當作同一個產品。</p>
-    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v4.1.0">v4.1.0</a>。</p>
+    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v4.1.1">v4.1.1</a>。</p>
   </footer>
 </div>
 
@@ -774,7 +774,7 @@ function rowHtml(d, isLowest) {
 
   const pills = [];
   if (d.v === "bundle") pills.push(`<span class="pill bundle">組裝價</span>`);
-  for (const flag of d.f) pills.push(`<span class="pill ${flag}">${esc(FLAG[flag] || flag)}</span>`);
+  for (const flag of d.f) pills.push(`<span class="pill ${FLAG[flag] ? flag : ""}">${esc(FLAG[flag] || flag)}</span>`);
 
   const width = Math.max(2, Math.round((d.ptb / MAX_PTB) * 100));
 

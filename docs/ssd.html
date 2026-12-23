@@ -348,7 +348,7 @@ tbody .past td { padding: 2px 12px 20px; }
     <p>價格、介面、容量、讀寫速度、保固，以及名稱旁實線框的顆粒、DRAM，都是原價屋條目上寫的；原價屋沒寫的就不顯示，沒標示不代表沒有。</p>
     <p>虛線框、標「AI」的顆粒、DRAM、寫入壽命（TBW）是 AI 依原廠網站與評測資料整理的，跟原價屋無關，可能有誤，請以原廠資料為準；可以點「來源」查看。兩者不一致時會標出來。</p>
     <p>歷史價格：2026/12/15 起是這個網站每天的紀錄，更早的取自<a href="https://web.archive.org/web/*/https://www.coolpc.com.tw/evaluate.php">網路檔案館</a>存下的原價屋估價頁，平均四天一份。</p>
-    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v4.1.0">v4.1.0</a>。</p>
+    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v4.1.1">v4.1.1</a>。</p>
   </footer>
 </div>
 
@@ -754,16 +754,16 @@ function aiHtml(d) {
   const ai = d.ai;
   if (!ai) return "";
   const parts = [];
-  if (ai.nd) parts.push(d.nd && d.nd !== ai.nd ? `<span class="diff" title="原價屋標示 ${d.nd}">${ai.nd}（原價屋標 ${d.nd}）</span>` : `<span>${ai.nd}</span>`);
+  if (ai.nd) parts.push(d.nd && d.nd !== ai.nd ? `<span class="diff" title="原價屋標示 ${esc(d.nd)}">${esc(ai.nd)}（原價屋標 ${esc(d.nd)}）</span>` : `<span>${esc(ai.nd)}</span>`);
   if (ai.dr !== null) parts.push(d.dr && !ai.dr ? `<span class="diff" title="原價屋標示有 DRAM">無 DRAM（原價屋標有）</span>` : `<span>${ai.dr ? "有 DRAM" : "無 DRAM"}</span>`);
-  if (ai.tbw) parts.push(`<span>${money(ai.tbw)} TBW</span>`);
+  if (ai.tbw) parts.push(`<span>${esc(money(ai.tbw))} TBW</span>`);
   if (!parts.length) parts.push(`<span>沒查到</span>`);
   const src = ai.src && /^https?:\/\//.test(ai.src) ? `<a href="${esc(ai.src)}" target="_blank" rel="noopener nofollow">來源</a>` : "";
   return `<div class="ai"><b title="AI 依原廠資料整理，可能有誤">AI</b>${parts.join("")}${src}</div>`;
 }
 
 function rowHtml(d, isLowest) {
-  const tags = [d.nd, d.dr ? "DRAM" : ""].filter(Boolean).map(t => `<span class="rec" title="原價屋條目標示">${t}</span>`).join("");
+  const tags = [d.nd, d.dr ? "DRAM" : ""].filter(Boolean).map(t => `<span class="rec" title="原價屋條目標示">${esc(t)}</span>`).join("");
   const speed = d.rd ? `${money(d.rd)} / ${money(d.wr)}` : "未標示";
   const warranty = d.w ? `保固 ${d.w} 年` : "保固未標示";
   const meta = [IFACE[d.i], capText(d.c), d.rd ? "讀 " + money(d.rd) : "", warranty].filter(Boolean).join(" · ");
@@ -775,7 +775,7 @@ function rowHtml(d, isLowest) {
   const pills = [];
   if (d.v === "bundle") pills.push(`<span class="pill bundle">搭機價</span>`);
   if (d.hs) pills.push(`<span class="pill">附散熱片</span>`);
-  for (const flag of d.f) pills.push(`<span class="pill ${flag}">${esc(FLAG[flag] || flag)}</span>`);
+  for (const flag of d.f) pills.push(`<span class="pill ${FLAG[flag] ? flag : ""}">${esc(FLAG[flag] || flag)}</span>`);
 
   const width = Math.max(2, Math.round((d.ptb / MAX_PTB) * 100));
 
