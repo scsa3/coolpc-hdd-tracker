@@ -90,7 +90,7 @@ class DailyRunTest(unittest.TestCase):
         self.assertIn("走勢跳過 2026-12-18", self.output.getvalue())
         self.assertIn("走勢跳過 2026-12-19", self.output.getvalue())
         self.assertEqual(self.output.getvalue().count("走勢跳過"), 2)  # 那兩天沒壞的分類照樣用
-        for name in ("index.html", "ssd.html", "ram.html", "mb.html"):
+        for name in ("index.html", "ssd.html", "ram.html"):
             days = {point[0] for d in self.shown(name) for point in d["h"]}
             self.assertFalse(days & {"2026-12-18", "2026-12-19", "2026-12-20"}, name)  # 價格沒變，走勢不能斷掉
 

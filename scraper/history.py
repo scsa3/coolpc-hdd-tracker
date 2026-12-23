@@ -143,7 +143,7 @@ def daily_ram_offers(snapshot_dir: Path = fetch.SNAPSHOT_DIR, archived: Path = A
 
 
 def daily_mb_offers(snapshot_dir: Path = fetch.SNAPSHOT_DIR, archived: Path = ARCHIVED_MB) -> Dict[str, List[MbOffer]]:
-    """主機板版的 daily_offers，不含「主機板加 CPU」這類合購組合。"""
+    """主機板版的 daily_offers，不含「主機板加 CPU」這類合購組合。主機板頁現在沒有走勢圖，要加回來時用這個。"""
     days = _archived_offers(archived, mb.parse_line)
     days.update(_own_offers(snapshot_dir, extract.mb_products, mb.parse_line))
     return {day: mb.single_boards(offers) for day, offers in days.items()}

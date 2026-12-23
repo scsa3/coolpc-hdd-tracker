@@ -82,7 +82,7 @@ class SiteTest(unittest.TestCase):
 
     def test_every_page_links_to_the_others(self) -> None:
         pages = {"./": site.hdd_page([], {}, {}, "2026-12-15"), "ssd.html": site.ssd_page([], {}, {}, "2026-12-15"),
-                 "ram.html": site.ram_page([], {}, "2026-12-15"), "mb.html": site.mb_page([], {}, "2026-12-15"), "history.html": site.history_page({}, {}, "2026-12-15")}
+                 "ram.html": site.ram_page([], {}, "2026-12-15"), "mb.html": site.mb_page([], "2026-12-15"), "history.html": site.history_page({}, {}, "2026-12-15")}
         for own, html in pages.items():
             tabs = re.search(r'<nav class="tabs".*?</nav>', html).group(0)
             self.assertEqual(re.findall(r'href="([^"]+)"', tabs), list(pages))
@@ -144,17 +144,16 @@ class SiteTest(unittest.TestCase):
 
     def test_mb_page(self) -> None:
         offers = mb.single_boards(mb.parse_line(o.group, o.text) for o in extract.mb_products(fetch.load_snapshot(FIXTURE)))
-        html = site.mb_page(offers, changes({"2026-12-15": offers}), "2026-12-15")
+        html = site.mb_page(offers, "2026-12-15")
 
         data = json.loads(re.search(r"const DATA = (\[.*?\]);\n", html, re.S).group(1))
-        self.assertEqual(len(data), len(offers))
-        self.assertTrue(all(d["h"] and d["h"][-1][1] == d["p"] for d in data))
+        self.assertEqual([d["p"] for d in data], [o.price for o in offers])
         board = next(d for d in data if d["m"] == "PRIME B760M-F D4-CSM")
         self.assertEqual([board[k] for k in ("b", "pf", "so", "cs", "g", "ff", "lan", "wf", "ph", "di", "w", "wr")],
                          ["ASUS", "Intel", "1700", "B760", 4, "M-ATX", [1], None, "8", 2, 4, True])
         self.assertIn("華碩", board["x"])  # 用中文品牌名也搜尋得到
-        for placeholder in ("{{DATE}}", "{{VERSION}}", "/*DATA*/", "/*STYLE*/", "/*COMMON*/", "/*TREND_STYLE*/", "/*TREND*/"):
-            self.assertNotIn(placeholder, html)
+        for word in ("{{DATE}}", "{{VERSION}}", "/*DATA*/", "/*STYLE*/", "/*COMMON*/", "走勢", "Trend(", "sparkHtml"):  # 這一頁沒有走勢圖
+            self.assertNotIn(word, html)
 
 
 if __name__ == "__main__":

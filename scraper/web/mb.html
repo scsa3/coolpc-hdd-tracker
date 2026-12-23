@@ -9,15 +9,21 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /*STYLE*/
-/*TREND_STYLE*/
 .name .bare .rec:first-child { margin-left: 0; }
 .name .bare:empty { display: none; }
 .use { font-weight: 600; }
 .c-size, .c-lan { white-space: nowrap; }
+/* 晶片組按鈕：一種腳位一塊 */
+#f-chipset { gap: 8px; align-items: stretch; }
+#f-chipset > .chip { align-self: center; }
+.block { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 9px; }
+.block b { font-size: 12.5px; font-weight: 600; margin-right: 2px; }
 .c-use .small, .c-lan .small, .c-power .small, .c-war .small { margin-top: 2px; white-space: nowrap; }
 .price .low { display: inline-block; font-size: 11px; font-weight: 600; color: var(--surface); background: var(--good); border-radius: 3px; padding: 0 5px; margin-right: 6px; vertical-align: 2px; }
 @media (max-width: 760px) {
   td.c-size, td.c-lan, td.c-power { display: none; }
+  .block { flex: 1 1 100%; }
+  .block b { flex-basis: 100%; }
   .price .low { display: block; width: fit-content; margin: 0 0 3px auto; }
 }
 </style>
@@ -27,7 +33,7 @@
   <header class="top">
     <nav class="tabs" aria-label="頁面"><a href="./">傳統硬碟</a><a href="ssd.html">SSD</a><a href="ram.html">記憶體</a><a href="mb.html" aria-current="page">主機板</a><a href="history.html">歷史價格</a></nav>
     <h1>主機板比價</h1>
-    <p class="sub">原價屋 {{DATE}} 的主機板報價，共 <span id="total"></span> 筆。走勢是 <span id="since"></span> 以來的價格，點一下放大。</p>
+    <p class="sub">原價屋 {{DATE}} 的主機板報價，共 <span id="total"></span> 筆。</p>
   </header>
 
   <section class="panel filters" aria-label="篩選條件">
@@ -78,7 +84,6 @@
             <th scope="col">網路</th>
             <th scope="col" data-sort="phase"><button type="button">供電相數<span class="arrow"></span></button></th>
             <th scope="col">保固</th>
-            <th scope="col">走勢</th>
             <th scope="col" class="num" data-sort="price"><button type="button">價格<span class="arrow"></span></button></th>
             <th scope="col">狀態</th>
           </tr>
@@ -96,7 +101,6 @@
     <p>資料來源：<a href="https://www.coolpc.com.tw/evaluate.php">原價屋線上估價</a>，{{DATE}} 的報價，每天更新一次。價格以原價屋現場為準。</p>
     <p>規格都是原價屋條目上寫的，沒寫的就不顯示；M.2 插槽數、USB 數量這些原價屋沒寫，請看原廠網站。「同類最低」標的是同一種晶片組、同一代記憶體裡最便宜的。「主機板加 CPU」這類合購組合不列。</p>
     <p>供電相數不同廠牌的算法不一樣，只能大略比較。保固寫「需註冊」的，要在期限內上原廠網站登錄才有這麼長。</p>
-    <p>歷史價格：2026/12/15 起是這個網站每天的紀錄，更早的取自<a href="https://web.archive.org/web/*/https://www.coolpc.com.tw/evaluate.php">網路檔案館</a>存下的原價屋估價頁，平均四天一份。</p>
     <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v{{VERSION}}">v{{VERSION}}</a>。</p>
   </footer>
 </div>
@@ -105,20 +109,21 @@
 /*COMMON*/
 </script>
 <script>
-/*TREND*/
-</script>
-<script>
 const DATA = /*DATA*/[];
 
 const FLAG = { to_order: "客訂", gift: "有贈品", hot: "熱賣" };
 const lanText = lan => lan.map(speed => speed + "G").join(" + ");
 const wifiText = wf => (wf === null ? "" : wf === "yes" ? "有無線" : "Wi-Fi " + wf);
 const kindText = d => `${d.cs} DDR${d.g}`;
+const socketText = d => `${d.pf} ${d.so}`;
 
-// 同一種腳位有幾張：腳位和晶片組的按鈕都把多的排前面，少見的工作站、舊平台排後面
+// 同一種腳位有幾張：多的排前面。少於 10 張的是工作站和舊平台，晶片組按鈕合成「其他」一塊
 const COUNT = {};
 for (const d of DATA) COUNT[d.so] = (COUNT[d.so] || 0) + 1;
-const bySocket = (a, b) => COUNT[b.so] - COUNT[a.so] || (a.so > b.so) - (a.so < b.so) || (a.cs > b.cs) - (a.cs < b.cs);
+const isCommon = d => COUNT[d.so] >= 10;
+const tier = cs => "AHBXZTW".indexOf(cs[0]) + cs; // 晶片組由入門到高階：A、H、B、X、Z，工作站的 T、W 在最後
+const bySocket = (a, b) => COUNT[b.so] - COUNT[a.so] || (a.so > b.so) - (a.so < b.so);
+const byTier = (a, b) => (tier(a.cs) > tier(b.cs)) - (tier(a.cs) < tier(b.cs));
 const SORTED = [...DATA].sort(bySocket);
 const SIZES = ["ATX", "M-ATX", "Mini-ITX", "E-ATX", "CEB", "EEB"];
 const orNone = (key, label) => uniq(key).filter(value => value !== null).map(value => [String(value), label(value)])
@@ -126,8 +131,9 @@ const orNone = (key, label) => uniq(key).filter(value => value !== null).map(val
 DATA.forEach(d => { d.speed = d.lan.length ? d.lan[0] : null; }); // 最快的那個有線網路孔
 
 const GROUPS = {
-  socket: [...new Map(SORTED.map(d => [d.so, `${d.pf} ${d.so}`]))],
-  chipset: [...new Set(SORTED.map(d => d.cs))].map(cs => [cs, cs]),
+  socket: [...new Map(SORTED.map(d => [d.so, socketText(d)]))],
+  chipset: [...new Map([...SORTED.filter(isCommon).sort((a, b) => bySocket(a, b) || byTier(a, b)), ...SORTED.filter(d => !isCommon(d)).sort(byTier)]
+    .map(d => [d.cs, [d.cs, d.cs, isCommon(d) ? socketText(d) : "其他"]])).values()],
   gen: uniq("g").reverse().map(g => [String(g), "DDR" + g]),
   size: SIZES.filter(ff => DATA.some(d => d.ff === ff)).map(ff => [ff, ff]).concat(DATA.some(d => d.ff === null) ? [["none", "未標示"]] : []),
   wifi: [["yes", "有無線"], ["7", "Wi-Fi 7"], ["no", "沒標示"]],
@@ -156,7 +162,7 @@ function summary(list) {
   // 每種腳位最便宜的一張；工作站、舊平台只有在篩選到剩它們時才列，不然太長
   const best = new Map();
   for (const d of [...list].sort((a, b) => a.p - b.p)) if (!best.has(d.so)) best.set(d.so, d);
-  const all = [...best.values()].sort(bySocket), common = all.filter(d => COUNT[d.so] >= 10);
+  const all = [...best.values()].sort(bySocket), common = all.filter(isCommon);
   const shown = common.length ? common : all;
   if (shown.length === 1) return `<span>最便宜：<strong>NT$ ${money(shown[0].p)}</strong>，${esc(shown[0].b)} ${esc(shown[0].m)}</span>`;
   return `<span>最便宜：${shown.map(d => `${esc(d.so)} <strong>NT$ ${money(d.p)}</strong>`).join("、")}</span>`;
@@ -187,15 +193,12 @@ function rowHtml(d, isLowest) {
 <td class="c-lan">${lan || `<span class="small">有線未標示</span>`}${wifi ? `<span class="small">${esc(wifi)}</span>` : ""}</td>
 <td class="c-power num" style="text-align:left">${d.ph ? esc(d.ph) : `<span class="small">未標示</span>`}</td>
 <td class="c-war num" style="text-align:left">${years ? years + (d.wr ? `<span class="small">需註冊</span>` : "") : `<span class="small">未標示</span>`}</td>
-<td class="c-spark">${sparkHtml(d)}</td>
 <td class="c-price num price"><span class="now">${isLowest ? `<span class="low" title="${esc(kindText(d))} 裡最便宜的">同類最低</span>` : ""}<span class="cur">NT$</span>${money(d.p)}</span>${was}</td>
 <td class="c-status"><div class="pills">${pills.join("")}</div></td>
-</tr>${trendRow(d)}`;
+</tr>`;
 }
 
 $("solo").closest("label").hidden = !DATA.some(d => d.v === "bundle"); // 現在沒有搭購價時，這個選項沒有作用
-startTrend("2026/12/14 以前平均四天才有一筆紀錄，變動的日期可能晚幾天，中間的短期特價也可能沒記到。");
-$("since").textContent = dayText(RECORD_START);
 start({ sort: "price", summary, peers: kindText });
 </script>
 </body>

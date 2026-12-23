@@ -140,14 +140,12 @@ def cmd_site(args: argparse.Namespace) -> int:
     ssd_series = history.changes({**ssd_past, day: ssd_offers})
     ram_past = {d: offers for d, offers in history.daily_ram_offers(Path(args.dir)).items() if d < day}
     ram_series = history.changes({**ram_past, day: ram_offers})
-    mb_past = {d: offers for d, offers in history.daily_mb_offers(Path(args.dir)).items() if d < day}
-    mb_series = history.changes({**mb_past, day: mb_offers})
     pages = {
         "index.html": site.hdd_page(hdd_shown, products, series, day),
         "history.html": site.history_page(series, history.latest(days), day),
         "ssd.html": site.ssd_page(ssd_shown, ssd_specs, ssd_series, day),
         "ram.html": site.ram_page(ram_shown, ram_series, day),
-        "mb.html": site.mb_page(mb_shown, mb_series, day),
+        "mb.html": site.mb_page(mb_shown, day),
     }
     # 每一頁都做好才寫檔，中途出錯時不會有的新、有的舊
     folder = Path(args.output)

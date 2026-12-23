@@ -1,7 +1,7 @@
 """把當天的報價（和硬碟的產品規格表）合起來，產生單一檔案的比價網頁。
 
 網頁的檔案在 scraper/web/：hdd.html、ssd.html、ram.html、mb.html、history.html 是各頁的版面與欄位，
-style.css、common.js 是每一頁共用的樣式和篩選程式，trend.css、trend.js 是每一頁共用的
+style.css、common.js 是每一頁共用的樣式和篩選程式，trend.css、trend.js 是主機板頁以外共用的
 走勢圖，hdd.js 是硬碟頁和歷史價格頁共用的硬碟規格顯示，產生時直接內嵌進每一頁。
 """
 from __future__ import annotations
@@ -18,7 +18,8 @@ from .ram import RamOffer
 from .ssd import SsdOffer, unified
 
 WEB = Path(__file__).with_name("web")
-SHARED = {"/*STYLE*/": "style.css", "/*TREND_STYLE*/": "trend.css", "/*COMMON*/": "common.js", "/*TREND*/": "trend.js"}
+BASE = {"/*STYLE*/": "style.css", "/*COMMON*/": "common.js"}
+SHARED = {**BASE, "/*TREND_STYLE*/": "trend.css", "/*TREND*/": "trend.js"}
 HDD = {**SHARED, "/*HDD*/": "hdd.js"}
 
 
@@ -60,7 +61,7 @@ def _rows(points: List[Point]) -> list:
     return [[p.day, p.price, 1] if p.sale_unknown else [p.day, p.price] for p in points]
 
 
-def _points(series: Dict[Key, List[Point]], offer: Union[HddOffer, SsdOffer, RamOffer, MbOffer]) -> Optional[list]:
+def _points(series: Dict[Key, List[Point]], offer: Union[HddOffer, SsdOffer, RamOffer]) -> Optional[list]:
     """這個品項的價格變化。同一型號同時掛兩個價格時，選最後價格等於現在售價的那一條；都對不上就不畫。"""
     for variant in (offer.variant, "bundle"):
         points = series.get((offer.model, variant))
@@ -102,8 +103,8 @@ def ram_page(offers: Iterable[RamOffer], series: Dict[Key, List[Point]], day: st
     return _fill("ram.html", data, day)
 
 
-def mb_page(offers: Iterable[MbOffer], series: Dict[Key, List[Point]], day: str) -> str:
-    """主機板頁。規格全部來自原價屋條目，沒有上網查的資料。offers 不含合購組合（mb.single_boards）。"""
+def mb_page(offers: Iterable[MbOffer], day: str) -> str:
+    """主機板頁，沒有走勢圖。規格全部來自原價屋條目，沒有上網查的資料。offers 不含合購組合（mb.single_boards）。"""
     data = [
         {
             "b": o.brand, "m": o.name, "pf": o.platform, "so": o.socket, "cs": o.chipset, "g": o.generation,
@@ -111,11 +112,10 @@ def mb_page(offers: Iterable[MbOffer], series: Dict[Key, List[Point]], day: str)
             "ph": o.phases, "di": o.dimms, "w": o.warranty_years, "wr": o.warranty_register, "bd": o.bundle_discount,
             "p": o.price, "lp": o.list_price, "v": o.variant, "f": o.flags,
             "x": o.raw_text.rsplit(", $", 1)[0],  # 搜尋用：條目原文（含中文品牌名和「背插」「白」這類說明）
-            "h": _points(series, o),
         }
         for o in offers
     ]
-    return _fill("mb.html", data, day)
+    return _fill("mb.html", data, day, BASE)
 
 
 def _ai(spec):
