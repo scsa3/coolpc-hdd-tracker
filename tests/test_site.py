@@ -68,8 +68,11 @@ class SiteTest(unittest.TestCase):
         days = {"2026-12-15": offers, "2026-12-16": [o for o in offers if o is not gone]}
         html = site.history_page(changes(days), latest(days), "2026-12-16")
 
-        data = {(d["m"], d["v"]): d for d in json.loads(re.search(r"const DATA = (\[.*?\]);\n", html, re.S).group(1))}
-        self.assertEqual(data.keys(), changes(days).keys())
+        rows = json.loads(re.search(r"const DATA = (\[.*?\]);\n", html, re.S).group(1))
+        data = {(d["m"], "standard"): d for d in rows}
+        self.assertIn(("DT02ABA200", "bundle"), changes(days))
+        self.assertEqual(data.keys(), {key for key in changes(days) if key[1] != "bundle"})  # 不放搭機價
+        self.assertEqual(len(rows), len(data))  # 每個型號只出現一次
         self.assertEqual(data["ST8000DM004", "standard"]["h"], [["2026-12-15", 10890], ["2026-12-16", None]])
         self.assertEqual(data["ST8000DM004", "standard"]["b"], "Seagate")  # 下架了還是有品牌、容量
         self.assertEqual(data["ST8000DM004", "standard"]["c"], 8)

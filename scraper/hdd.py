@@ -39,9 +39,10 @@ STATUS_FLAGS = {
     "限搭機": "bundle_only",
     "限組裝": "bundle_only",  # 2026 年 8 月以前的叫法
 }
-BUNDLE_PRICE_LABEL = "搭機價"
-# 2025 年的寫法，放在品牌前面：[組裝價] Seagate 2TB…、【限組裝】WD 1TB…。沒有「限」字的都是搭機價
-_PREFIX_RE = re.compile(r"^\s*[\[【](組裝價|裝機價|搭購價|限組裝|限搭機)[\]】]\s*")
+# 搭機價的各種叫法。可能寫在品牌前面（[組裝價] Seagate 2TB…），也可能寫在型號後面（…(ST1000LM048) [裝機價]）
+_BUNDLE_PRICE = "搭機價|組裝價|裝機價|搭購價"
+_PREFIX_RE = re.compile(r"^\s*[\[【](%s|限組裝|限搭機)[\]】]\s*" % _BUNDLE_PRICE)  # 2025 年的寫法
+_BUNDLE_PRICE_RE = re.compile(r"[\[【]\s*(?:%s)\s*[\]】]" % _BUNDLE_PRICE)
 
 VALID_RPM = {5400, 5640, 5700, 5900, 7200, 10000, 10500, 15000}
 VALID_CACHE_MB = {8, 16, 32, 64, 128, 256, 512, 1024}
@@ -202,11 +203,12 @@ def _parse_description(offer: HddOffer, before: str) -> None:
 
 def _parse_status(offer: HddOffer, after: str) -> None:
     """｛型號｝之後：【販售狀態】，以及沒有括號的「裝機版」。"""
+    if _BUNDLE_PRICE_RE.search(after):
+        offer.variant = "bundle"
+        after = _BUNDLE_PRICE_RE.sub("", after)
     for label in _BRACKET_RE.findall(after):
         label = label.strip()
-        if label == BUNDLE_PRICE_LABEL:
-            offer.variant = "bundle"
-        elif label in STATUS_FLAGS:
+        if label in STATUS_FLAGS:
             offer.flags.append(STATUS_FLAGS[label])
         else:
             offer.flags.append(label)

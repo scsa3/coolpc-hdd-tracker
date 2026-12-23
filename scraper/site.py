@@ -39,14 +39,18 @@ def hdd_page(offers: Iterable[HddOffer], products: dict, series: Dict[Key, List[
 
 
 def history_page(series: Dict[Key, List[Point]], latest: Dict[Key, HddOffer], day: str) -> str:
-    """歷史價格頁：到 day 為止出現過的每個型號，包含已經下架的。latest 是 history.latest 的結果。"""
+    """歷史價格頁：到 day 為止出現過的每個型號，包含已經下架的。latest 是 history.latest 的結果。
+
+    只放一般售價，不放搭機價：這一頁是看一顆硬碟漲還是跌，兩個價格都放會讓同一顆出現兩次。
+    """
     data = [
         {
             "b": o.brand, "m": model, "c": o.capacity_tb,
-            "sr": o.series_raw, "s": o.series, "u": o.usage, "v": variant,
+            "sr": o.series_raw, "s": o.series, "u": o.usage,
             "h": _rows(series[model, variant]),
         }
         for (model, variant), o in sorted(latest.items())
+        if variant != "bundle"
     ]
     return _fill("history.html", data, day, HDD)
 

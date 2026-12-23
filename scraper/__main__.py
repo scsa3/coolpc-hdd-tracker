@@ -145,7 +145,7 @@ def cmd_site(args: argparse.Namespace) -> int:
         (folder / name).write_text(html, encoding="utf-8")
     skipped = len(hdd_offers) + len(ssd_offers) + len(ram_offers) - len(hdd_shown) - len(ssd_shown) - len(ram_shown)
     print("已產生網頁：%s（%s，硬碟 %d 筆、SSD %d 筆、記憶體 %d 筆、歷史價格 %d 筆%s）" % (
-        folder, day, len(hdd_shown), len(ssd_shown), len(ram_shown), len(series),
+        folder, day, len(hdd_shown), len(ssd_shown), len(ram_shown), sum(variant != "bundle" for _, variant in series),
         "；看不懂而沒列出 %d 筆" % skipped if skipped else ""))
     return 0
 

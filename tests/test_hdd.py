@@ -169,6 +169,15 @@ class ValidationTest(unittest.TestCase):
         offer = hdd.parse_line(DESKTOP, "【限組裝】WD 1TB【藍標】(64M/7200轉/3年保) (WD10EZEX), $1990 ◆ ★")
         self.assertEqual((offer.brand, offer.series, offer.variant, offer.flags, offer.issues), ("WD", "WD Blue", "standard", ["bundle_only"], []))
 
+    def test_bundle_price_written_after_the_model(self) -> None:
+        # 第一個是 2025 年 1 月頁面上的原文
+        text = "Seagate 1TB【新梭魚】(2.5吋/5400轉/128M/7mm/二年保)(ST1000LM048)%s, $1790 ◆ ★"
+        for label in (" [裝機價]", " [組裝價]", "【搭機價】", "【搭購價】", "【少量到貨】【裝機價】"):
+            offer = hdd.parse_line("2.5吋 SATA3 筆記型硬碟", text % label)
+            self.assertEqual((offer.model, offer.variant, offer.issues), ("ST1000LM048", "bundle", []), label)
+        for label in ("", "【限組裝】", " 裝機版"):  # 這些不是搭機價
+            self.assertEqual(hdd.parse_line("2.5吋 SATA3 筆記型硬碟", text % label).variant, "standard", label)
+
     def test_series_names(self) -> None:
         offer = hdd.parse_line("3.5吋 SATA3 企業碟", "WD 20TB【Ultrastar DC HC560】512MB/7200轉(WUH722020BLE6L4), $17190 ◆ ★")
         self.assertEqual((offer.series, error_fields(offer)), ("Ultrastar DC HC560", set()))

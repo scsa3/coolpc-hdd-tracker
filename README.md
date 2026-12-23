@@ -45,7 +45,7 @@ python3 -m scraper site -o out/site
 產生四個網頁：硬碟頁 `index.html`（加上 `data/products.json` 的規格）、SSD 頁 `ssd.html`、記憶體頁 `ram.html`，和硬碟的歷史價格頁 `history.html`。每頁都是單一檔案，資料內嵌。
 每一頁的「走勢」欄有小走勢圖，點了會展開大圖和每次變動。
 記憶體頁用每 GB 單價比價；DDR 世代和桌上型／筆電／伺服器不能互換，所以每一種各自標出最低價。
-歷史價格頁列出有紀錄以來的每個硬碟型號，包含已經下架的，可以選期間、依漲跌幅排序。
+歷史價格頁列出有紀錄以來的每個硬碟型號，包含已經下架的，可以選期間、依漲跌幅排序。只放一般售價，不放搭機價。
 每日排程會把網頁產生到 `docs/`，由 GitHub Pages 公開在 https://scsa3.github.io/coolpc-hdd-tracker/ 。
 網頁的版面在 `scraper/web/`：`hdd.html`、`ssd.html`、`ram.html`、`history.html` 是各頁的欄位與篩選，`style.css`、`common.js` 是每一頁共用的樣式和程式，`trend.css`、`trend.js` 是每一頁共用的走勢圖，`hdd.js` 是硬碟頁和歷史價格頁共用的硬碟規格顯示。
 
