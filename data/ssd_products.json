@@ -1131,6 +1131,19 @@
     ],
     "tbw": 700
   },
+  "MSI|M480PRO|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-23",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "MSI’s datasheet specifies 2TB capacity, M.2 2280, PCIe Gen4 x4 / NVMe 1.4, 2GB DDR4 DRAM, and 1,400 TBW. Hardwareluxx’s review identifies the NAND as Micron 176-layer 3D TLC. MSI specifies 3D NAND but does not state its TLC type. No conflicting sources found.",
+    "official_name": "MSI SPATIUM M480 PRO PCIe 4.0 NVMe M.2 2TB",
+    "sources": [
+      "https://storage-asset.msi.com/datasheet/storage/global/M480-PRO-PCIe-4.0-NVMe-M.2.pdf",
+      "https://www.hardwareluxx.de/index.php/artikel/hardware/storage/61604-msi-spatium-m480-pro-im-test-bew%C3%A4hrte-technik-statt-pcie5.html"
+    ],
+    "tbw": 1400
+  },
   "MSI|M480PRO|4000": {
     "by": "gpt-6-luna",
     "checked": "2026-12-17",
@@ -1304,6 +1317,20 @@
       "https://news.samsung.com/global/samsung-launches-990-evo-plus-ssd-with-best-in-class-performance-speeds-supported-by-pcie-4-0"
     ],
     "tbw": 600
+  },
+  "Samsung|990 EVO Plus|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-23",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "Samsung’s datasheet specifies Samsung V-NAND TLC, HMB (Host Memory Buffer), M.2 2280, and 1,200 TBW for 2TB. HMB indicates no dedicated DRAM cache. Samsung’s Taiwan product page and datasheet list read/write speeds of up to 7,250/6,300 MB/s; no conflicting source found.",
+    "official_name": "Samsung 990 EVO Plus 2TB (MZ-V9S2T0BW)",
+    "sources": [
+      "https://www.samsung.com/tw/memory-storage/nvme-ssd/990-evo-plus-2tb-nvme-pcie-gen-4-mz-v9s2t0bw/",
+      "https://download.semiconductor.samsung.com/resources/data-sheet/samsung_nvme_ssd_990_evo_plus_datasheet_rev.1.0_10139908982130.pdf",
+      "https://news.samsung.com/ca/samsung-launches-990-evo-plus-ssd-with-innovative-performance-speeds-supported-by-pcie-4-0"
+    ],
+    "tbw": 1200
   },
   "Samsung|990 EVO Plus|4000": {
     "by": "gpt-6-luna",
