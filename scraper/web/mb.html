@@ -9,69 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /*STYLE*/
-.under { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 3px; font-size: 12px; color: var(--muted); }
-.under .pill { font-size: 11.5px; padding: 0 7px; }
-.more-btn { font: inherit; font-size: 12px; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap; }
-.more-btn::after { content: "▾"; margin-left: 3px; }
-.more-btn[aria-expanded="true"]::after { content: "▴"; }
-.item { cursor: pointer; }
+/*COMPARE_STYLE*/
 .c-name { width: 314px; }
 .c-m2 { width: 142px; }
-thead th, tbody td { padding-left: 10px; padding-right: 10px; }
-/* AI 查的三欄：上面用虛線框起來，跟原價屋寫的欄位分開 */
-thead .group th { padding: 10px 10px 0; border: 0; }
-thead .group span { display: block; text-align: center; font-size: 11px; line-height: 1; border: 1px dashed var(--muted); border-bottom: 0; border-radius: 6px 6px 0 0; padding: 5px 0 4px; }
-.count { font-weight: 600; white-space: nowrap; }
 .c-m2 .small, .c-mem .small, .c-usb .small { margin-top: 2px; }
 .small i, .c-mem .small { font-style: normal; white-space: nowrap; }
-.aib { font-weight: 600; font-size: 10.5px; color: var(--surface); background: var(--muted); border-radius: 3px; padding: 0 5px; }
-/* 勾選比較 */
-.name { position: relative; padding-left: 28px; }
-thead th[data-sort="name"] { padding-left: 38px; }
-.pick { position: absolute; left: -10px; top: -8px; padding: 11px 10px; cursor: pointer; line-height: 0; }
-.pick input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); cursor: inherit; }
-.pick:has(input:disabled) { cursor: not-allowed; }
-.cmpbar {
-  position: sticky; bottom: 12px; z-index: 2; display: flex; align-items: center; gap: 10px 14px; padding: 10px 14px;
-  background: var(--surface); border: 1px solid var(--accent); border-radius: 10px; box-shadow: 0 4px 18px rgb(0 0 0 / 0.18); font-size: 14px;
-}
-.cmpbar .who { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 0; min-width: 0; }
-.cmpbar .chip { display: flex; gap: 6px; max-width: 230px; white-space: nowrap; }
-.cmpbar .chip span { overflow: hidden; text-overflow: ellipsis; }
-.cmpbar b { white-space: nowrap; }
-.btn:disabled { opacity: 0.45; cursor: default; }
-.plain { font: inherit; font-size: 13px; color: var(--accent); background: none; border: 0; padding: 6px 2px; cursor: pointer; white-space: nowrap; }
-.compare { width: min(1080px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
-.compare[open] { display: flex; flex-direction: column; }
-.compare::backdrop { background: rgb(0 0 0 / 0.5); }
-.compare header { display: flex; align-items: center; gap: 8px 18px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-.compare h2 { margin: 0; font-size: 17px; }
-.compare header .btn { margin-left: auto; }
-.cmpwrap { overflow: auto; }
-.compare table { table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 14px; }
-.compare th, .compare td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; white-space: normal; background: var(--surface); }
-.compare tbody tr:last-child td { border-bottom: 1px solid var(--line); }
-.compare thead th { position: sticky; top: 0; z-index: 1; font-size: 14px; color: var(--ink); }
-.compare thead .now { display: block; font-size: 16px; font-weight: 600; margin-top: 2px; }
-.compare tbody th { position: sticky; left: 0; font-weight: 400; color: var(--muted); font-size: 13px; }
-.compare thead th:first-child { left: 0; z-index: 2; }
-.compare tbody .sect th { font-size: 12px; font-weight: 600; background: var(--bg); padding: 6px 12px; }
-.compare tbody .diff td { font-weight: 600; background: var(--accent-soft); }
-.compare tbody td.none { font-weight: 400; color: var(--muted); }
-.compare tbody tr:hover td { background: var(--surface); }
-.compare tbody tr.diff:hover td { background: var(--accent-soft); }
-.compare .only .same { display: none; }
-/* 點開的詳細規格 */
-tbody tr:has(+ .sheet) td { border-bottom: 0; }
-tbody tr.sheet:hover td { background: none; }
-tbody .sheet td { padding: 2px 10px 20px; }
-.spec { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 28px; border: 1px dashed var(--muted); border-radius: 8px; padding: 14px 16px; }
-.spec h3 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
-.spec dl { margin: 0; font-size: 13px; }
-.spec dl div { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid var(--line); }
-.spec dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.spec dd.none { font-weight: 400; color: var(--muted); }
-.spec p { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--muted); }
 .use { font-weight: 600; }
 .c-size, .c-lan { white-space: nowrap; }
 /* 篩選區分左右兩欄：左邊一種腳位一列，右邊是其他條件 */
@@ -94,32 +36,9 @@ tbody .sheet td { padding: 2px 10px 20px; }
   .rest { border-left: 0; border-top: 1px solid var(--line); padding: 14px 0 0; gap: 10px; }
 }
 .c-use .small, .c-lan .small, .c-power .small { margin-top: 2px; white-space: nowrap; }
-.price .low { display: block; width: fit-content; margin: 0 0 3px auto; font-size: 11px; font-weight: 600; color: var(--surface); background: var(--good); border-radius: 3px; padding: 0 5px; }
-@media (max-width: 1000px) {
-  .spec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 @media (max-width: 760px) {
   td.c-size, td.c-lan, td.c-power, td.c-m2, td.c-mem, td.c-usb { display: none; }
   .c-name { width: auto; }
-  thead th, tbody td { padding-left: 0; padding-right: 0; }
-  .more-btn { font-size: 13px; padding: 4px 0; }
-  tbody tr:has(+ .sheet) { border-bottom: 0; }
-  tbody tr.sheet { display: block; padding-top: 0; }
-  tbody .sheet td { padding: 0; }
-  .spec { padding: 12px; }
-  .cmpbar .who { display: none; }
-  .cmpbar b { flex: 1 1 auto; }
-  .compare { width: 100vw; height: 100dvh; max-height: none; border: 0; border-radius: 0; margin: 0; }
-  .compare header { flex-wrap: wrap; padding: 10px 12px; }
-  .compare header .btn { order: 1; }
-  .compare header .toggle { order: 2; flex-basis: 100%; }
-  /* 共用樣式在手機上把表格改成一塊一塊的，比較表要維持表格 */
-  .compare table { display: table; }
-  .compare thead { display: table-header-group; }
-  .compare tbody { display: table-row-group; }
-  .compare tbody tr { display: table-row; }
-  .compare tbody td { display: table-cell; }
-  .compare th, .compare td, .compare tbody td { padding: 8px; border-bottom: 1px solid var(--line); font-size: 13px; }
   .cols { border-top: 0; padding-top: 0; }
   .prow { grid-template-columns: 78px minmax(0, 1fr); gap: 7px; }
   .cols .chips { gap: 5px; }
@@ -134,7 +53,7 @@ tbody .sheet td { padding: 2px 10px 20px; }
 <body>
 <div class="wrap">
   <header class="top">
-    <nav class="tabs" aria-label="頁面"><a href="./">傳統硬碟</a><a href="ssd.html">SSD</a><a href="ram.html">記憶體</a><a href="mb.html" aria-current="page">主機板</a><a href="history.html">歷史價格</a></nav>
+    <nav class="tabs" aria-label="頁面"><a href="./">傳統硬碟</a><a href="ssd.html">SSD</a><a href="ram.html">記憶體</a><a href="mb.html" aria-current="page">主機板</a><a href="cpu.html">CPU</a><a href="history.html">歷史價格</a></nav>
     <h1>主機板比價</h1>
     <p class="sub">原價屋 {{DATE}} 的主機板報價，共 <span id="total"></span> 筆。</p>
   </header>
@@ -240,6 +159,7 @@ tbody .sheet td { padding: 2px 10px 20px; }
 
 <script>
 /*COMMON*/
+/*COMPARE*/
 </script>
 <script>
 const DATA = /*DATA*/[];
@@ -300,7 +220,6 @@ const USB = [
   ["c_80g", "Type-C 80 Gbps"], ["c_40g", "Type-C 40 Gbps"], ["c_20g", "Type-C 20 Gbps"], ["c_10g", "Type-C 10 Gbps"], ["c_5g", "Type-C 5 Gbps"],
   ["a_10g", "Type-A 10 Gbps"], ["a_5g", "Type-A 5 Gbps"], ["a_480m", "Type-A 2.0"],
 ];
-const OPEN = new Set(); // 點開詳細規格的主機板
 // 一樣的合起來數：["4.0 x4", "4.0 x4"] → [["4.0 x4", 2]]
 const tally = list => [...list.reduce((seen, item) => seen.set(item, (seen.get(item) || 0) + 1), new Map())];
 
@@ -353,52 +272,14 @@ function specLines(boards) {
     ]],
   ];
 }
-const valueText = value => (value === null ? "沒查到" : value === "" ? "沒有" : value);
-const sourceHtml = ai => (ai && ai.src && /^https?:\/\//.test(ai.src) ? `<a href="${esc(ai.src)}" target="_blank" rel="noopener nofollow">來源${/\.pdf$/i.test(ai.src) ? "（PDF）" : ""}</a>` : "");
-
-function sheetRow(d) {
-  if (!OPEN.has(d)) return "";
-  const line = ([label, pick]) => { const value = pick(d); return `<div><dt>${esc(label)}</dt><dd${value ? "" : ` class="none"`}>${esc(valueText(value))}</dd></div>`; };
-  return `<tr class="sheet"><td colspan="9"><div class="spec">
-${specLines([d]).map(([title, lines]) => `<section><h3>${title}</h3><dl>${lines.map(line).join("")}</dl></section>`).join("")}
-<p><b class="aib">AI</b> 依原廠資料整理，可能有誤。${d.ai.no ? esc(d.ai.no) + "。" : ""}${sourceHtml(d.ai)}</p>
-</div></td></tr>`;
-}
-
-// ---- 勾選比較 ----
-const PICKED = new Set(), MOST = 4; // 勾選的主機板；換篩選條件、搜尋別的型號都會留著
-function drawBar() {
-  $("cmpbar").hidden = !PICKED.size;
-  $("cmpcount").textContent = PICKED.size === 1 ? "已選 1 張，再選一張就能比" : `已選 ${PICKED.size} 張${PICKED.size === MOST ? "（最多）" : ""}`;
-  $("cmpwho").innerHTML = [...PICKED].map(d => `<button type="button" class="chip" data-at="${DATA.indexOf(d)}" title="取消勾選 ${esc(d.b)} ${esc(d.m)}"><span>${esc(d.m)}</span>✕</button>`).join("");
-  $("cmpopen").disabled = PICKED.size < 2;
-  document.querySelectorAll(".pick input").forEach(box => {
-    box.checked = PICKED.has(DATA[box.dataset.at]);
-    box.disabled = !box.checked && PICKED.size >= MOST;
-  });
-}
-function drawCompare() {
-  const boards = [...PICKED], text = value => value || "未標示";
-  const shop = [
+// 比較表裡「原價屋寫的」那幾列
+function shopLines() {
+  const text = value => value || "未標示";
+  return [
     ["晶片組", d => d.cs], ["腳位", d => socketText(d)], ["記憶體", d => "DDR" + d.g], ["尺寸", d => text(d.ff)],
     ["有線網路", d => text(lanText(d.lan))], ["無線網路", d => text(wifiText(d.wf))], ["供電相數", d => text(d.ph)],
     ["保固", d => (d.w ? `${d.w} 年${d.wr ? "（需註冊）" : ""}` : "未標示")],
   ];
-  const row = ([label, pick]) => {
-    const values = boards.map(pick), known = new Set(values.filter(value => value !== null));
-    // 有一張沒查到時不能說一樣，所以「只看不一樣的」也會留著
-    const kind = known.size > 1 ? "diff" : values.includes(null) ? "" : "same";
-    return `<tr class="${kind}"><th scope="row">${esc(label)}</th>${values.map(value => `<td${value ? "" : ` class="none"`}>${esc(valueText(value))}</td>`).join("")}</tr>`;
-  };
-  $("cmptable").style.minWidth = 104 + boards.length * 128 + "px";
-  $("cmptable").innerHTML = `<colgroup><col style="width:${innerWidth > 760 ? 170 : 104}px"></colgroup>
-<thead><tr><th></th>${boards.map(d => `<th scope="col">${esc(d.b)} ${esc(d.m)}<span class="now"><span class="cur">NT$</span> ${money(d.p)}</span></th>`).join("")}</tr></thead>
-${[["原價屋寫的", shop], ...specLines(boards)].map(([title, lines], at) => {
-    const rows = lines.map(row).join("");
-    return `<tbody><tr class="sect${/class="(diff)?"/.test(rows) ? "" : " same"}"><th colspan="${boards.length + 1}">${title}${at ? ` <b class="aib">AI</b>` : ""}</th></tr>${rows}</tbody>`;
-  }).join("")}
-<tbody><tr><th scope="row">規格來源</th>${boards.map(d => `<td>${sourceHtml(d.ai) || "沒查到"}</td>`).join("")}</tr></tbody>`;
-  $("cmptable").classList.toggle("only", $("cmponly").checked);
 }
 
 function prepare(d) {
@@ -438,7 +319,7 @@ function rowHtml(d, isLowest) {
 
   return `<tr${ai ? ` class="item" data-at="${DATA.indexOf(d)}"` : ""}>
 <td class="c-name"><div class="name">
-  <label class="pick" title="勾選來比較，最多 ${MOST} 張"><input type="checkbox" data-at="${DATA.indexOf(d)}" aria-label="比較 ${esc(d.b)} ${esc(d.m)}"${PICKED.has(d) ? " checked" : PICKED.size >= MOST ? " disabled" : ""}></label>
+  ${pickHtml(d)}
   <span class="l1"><span class="brand">${esc(d.b)}</span><span>${esc(d.m)}</span></span>
   <span class="mmeta">${esc(meta)}</span>
   ${brief ? `<span class="mmeta"><b class="aib">AI</b> ${brief}</span>` : ""}
@@ -457,29 +338,19 @@ ${usb ? cell("c-usb", total(usb) + " 孔", typeCText(usb)) : cell("c-usb", "", "
 
 $("solo").closest("label").hidden = !DATA.some(d => d.v === "bundle"); // 現在沒有搭購價時，這個選項沒有作用
 start({ sort: "price", summary, peers: kindText });
-$("rows").addEventListener("change", event => {
-  const d = DATA[event.target.dataset.at];
-  if (!PICKED.delete(d)) PICKED.add(d);
-  drawBar();
-});
-$("cmpwho").addEventListener("click", event => {
-  const chip = event.target.closest(".chip");
-  if (chip) PICKED.delete(DATA[chip.dataset.at]);
-  drawBar();
-});
-$("cmpclear").addEventListener("click", () => { PICKED.clear(); drawBar(); });
-$("cmpopen").addEventListener("click", () => { drawCompare(); $("compare").showModal(); document.querySelector(".cmpwrap").scrollTo(0, 0); });
-$("cmpclose").addEventListener("click", () => $("compare").close());
-$("compare").addEventListener("click", event => { if (event.target === $("compare")) $("compare").close(); }); // 點旁邊的空白也能關
-$("cmponly").addEventListener("change", drawCompare);
-$("rows").addEventListener("click", event => {
-  const row = !event.target.closest(".pick") && event.target.closest(".item");
-  if (!row || (String(getSelection()) && !event.target.closest(".more-btn"))) return; // 正在選字的時候不要開關
-  const d = DATA[row.dataset.at];
-  if (!OPEN.delete(d)) OPEN.add(d);
+startCompare({ unit: "張" });
+
+// 從 CPU 頁的「可搭主機板」連過來時，網址後面帶著 #chipset=B850,X870：只看這幾種晶片組
+function fromLink() {
+  const wanted = (new URLSearchParams(location.hash.slice(1)).get("chipset") || "").split(",");
+  const found = DATA.filter(d => wanted.includes(d.cs));
+  if (!found.length) return;
+  state = fresh();
+  for (const d of found) state.plat.add(blockOf(d) + "|" + d.cs);
   render();
-  document.querySelector(`.item[data-at="${row.dataset.at}"] .more-btn`).focus({ preventScroll: true }); // 整張表重畫過，把焦點放回同一個按鈕
-});
+}
+addEventListener("hashchange", fromLink);
+fromLink();
 </script>
 </body>
 </html>

@@ -1,16 +1,20 @@
 """把當天的報價和規格表合起來，產生單一檔案的比價網頁。
 
-網頁的檔案在 scraper/web/：hdd.html、ssd.html、ram.html、mb.html、history.html 是各頁的版面與欄位，
-style.css、common.js 是每一頁共用的樣式和篩選程式，trend.css、trend.js 是主機板頁以外共用的
-走勢圖，hdd.js 是硬碟頁和歷史價格頁共用的硬碟規格顯示，產生時直接內嵌進每一頁。
+網頁的檔案在 scraper/web/：hdd.html、ssd.html、ram.html、mb.html、cpu.html、history.html 是各頁的版面與欄位，
+style.css、common.js 是每一頁共用的樣式和篩選程式，trend.css、trend.js 是主機板頁、CPU 頁以外共用的
+走勢圖，compare.css、compare.js 是主機板頁和 CPU 頁共用的詳細規格和勾選比較，
+hdd.js 是硬碟頁和歷史價格頁共用的硬碟規格顯示，產生時直接內嵌進每一頁。
 """
 from __future__ import annotations
 
 import json
+from collections import Counter
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Union
 
 from . import __version__
+from .catalog import CPU_SPECS
+from .cpu import CpuOffer
 from .hdd import HddOffer
 from .history import Key, Point
 from .mb import MbOffer
@@ -19,6 +23,7 @@ from .ssd import SsdOffer, unified
 
 WEB = Path(__file__).with_name("web")
 BASE = {"/*STYLE*/": "style.css", "/*COMMON*/": "common.js"}
+COMPARE = {**BASE, "/*COMPARE_STYLE*/": "compare.css", "/*COMPARE*/": "compare.js"}
 SHARED = {**BASE, "/*TREND_STYLE*/": "trend.css", "/*TREND*/": "trend.js"}
 HDD = {**SHARED, "/*HDD*/": "hdd.js"}
 
@@ -117,7 +122,44 @@ def mb_page(offers: Iterable[MbOffer], specs: dict, day: str) -> str:
         }
         for o in offers
     ]
-    return _fill("mb.html", data, day, BASE)
+    return _fill("mb.html", data, day, COMPARE)
+
+
+def cpu_page(offers: Iterable[CpuOffer], specs: dict, boards: Iterable[MbOffer], day: str) -> str:
+    """CPU 頁，沒有走勢圖。offers 不含主機板、套餐（cpu.single_cpus）。specs 是 data/cpu_products.json 的內容
+    （AI 查到的規格），放在每筆的 "ai" 欄。boards 是當天的主機板，用來列出可以搭的（"mb" 欄）。"""
+    boards = list(boards)
+    data = [
+        {
+            "b": o.brand, "m": o.name, "se": o.series, "so": o.socket, "co": o.cores, "th": o.threads,
+            "lo": o.base_ghz, "hi": o.boost_ghz, "ca": o.cache_mb, "td": o.tdp_w, "ig": o.igpu, "np": o.npu,
+            "fan": o.fan, "pk": o.package, "cd": o.coin_discount, "bd": o.bundle_discount,
+            "p": o.price, "lp": o.list_price, "v": o.variant, "f": o.flags,
+            "x": o.raw_text.rsplit(", $", 1)[0],  # 搜尋用：條目原文
+            "ai": _cpu_ai(specs.get(o.model)),
+            "mb": _matching_boards(o, specs.get(o.model), boards),
+        }
+        for o in offers
+    ]
+    return _fill("cpu.html", data, day, COMPARE)
+
+
+def _matching_boards(offer: CpuOffer, spec: Optional[dict], boards: List[MbOffer]) -> Optional[dict]:
+    """這顆 CPU 可以搭、原價屋當天有賣的主機板。腳位一樣還不夠，晶片組也要在原廠列的支援名單裡：
+    R5 3400G 和 A520、B550 主機板都是 AM4 腳位，但是 AMD 沒有列這兩種。沒有支援名單時回傳 None。
+
+    n 是張數，low 是最低價，cs 是每種晶片組各幾張（多的在前），no 是腳位一樣但不在名單裡的晶片組。"""
+    if spec is None or not spec.get("chipsets"):
+        return None
+    same_socket = [board for board in boards if board.socket == offer.socket]
+    fitting = [board for board in same_socket if board.chipset in spec["chipsets"]]
+    counts = Counter(board.chipset for board in fitting)
+    return {
+        "n": len(fitting),
+        "low": min((board.price for board in fitting), default=None),
+        "cs": sorted(counts.items(), key=lambda item: (-item[1], item[0])),
+        "no": sorted({board.chipset for board in same_socket} - set(spec["chipsets"])),
+    }
 
 
 def _ai(spec):
@@ -137,6 +179,14 @@ def _mb_ai(spec):
     # 有網頁就連網頁，只有 PDF 時才連 PDF
     sources = sorted(spec.get("sources") or [], key=lambda url: url.lower().endswith(".pdf"))
     return {**{short: spec.get(name) for short, name in names.items()}, "src": (sources or [None])[0]}
+
+
+def _cpu_ai(spec):
+    if spec is None:
+        return None
+    # 沒查到（null）的不放，網頁上看不到這一欄就當作原廠沒寫
+    found = {name: spec[name] for name in CPU_SPECS if spec.get(name) is not None}
+    return {**found, "no": spec.get("notes"), "src": (spec.get("sources") or [None])[0]}
 
 
 def _fill(page: str, data: list, day: str, files: Dict[str, str] = SHARED) -> str:

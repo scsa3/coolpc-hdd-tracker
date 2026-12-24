@@ -1,16 +1,17 @@
 """命令列入口。
 
     python -m scraper fetch                 抓今天的估價頁，存成快照
-    python -m scraper parse [快照路徑]      解析快照裡的硬碟、SSD、記憶體和主機板（預設用最新的快照）
+    python -m scraper parse [快照路徑]      解析快照裡的硬碟、SSD、記憶體、主機板和 CPU（預設用最新的快照）
         -o 檔名                             把結果寫成 JSON
         --strict                            有任何一筆解析失敗就回傳非 0（給排程用）
-    python -m scraper catalog [快照路徑]    幫沒見過的硬碟型號、SSD 產品、主機板上網查規格，寫進
-                                            data/products.json、data/ssd_products.json、data/mb_products.json
-        --limit N                           硬碟、SSD、主機板這次各最多查 N 個
+    python -m scraper catalog [快照路徑]    幫沒見過的硬碟型號、SSD 產品、主機板、CPU 上網查規格，寫進
+                                            data/products.json、data/ssd_products.json、data/mb_products.json、
+                                            data/cpu_products.json
+        --limit N                           硬碟、SSD、主機板、CPU 這次各最多查 N 個
                                             需要環境變數 OPENAI_API_KEY；查不到的先跳過，最後回傳非 0
     python -m scraper site -o 資料夾 [快照路徑]  產生比價網頁：硬碟頁 index.html、SSD 頁 ssd.html、
-                                            記憶體頁 ram.html、主機板頁 mb.html、硬碟歷史價格頁 history.html；
-                                            看不懂的品項不列出
+                                            記憶體頁 ram.html、主機板頁 mb.html、CPU 頁 cpu.html、
+                                            硬碟歷史價格頁 history.html；看不懂的品項不列出
     python -m scraper history [型號 ...]    硬碟的歷史價格；不給型號就列出全部型號的漲跌
 """
 from __future__ import annotations
@@ -21,7 +22,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import catalog, extract, fetch, hdd, history, mb, ram, site, ssd
+from . import catalog, cpu, extract, fetch, hdd, history, mb, ram, site, ssd
 
 
 def cmd_fetch(args: argparse.Namespace) -> int:
@@ -54,6 +55,10 @@ def _mb_offers(page: str):
     return mb.single_boards(mb.parse_line(o.group, o.text) for o in extract.mb_products(page))
 
 
+def _cpu_offers(page: str):
+    return cpu.single_cpus(cpu.parse_line(o.group, o.text) for o in extract.cpu_products(page))
+
+
 def cmd_catalog(args: argparse.Namespace) -> int:
     if not os.environ.get("OPENAI_API_KEY"):
         print("錯誤：沒有設定環境變數 OPENAI_API_KEY，無法上網查規格", file=sys.stderr)
@@ -67,6 +72,7 @@ def cmd_catalog(args: argparse.Namespace) -> int:
         (catalog.update, hdd_offers, catalog.PATH),
         (catalog.update_ssd, _ssd_offers(page), catalog.SSD_PATH),
         (catalog.update_mb, _mb_offers(page), catalog.MB_PATH),
+        (catalog.update_cpu, _cpu_offers(page), catalog.CPU_PATH),
     ):
         try:
             print("新增 %d 筆：%s" % (update(offers, limit=args.limit), table))
@@ -96,10 +102,11 @@ def cmd_parse(args: argparse.Namespace) -> int:
     ssd_offers = _ssd_offers(page)
     ram_offers = _ram_offers(page)
     mb_offers = _mb_offers(page)
+    cpu_offers = _cpu_offers(page)
 
     print("快照：%s" % path)
     failed = (_report("硬碟品項", hdd_offers) + _report("SSD 品項", ssd_offers) + _report("記憶體品項", ram_offers)
-              + _report("主機板品項", mb_offers))
+              + _report("主機板品項", mb_offers) + _report("CPU 品項", cpu_offers))
 
     if args.output:
         result = {
@@ -108,6 +115,7 @@ def cmd_parse(args: argparse.Namespace) -> int:
             "ssd": [offer.to_dict() for offer in ssd_offers],
             "ram": [offer.to_dict() for offer in ram_offers],
             "mb": [offer.to_dict() for offer in mb_offers],
+            "cpu": [offer.to_dict() for offer in cpu_offers],
         }
         output = Path(args.output)
         output.parent.mkdir(parents=True, exist_ok=True)
@@ -129,7 +137,9 @@ def cmd_site(args: argparse.Namespace) -> int:
     ssd_offers = _ssd_offers(page)
     ram_offers = _ram_offers(page)
     mb_offers = _mb_offers(page)
-    hdd_shown, ssd_shown, ram_shown, mb_shown = map(_readable, (hdd_offers, ssd_offers, ram_offers, mb_offers))
+    cpu_offers = _cpu_offers(page)
+    hdd_shown, ssd_shown, ram_shown, mb_shown, cpu_shown = map(
+        _readable, (hdd_offers, ssd_offers, ram_offers, mb_offers, cpu_offers))
     products = json.loads(catalog.PATH.read_text(encoding="utf-8")) if catalog.PATH.exists() else {}
     day = path.name[:10]  # 快照檔名開頭就是台灣時間的日期
     # 重新產生舊快照的網頁時，走勢只畫到那一天
@@ -140,6 +150,7 @@ def cmd_site(args: argparse.Namespace) -> int:
     ssd_past = {d: offers for d, offers in history.daily_ssd_offers(Path(args.dir)).items() if d < day}
     ssd_series = history.changes({**ssd_past, day: ssd_offers})
     mb_specs = json.loads(catalog.MB_PATH.read_text(encoding="utf-8")) if catalog.MB_PATH.exists() else {}
+    cpu_specs = json.loads(catalog.CPU_PATH.read_text(encoding="utf-8")) if catalog.CPU_PATH.exists() else {}
     ram_past = {d: offers for d, offers in history.daily_ram_offers(Path(args.dir)).items() if d < day}
     ram_series = history.changes({**ram_past, day: ram_offers})
     pages = {
@@ -148,15 +159,16 @@ def cmd_site(args: argparse.Namespace) -> int:
         "ssd.html": site.ssd_page(ssd_shown, ssd_specs, ssd_series, day),
         "ram.html": site.ram_page(ram_shown, ram_series, day),
         "mb.html": site.mb_page(mb_shown, mb_specs, day),
+        "cpu.html": site.cpu_page(cpu_shown, cpu_specs, mb_shown, day),
     }
     # 每一頁都做好才寫檔，中途出錯時不會有的新、有的舊
     folder = Path(args.output)
     folder.mkdir(parents=True, exist_ok=True)
     for name, html in pages.items():
         (folder / name).write_text(html, encoding="utf-8")
-    skipped = sum(not offer.ok for offer in [*hdd_offers, *ssd_offers, *ram_offers, *mb_offers])
-    print("已產生網頁：%s（%s，硬碟 %d 筆、SSD %d 筆、記憶體 %d 筆、主機板 %d 筆、歷史價格 %d 筆%s）" % (
-        folder, day, len(hdd_shown), len(ssd_shown), len(ram_shown), len(mb_shown), sum(variant != "bundle" for _, variant in series),
+    skipped = sum(not offer.ok for offer in [*hdd_offers, *ssd_offers, *ram_offers, *mb_offers, *cpu_offers])
+    print("已產生網頁：%s（%s，硬碟 %d 筆、SSD %d 筆、記憶體 %d 筆、主機板 %d 筆、CPU %d 筆、歷史價格 %d 筆%s）" % (
+        folder, day, len(hdd_shown), len(ssd_shown), len(ram_shown), len(mb_shown), len(cpu_shown), sum(variant != "bundle" for _, variant in series),
         "；看不懂而沒列出 %d 筆" % skipped if skipped else ""))
     return 0
 
@@ -184,21 +196,21 @@ def cmd_history(args: argparse.Namespace) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="scraper", description="原價屋硬碟、SSD、記憶體與主機板價格爬蟲")
+    parser = argparse.ArgumentParser(prog="scraper", description="原價屋硬碟、SSD、記憶體、主機板與 CPU 價格爬蟲")
     parser.add_argument("--dir", default=str(fetch.SNAPSHOT_DIR), help="快照資料夾（預設 snapshots）")
     commands = parser.add_subparsers(dest="command", required=True)
 
     commands.add_parser("fetch", help="抓今天的估價頁，存成快照").set_defaults(run=cmd_fetch)
 
-    parse = commands.add_parser("parse", help="解析快照裡的硬碟、SSD、記憶體和主機板")
+    parse = commands.add_parser("parse", help="解析快照裡的硬碟、SSD、記憶體、主機板和 CPU")
     parse.add_argument("snapshot", nargs="?", help="快照路徑；省略時用最新的")
     parse.add_argument("-o", "--output", help="把結果寫成 JSON")
     parse.add_argument("--strict", action="store_true", help="有解析失敗就回傳非 0")
     parse.set_defaults(run=cmd_parse)
 
-    lookup = commands.add_parser("catalog", help="幫沒見過的硬碟型號、SSD 產品、主機板上網查規格")
+    lookup = commands.add_parser("catalog", help="幫沒見過的硬碟型號、SSD 產品、主機板、CPU 上網查規格")
     lookup.add_argument("snapshot", nargs="?", help="快照路徑；省略時用最新的")
-    lookup.add_argument("--limit", type=int, help="硬碟、SSD、主機板這次各最多查幾個（預設不限）")
+    lookup.add_argument("--limit", type=int, help="硬碟、SSD、主機板、CPU 這次各最多查幾個（預設不限）")
     lookup.set_defaults(run=cmd_catalog)
 
     page = commands.add_parser("site", help="產生比價網頁")

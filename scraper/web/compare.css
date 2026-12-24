@@ -1,0 +1,85 @@
+/* 勾選比較、點開的詳細規格，主機板頁和 CPU 頁共用 */
+.under { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 3px; font-size: 12px; color: var(--muted); }
+.under .pill { font-size: 11.5px; padding: 0 7px; }
+.more-btn { font: inherit; font-size: 12px; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap; }
+.more-btn::after { content: "▾"; margin-left: 3px; }
+.more-btn[aria-expanded="true"]::after { content: "▴"; }
+.item { cursor: pointer; }
+thead th, tbody td { padding-left: 10px; padding-right: 10px; }
+/* AI 查的那幾欄：上面用虛線框起來，跟原價屋寫的欄位分開 */
+thead .group th { padding: 10px 10px 0; border: 0; }
+thead .group span { display: block; text-align: center; font-size: 11px; line-height: 1; border: 1px dashed var(--muted); border-bottom: 0; border-radius: 6px 6px 0 0; padding: 5px 0 4px; }
+.count { font-weight: 600; white-space: nowrap; }
+.aib { font-weight: 600; font-size: 10.5px; color: var(--surface); background: var(--muted); border-radius: 3px; padding: 0 5px; }
+/* 勾選比較 */
+.name { position: relative; padding-left: 28px; }
+thead th[data-sort="name"] { padding-left: 38px; }
+.pick { position: absolute; left: -10px; top: -8px; padding: 11px 10px; cursor: pointer; line-height: 0; }
+.pick input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); cursor: inherit; }
+.pick:has(input:disabled) { cursor: not-allowed; }
+.cmpbar {
+  position: sticky; bottom: 12px; z-index: 2; display: flex; align-items: center; gap: 10px 14px; padding: 10px 14px;
+  background: var(--surface); border: 1px solid var(--accent); border-radius: 10px; box-shadow: 0 4px 18px rgb(0 0 0 / 0.18); font-size: 14px;
+}
+.cmpbar .who { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 0; min-width: 0; }
+.cmpbar .chip { display: flex; gap: 6px; max-width: 230px; white-space: nowrap; }
+.cmpbar .chip span { overflow: hidden; text-overflow: ellipsis; }
+.cmpbar b { white-space: nowrap; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.plain { font: inherit; font-size: 13px; color: var(--accent); background: none; border: 0; padding: 6px 2px; cursor: pointer; white-space: nowrap; }
+.compare { width: min(1080px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.compare[open] { display: flex; flex-direction: column; }
+.compare::backdrop { background: rgb(0 0 0 / 0.5); }
+.compare header { display: flex; align-items: center; gap: 8px 18px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.compare h2 { margin: 0; font-size: 17px; }
+.compare header .btn { margin-left: auto; }
+.cmpwrap { overflow: auto; }
+.compare table { table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.compare th, .compare td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; white-space: normal; background: var(--surface); }
+.compare tbody tr:last-child td { border-bottom: 1px solid var(--line); }
+.compare thead th { position: sticky; top: 0; z-index: 1; font-size: 14px; color: var(--ink); }
+.compare thead .now { display: block; font-size: 16px; font-weight: 600; margin-top: 2px; }
+.compare tbody th { position: sticky; left: 0; font-weight: 400; color: var(--muted); font-size: 13px; }
+.compare thead th:first-child { left: 0; z-index: 2; }
+.compare tbody .sect th { font-size: 12px; font-weight: 600; background: var(--bg); padding: 6px 12px; }
+.compare tbody .diff td { font-weight: 600; background: var(--accent-soft); }
+.compare tbody td.none { font-weight: 400; color: var(--muted); }
+.compare tbody tr:hover td { background: var(--surface); }
+.compare tbody tr.diff:hover td { background: var(--accent-soft); }
+.compare .only .same { display: none; }
+/* 點開的詳細規格 */
+tbody tr:has(+ .sheet) td { border-bottom: 0; }
+tbody tr.sheet:hover td { background: none; }
+tbody .sheet td { padding: 2px 10px 20px; }
+.spec { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 28px; border: 1px dashed var(--muted); border-radius: 8px; padding: 14px 16px; }
+.spec h3 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.spec dl { margin: 0; font-size: 13px; }
+.spec dl div { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid var(--line); }
+.spec dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.spec dd.none { font-weight: 400; color: var(--muted); }
+.spec p { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--muted); }
+.price .low { display: block; width: fit-content; margin: 0 0 3px auto; font-size: 11px; font-weight: 600; color: var(--surface); background: var(--good); border-radius: 3px; padding: 0 5px; }
+@media (max-width: 1000px) {
+  .spec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  thead th, tbody td { padding-left: 0; padding-right: 0; }
+  .more-btn { font-size: 13px; padding: 4px 0; }
+  tbody tr:has(+ .sheet) { border-bottom: 0; }
+  tbody tr.sheet { display: block; padding-top: 0; }
+  tbody .sheet td { padding: 0; }
+  .spec { padding: 12px; }
+  .cmpbar .who { display: none; }
+  .cmpbar b { flex: 1 1 auto; }
+  .compare { width: 100vw; height: 100dvh; max-height: none; border: 0; border-radius: 0; margin: 0; }
+  .compare header { flex-wrap: wrap; padding: 10px 12px; }
+  .compare header .btn { order: 1; }
+  .compare header .toggle { order: 2; flex-basis: 100%; }
+  /* 共用樣式在手機上把表格改成一塊一塊的，比較表要維持表格 */
+  .compare table { display: table; }
+  .compare thead { display: table-header-group; }
+  .compare tbody { display: table-row-group; }
+  .compare tbody tr { display: table-row; }
+  .compare tbody td { display: table-cell; }
+  .compare th, .compare td, .compare tbody td { padding: 8px; border-bottom: 1px solid var(--line); font-size: 13px; }
+}

@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scraper import __main__, catalog, extract, fetch, mb
+from scraper import __main__, catalog, cpu, extract, fetch, mb
 
 FIXTURE = Path(__file__).parent / "fixtures" / "coolpc-2026-12-15.html.gz"
 
@@ -37,7 +37,7 @@ class DailyRunTest(unittest.TestCase):
         return json.loads(re.search(r"const DATA = (\[.*?\]);\n", html, re.S).group(1))
 
     def test_unreadable_rows_are_left_out_and_reported(self) -> None:
-        # 四類各弄壞一筆：硬碟沒寫轉速，SSD 和記憶體的容量寫錯，主機板的型號不見了
+        # 五類各弄壞一筆：硬碟沒寫轉速，SSD 和記憶體的容量寫錯，主機板和 CPU 的型號不見了
         page = self.page
         for old, new in self.broken_rows():
             self.assertEqual(page.count(old), 1, old)
@@ -45,12 +45,13 @@ class DailyRunTest(unittest.TestCase):
         self.save(page)
 
         self.assertEqual(self.run_command("parse", "--strict"), 1)  # 每日排程靠這個顯示失敗、寄信
-        self.assertEqual(self.output.getvalue().count("[失敗]"), 4)
+        self.assertEqual(self.output.getvalue().count("[失敗]"), 5)
         self.assertEqual(self.run_command("site", "-o", str(self.site)), 0)
-        self.assertIn("看不懂而沒列出 4 筆", self.output.getvalue())
+        self.assertIn("看不懂而沒列出 5 筆", self.output.getvalue())
         counts = [len(f(self.page)) for f in (extract.hdd_products, extract.ssd_products, extract.ram_products)]
         counts.append(len(mb.single_boards(mb.parse_line(o.group, o.text) for o in extract.mb_products(self.page))))
-        names = ("index.html", "ssd.html", "ram.html", "mb.html")
+        counts.append(len(cpu.single_cpus(cpu.parse_line(o.group, o.text) for o in extract.cpu_products(self.page))))
+        names = ("index.html", "ssd.html", "ram.html", "mb.html", "cpu.html")
         self.assertEqual([len(self.shown(n)) for n in names], [n - 1 for n in counts])
         self.assertTrue(all(d["p"] for n in names for d in self.shown(n)))
 
@@ -60,6 +61,7 @@ class DailyRunTest(unittest.TestCase):
             (extract.ssd_products, r"\d+(TB|GB?)", "壞掉"),
             (extract.ram_products, r"\d+GB?", "壞掉"),
             (extract.mb_products, r"｛(華碩) [^｝]*｝[^,]*", r"\1 壞掉"),
+            (extract.cpu_products, r"R[579] \d{4}\w*", "壞掉"),
         ):
             for option in products(self.page):
                 broken = re.sub(pattern, new, option.text)
@@ -99,9 +101,10 @@ class DailyRunTest(unittest.TestCase):
         with mock.patch.dict("os.environ", OPENAI_API_KEY="test"), \
                 mock.patch.object(catalog, "update", side_effect=catalog.CatalogError("1 筆查不到規格：X")), \
                 mock.patch.object(catalog, "update_ssd", return_value=2) as update_ssd, \
-                mock.patch.object(catalog, "update_mb", return_value=1) as update_mb:
+                mock.patch.object(catalog, "update_mb", return_value=1) as update_mb, \
+                mock.patch.object(catalog, "update_cpu", return_value=1) as update_cpu:
             self.assertEqual(self.run_command("catalog"), 1)
-        self.assertEqual((update_ssd.call_count, update_mb.call_count), (1, 1))
+        self.assertEqual((update_ssd.call_count, update_mb.call_count, update_cpu.call_count), (1, 1, 1))
         self.assertIn("新增 2 筆", self.output.getvalue())
         self.assertIn("1 筆查不到規格：X", self.output.getvalue())
 

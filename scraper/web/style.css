@@ -168,7 +168,6 @@ a { color: var(--accent); }
 @media (max-width: 760px) {
   .wrap { padding: 20px 16px 40px; gap: 14px; }
   h1 { font-size: 22px; }
-  /* 五個分頁在 360px 寬的手機上剛好排成一行 */
   .tabs { gap: 5px; }
   .tabs a { font-size: 13px; padding: 5px 8px; }
   .flabel { flex-basis: 100%; }
@@ -198,6 +197,11 @@ a { color: var(--accent); }
   .mmeta { display: block; margin-top: 3px; }
   .ptb { min-width: 84px; }
   .ptb .v::before { content: "每 TB "; font-size: 11px; font-weight: 400; color: var(--muted); }
+}
+/* 六個分頁在 360px 寬的手機上剛好排成一行 */
+@media (max-width: 400px) {
+  .tabs { gap: 3px; }
+  .tabs a { padding: 5px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .bar i { transition: width 0.2s ease; }

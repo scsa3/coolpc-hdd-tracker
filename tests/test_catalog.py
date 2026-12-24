@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scraper import catalog, extract, fetch, hdd, mb, ssd
+from scraper import catalog, cpu, extract, fetch, hdd, mb, ssd
 
 ROOT = Path(__file__).parent.parent
 NAS = "3.5吋 SATA3 NAS碟"
@@ -227,7 +227,7 @@ class SsdCatalogTest(unittest.TestCase):
         self.assertFalse(self.path.exists())  # 不合理的一筆都沒有存下來
 
     def test_saved_specs_would_all_be_accepted(self) -> None:
-        for path in (catalog.PATH, catalog.SSD_PATH, catalog.MB_PATH):
+        for path in (catalog.PATH, catalog.SSD_PATH, catalog.MB_PATH, catalog.CPU_PATH):
             for key, spec in json.loads((ROOT / path).read_text(encoding="utf-8")).items():
                 for name, accepted in catalog.ACCEPTED.items():
                     if name in spec and spec.get("by") != "manual":  # 手動加的由人負責
@@ -311,6 +311,95 @@ class MbCatalogTest(unittest.TestCase):
             with mock.patch.object(catalog, "_post", return_value=mb_response(**changes)):
                 with self.assertRaises(catalog.CatalogError, msg=changes):
                     catalog.lookup_mb(B850M_G)
+
+
+RYZEN9 = "AMD Ryzen 9000 / AM5腳位"
+R9600X = cpu.parse_line(RYZEN9, "AMD R5 9600X代理盒裝【6核/12緒】3.9G(↑5.4G)65W/具RDNA內顯, $6450 ★ 熱賣")
+R9600X_BUNDLE = cpu.parse_line(RYZEN9, "｛AMD R5 9600X｝代理盒裝【6核/12緒】3.9G(↑5.4G)65W /帶內顯~任搭價~, $6250 ◆ ★")
+
+# 原廠規格頁的內容（AMD Ryzen 5 9600X），沒列出來的欄位是 None
+CPU_GOOD = {
+    **dict.fromkeys(catalog.CPU_SPECS), "found": True, "official_name": "AMD Ryzen 5 9600X", "cores": 6, "threads": 12,
+    "base_ghz": 3.9, "boost_ghz": 5.4, "l3_mb": 32, "tdp_w": 65, "socket": "AM5", "chipsets": ["B850", "X870E"], "cooler": "",
+    "memory": {"DDR5": 5600, "DDR4": None}, "usb": {"c_40g": None, "10g": 4, "5g": 0, "480m": 1},
+    "product_ids": {"box": ["100-100001405WOF"], "tray": [], "mpk": None}, "graphics_api": dict.fromkeys(("DirectX", "OpenGL", "OpenCL", "Vulkan")),
+    "sources": ["https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-5-9600x.html"], "notes": "",
+}
+
+
+def cpu_response(**changes) -> dict:
+    good = response()
+    good["output"][1]["content"][0]["text"] = json.dumps(dict(CPU_GOOD, **changes))
+    return good
+
+
+class CpuCatalogTest(unittest.TestCase):
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / "data" / "cpu_products.json"
+
+    def test_same_cpu_is_looked_up_once(self) -> None:
+        self.assertEqual((R9600X.socket, R9600X.cores, R9600X_BUNDLE.variant), ("AM5", 6, "bundle"))
+        with mock.patch.object(catalog, "_post", return_value=cpu_response()) as post:
+            self.assertEqual(catalog.update_cpu([R9600X, R9600X_BUNDLE], self.path), 1)
+            self.assertEqual(catalog.update_cpu([R9600X], self.path), 0)
+        self.assertEqual(post.call_count, 1)
+        saved = json.loads(self.path.read_text(encoding="utf-8"))["AMD|R59600X"]
+        self.assertEqual((saved["memory"], saved["usb"], saved["graphics_api"]), ({"DDR5": 5600}, {"10g": 4, "5g": 0, "480m": 1}, None))
+        self.assertEqual((saved["product_ids"], saved["cooler"], saved["igpu"]), ({"box": ["100-100001405WOF"]}, "", None))
+        self.assertNotIn("found", saved)
+
+    def test_wrong_cpu_is_rejected(self) -> None:
+        for changes in ({"cores": 8}, {"threads": 6}, {"socket": "AM4"}, {"chipsets": None}, {"chipsets": []}, {"found": False}, {"sources": []},
+                        {"cores": None, "l3_mb": None, "tdp_w": None}):
+            with mock.patch.object(catalog, "_post", return_value=cpu_response(**changes)):
+                with self.assertRaises(catalog.CatalogError, msg=changes):
+                    catalog.update_cpu([R9600X], self.path)
+        self.assertFalse(self.path.exists())
+        with mock.patch.object(catalog, "_post", return_value=cpu_response(boost_ghz=5.5)):
+            self.assertEqual(catalog.lookup_cpu(R9600X)["boost_ghz"], 5.5)  # 時脈照原廠的，原價屋有時寫得不一樣
+
+    def test_intel_socket_prefix_is_accepted(self) -> None:
+        offer = cpu.parse_line("Intel Core Ultra 200S / 1851腳位", "Intel Core Ultra 5 225【10核】3.3G(↑4.9G) /20M /帶內顯【代理盒裝】, $5600 ★")
+        with mock.patch.object(catalog, "_post", return_value=cpu_response(socket="FCLGA1851", cores=10, threads=10, chipsets=["Z890"])):
+            self.assertEqual(catalog.lookup_cpu(offer)["socket"], "1851")
+
+    def test_first_batch_matches_the_shop_listings(self) -> None:
+        saved = json.loads((ROOT / catalog.CPU_PATH).read_text(encoding="utf-8"))
+        for key, spec in saved.items():
+            self.assertEqual(set(catalog.CPU_SPECS) - spec.keys(), set(), key)
+            self.assertTrue(spec["chipsets"], key)
+        for day in ("2026-12-15", "2026-12-23"):
+            page = fetch.load_snapshot(ROOT / "snapshots/2026" / (day + ".html.gz"))
+            offers = cpu.single_cpus(cpu.parse_line(o.group, o.text) for o in extract.cpu_products(page))
+            self.assertGreater(len(offers), 30)
+            for offer in offers:
+                self.assertIn(offer.model, saved)  # 少一顆，每日排程就會花錢再查
+                spec = saved[offer.model]
+                for shop, name in ((offer.cores, "cores"), (offer.threads, "threads"), (offer.base_ghz, "base_ghz"), (offer.cache_mb, "l3_mb"),
+                                   (offer.tdp_w, "tdp_w"), (offer.socket, "socket")):
+                    if shop is not None:
+                        self.assertEqual(spec[name], shop, offer.raw_text)
+                if offer.boost_ghz and offer.name != "Core Ultra 7 270K Plus":  # 這顆原價屋寫 5.4，Intel 寫 5.5
+                    self.assertEqual(spec["boost_ghz"], offer.boost_ghz, offer.raw_text)
+
+    def test_every_saved_row_has_its_original_text(self) -> None:
+        saved = json.loads((ROOT / catalog.CPU_PATH).read_text(encoding="utf-8"))
+        full = json.loads((ROOT / "data/cpu_full_specs.json").read_text(encoding="utf-8"))
+        first = {key for key, spec in saved.items() if spec["by"] == "claude"}
+        self.assertEqual(first, full.keys())
+        self.assertTrue(all(len(entry["rows"]) >= 27 for entry in full.values()))
+
+    def test_only_sensible_values_are_accepted(self) -> None:
+        for changes in ({"cores": 0}, {"cores": True}, {"boost_ghz": 54}, {"boost_ghz": "5.4"}, {"l3_mb": 0}, {"tdp_w": 5000}, {"price_usd": [1]},
+                        {"price_usd": 279}, {"unlocked": "yes"}, {"cooler": "<b>"}, {"memory": {"DDR6": 9000}}, {"memory": {"DDR5": 56}},
+                        {"usb": {"10g": 99}}, {"pcie_version": "PCIe 5.0"}, {"chipsets": ["AMD B850"]}, {"chipsets": "B850"}, {"chipsets": ["<b>"]},
+                        {"features": ["<img src=x>"]}, {"features": "SMT"}, {"codecs": {"encode": "AV1"}}, {"socket": "Socket AM5"},
+                        {"official_name": "x" * 200}, {"igpu_mhz": 2.2}, {"product_ids": {"box": [""]}}):
+            with mock.patch.object(catalog, "_post", return_value=cpu_response(**changes)):
+                with self.assertRaises(catalog.CatalogError, msg=changes):
+                    catalog.lookup_cpu(R9600X)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原價屋 CPU 比價</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/*STYLE*/
+/*COMPARE_STYLE*/
+.c-name { width: 268px; }
+.use { font-weight: 600; }
+.c-core, .c-clock, .c-cache, .c-watt { white-space: nowrap; }
+td .small { margin-top: 2px; }
+.c-gpu .small, .c-board .small { max-width: 150px; }
+.c-board { width: 150px; }
+.c-board a.count { text-underline-offset: 3px; }
+/* 詳細規格一列三塊，字比較長的可以換行 */
+.spec { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.spec dt { flex: 0 0 auto; }
+.spec dd { white-space: normal; overflow-wrap: anywhere; }
+.spec p b:not(.aib) { color: var(--ink); font-weight: 600; margin-right: 4px; }
+.spec p.long { font-size: 13px; }
+.spec p.differ { color: var(--warn); }
+@media (max-width: 1000px) {
+  .spec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  td.c-core, td.c-clock, td.c-cache, td.c-watt, td.c-gpu, td.c-board { display: none; }
+  .c-name { width: auto; }
+  .flabel { flex-basis: 3.6em; padding-top: 6px; }
+  .frow:has(> .chips) { flex-wrap: nowrap; align-items: flex-start; }
+  .chips { gap: 5px; }
+  .chips .chip { padding: 5px 8px; }
+}
+@media (max-width: 520px) {
+  .spec { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <nav class="tabs" aria-label="頁面"><a href="./">傳統硬碟</a><a href="ssd.html">SSD</a><a href="ram.html">記憶體</a><a href="mb.html">主機板</a><a href="cpu.html" aria-current="page">CPU</a><a href="history.html">歷史價格</a></nav>
+    <h1>CPU 比價</h1>
+    <p class="sub">原價屋 {{DATE}} 的 CPU 報價，共 <span id="total"></span> 筆。</p>
+  </header>
+
+  <section class="panel filters" aria-label="篩選條件">
+    <div class="frow">
+      <div class="search">
+        <input id="q" type="search" placeholder="搜尋型號，例如 9800X3D、i5-14400" aria-label="搜尋型號" autocomplete="off">
+      </div>
+      <div class="sortbox">
+        <label for="sort">排序</label>
+        <select id="sort">
+          <option value="price:1">價格：低到高</option>
+          <option value="price:-1">價格：高到低</option>
+          <option value="name:1">名稱：A 到 Z</option>
+          <option value="name:-1">名稱：Z 到 A</option>
+          <option value="core:-1">核心數：多到少</option>
+          <option value="core:1">核心數：少到多</option>
+          <option value="clock:-1">最高時脈：高到低</option>
+          <option value="clock:1">最高時脈：低到高</option>
+          <option value="cache:-1">L3 快取：大到小</option>
+          <option value="cache:1">L3 快取：小到大</option>
+          <option value="watt:1">功耗：低到高</option>
+          <option value="watt:-1">功耗：高到低</option>
+        </select>
+      </div>
+    </div>
+    <button type="button" class="fold" id="fold" aria-expanded="false" aria-controls="folded">篩選</button>
+    <div class="folded" id="folded">
+      <div class="frow"><span class="flabel">腳位</span><div class="chips" id="f-sock"></div></div>
+      <div class="frow"><span class="flabel">系列</span><div class="chips" id="f-line"></div></div>
+      <div class="frow"><span class="flabel">核心數</span><div class="chips" id="f-core"></div></div>
+      <div class="frow"><span class="flabel">內顯</span><div class="chips" id="f-gpu"></div></div>
+      <div class="frow"><span class="flabel">散熱器</span><div class="chips" id="f-cool"></div></div>
+      <div class="frow"><span class="flabel">品牌</span><div class="chips" id="f-brand"></div></div>
+      <div class="frow more"><label class="flabel" for="pmin">價格</label>
+        <div class="sortbox"><input id="pmin" type="number" min="0" step="500" inputmode="numeric" placeholder="最低" aria-label="最低價格"><span aria-hidden="true">–</span><input id="pmax" type="number" min="0" step="500" inputmode="numeric" placeholder="最高" aria-label="最高價格"></div>
+        <label class="toggle" for="solo"><input id="solo" type="checkbox">只看可單買</label>
+      </div>
+    </div>
+  </section>
+
+  <div class="summary" id="summary" aria-live="polite"></div>
+
+  <section class="panel">
+    <div class="tablewrap">
+      <table id="table">
+        <thead>
+          <tr class="group"><td colspan="4"></td><th colspan="4" scope="colgroup"><span>AI 依原廠資料整理</span></th><td></td></tr>
+          <tr>
+            <th scope="col" data-sort="name"><button type="button">CPU<span class="arrow"></span></button></th>
+            <th scope="col">腳位</th>
+            <th scope="col" data-sort="core"><button type="button">核心<span class="arrow"></span></button></th>
+            <th scope="col" data-sort="clock"><button type="button">最高時脈<span class="arrow"></span></button></th>
+            <th scope="col" data-sort="cache"><button type="button">L3 快取<span class="arrow"></span></button></th>
+            <th scope="col" data-sort="watt"><button type="button">功耗<span class="arrow"></span></button></th>
+            <th scope="col">內顯</th>
+            <th scope="col">可搭主機板</th>
+            <th scope="col" class="num" data-sort="price"><button type="button">價格<span class="arrow"></span></button></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="empty" hidden>
+      <p>沒有符合條件的 CPU。試著放寬腳位、核心數或價格。</p>
+      <button type="button" class="btn" id="reset">清除篩選</button>
+    </div>
+  </section>
+
+  <div class="cmpbar" id="cmpbar" hidden>
+    <b id="cmpcount" aria-live="polite"></b>
+    <div class="who" id="cmpwho"></div>
+    <button type="button" class="plain" id="cmpclear">全部取消</button>
+    <button type="button" class="btn" id="cmpopen">比較</button>
+  </div>
+
+  <footer>
+    <p>資料來源：<a href="https://www.coolpc.com.tw/evaluate.php">原價屋線上估價</a>，{{DATE}} 的報價，每天更新一次。價格以原價屋現場為準。</p>
+    <p>腳位、核心、時脈和「附散熱器」是原價屋條目上寫的。「任搭價」要一起買主機板才有，怎麼搭請看原價屋。「同腳位最低」標的是同一種腳位裡最便宜的。</p>
+    <p>虛線框裡的規格（快取、功耗、內顯和點開的詳細規格）是 AI 依原廠網站整理的，跟原價屋無關，可能有誤，買之前請點「來源」確認。寫「原廠沒寫」的是原廠的規格頁沒有提到。</p>
+    <p>「可搭主機板」是腳位一樣、晶片組也在原廠支援名單裡的主機板，只算原價屋現在有賣的。腳位一樣不一定能搭。比較舊的主機板可能要先更新 BIOS 才認得新的 CPU，買之前請查主機板的支援清單。</p>
+    <p>勾選型號前面的方框可以比較規格，最多四顆；換篩選條件或搜尋別的型號，勾過的會留著。</p>
+    <p>時脈、核心數不同廠牌、不同世代不能直接比快慢，這裡沒有放效能分數。功耗是原廠寫的 TDP，實際用電可能更高。</p>
+    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v{{VERSION}}">v{{VERSION}}</a>。</p>
+  </footer>
+</div>
+
+<dialog class="compare" id="compare" aria-label="CPU 比較">
+  <header>
+    <h2>CPU 比較</h2>
+    <label class="toggle" for="cmponly"><input id="cmponly" type="checkbox">只看不一樣的</label>
+    <button type="button" class="btn" id="cmpclose">關閉</button>
+  </header>
+  <div class="cmpwrap"><table id="cmptable"></table></div>
+</dialog>
+
+<script>
+/*COMMON*/
+/*COMPARE*/
+</script>
+<script>
+const DATA = /*DATA*/[];
+
+const FLAG = { hot: "熱賣" };
+const BOX = { box: "盒裝", tray: "散裝" };
+const ghz = n => (Number.isInteger(n) ? n + ".0" : n) + " GHz";
+// 原價屋沒寫的（任搭價的條目常常省略核心和時脈），用原廠的補，補的會標 AI
+const either = (shop, d, name) => (shop !== null ? shop : d.ai && d.ai[name] !== undefined ? d.ai[name] : null);
+const CORES = [["4", "4–6 核", 1, 7], ["8", "8–10 核", 7, 11], ["12", "12–16 核", 11, 17], ["18", "18–24 核", 17, 25], ["32", "32 核以上", 25, Infinity]];
+DATA.forEach(d => {
+  d.core = either(d.co, d, "cores");
+  d.gpu = d.ig !== null ? d.ig : d.ai && d.ai.igpu !== undefined ? d.ai.igpu !== "" : null;
+  // 原廠寫的是盒裝有沒有附，散裝的只看原價屋怎麼寫
+  d.cool = d.fan !== null ? d.fan : d.pk === "box" && d.ai && d.ai.cooler !== undefined ? d.ai.cooler !== "" : null;
+});
+const inOrder = key => [...new Set(DATA.map(d => d[key]))]; // 照原價屋的順序
+const brandOf = so => DATA.find(d => d.so === so).b;
+const yesNo = key => ({ yes: d => d[key] === true, no: d => d[key] === false, none: d => d[key] === null });
+const used = (key, options) => options.filter(([value]) => DATA.some(yesNo(key)[value]));
+
+const GROUPS = {
+  sock: inOrder("so").map(so => [so, `${brandOf(so)} ${so}`]),
+  line: inOrder("se").map(se => [se, se]),
+  core: CORES.filter(([, , from, to]) => DATA.some(d => d.core >= from && d.core < to)),
+  gpu: used("gpu", [["yes", "有"], ["no", "沒有"], ["none", "未標示"]]),
+  cool: used("cool", [["yes", "有"], ["no", "沒有"], ["none", "未標示"]]),
+  brand: uniq("b").map(b => [b, b]),
+};
+const PICK = { sock: d => d.so, line: d => d.se, brand: d => d.b };
+const TEST = {
+  core: Object.fromEntries(CORES.map(([value, , from, to]) => [value, d => d.core >= from && d.core < to])),
+  gpu: yesNo("gpu"),
+  cool: yesNo("cool"),
+};
+const maker = name => d => (d.ai && d.ai[name] !== undefined ? d.ai[name] : null);
+const SORT_KEY = { price: d => d.p, core: d => d.core, clock: d => either(d.hi, d, "boost_ghz"), cache: maker("l3_mb"), watt: maker("tdp_w") };
+const DEFAULT_DIR = { name: 1, price: 1, core: -1, clock: -1, cache: -1, watt: 1 };
+
+// ---- AI 查的規格。ai 裡沒有的項目是原廠沒寫 ----
+const ADVICE = {
+  "Premium air cooler recommended for optimal performance": "高階風冷",
+  "Liquid cooler recommended for optimal performance": "水冷",
+};
+const STICKS = { "2x1R": "插 2 條單面", "2x2R": "插 2 條雙面", "4x1R": "插 4 條單面", "4x2R": "插 4 條雙面" };
+const USB = { c_40g: "USB4 40 Gbps", "10g": "USB 10 Gbps", "5g": "USB 5 Gbps", "480m": "USB 2.0" };
+const API = ["DirectX", "OpenGL", "OpenCL", "Vulkan"];
+const PACKS = { box: "盒裝", tray: "散裝", mpk: "MPK" };
+const speeds = memory => Object.entries(memory).map(([kind, speed]) => `${kind}-${speed}`).join("、");
+const coresText = ai => (ai.e_cores ? `${ai.cores}（${ai.p_cores}P + ${ai.e_cores}E）` : String(ai.cores));
+// 沒有內顯、沒有效率核心的，相關的項目就是沒有，不是原廠沒寫
+const LACKS = [
+  [["igpu_cores", "igpu_mhz", "display_outputs", "displays", "max_resolution", "codecs", "graphics_api"], ai => ai.igpu === ""],
+  [["e_base_ghz", "e_boost_ghz"], ai => ai.e_cores === 0],
+];
+const lacks = (d, name) => Boolean(d.ai) && LACKS.some(([names, test]) => names.includes(name) && test(d.ai));
+const usd = ([low, high]) => "US$ " + low + (high ? "–" + high : "");
+
+// 這幾顆 CPU 要列的規格：[[分類, [[項目, 取值], ...]], ...]。取到 null 是原廠沒寫，空字串是沒有
+function specLines(items) {
+  // 一定列出來的項目，原廠沒寫就寫「原廠沒寫」
+  const line = (label, name, text = String) => [label, d => {
+    const value = maker(name)(d);
+    if (value === null) return lacks(d, name) ? "" : null;
+    return value === "" ? "" : text(value, d.ai);
+  }];
+  // 只有某一家會寫，或要有內顯、效率核心才有的項目：這幾顆都沒有就不列
+  const maybe = (label, name, text) => (items.some(d => maker(name)(d) !== null) ? [line(label, name, text)] : []);
+  // 一個項目裡再分幾種的，例如每種 USB 各幾個
+  const part = (name, keys, label, text = String) => {
+    const value = (d, key) => (maker(name)(d) || {})[key];
+    return keys.filter(key => items.some(d => value(d, key) !== undefined))
+      .map(key => [label(key), d => (value(d, key) !== undefined ? text(value(d, key)) : lacks(d, name) ? "" : null)]);
+  };
+  const unit = word => value => (value ? `${value} ${word}` : "");
+  const list = value => value.join("、");
+  const lines = [
+    ["核心與時脈", [
+      line("核心", "cores", (_, ai) => coresText(ai)), line("執行緒", "threads"),
+      line("基本時脈", "base_ghz", ghz), line("最高時脈", "boost_ghz", ghz),
+      ...maybe("P 核一般最高", "p_boost_ghz", ghz).map(([label, pick]) => [label, d => pick(d) || (d.ai ? "沒有另外寫" : null)]), ...maybe("E 核基本時脈", "e_base_ghz", ghz), ...maybe("E 核最高時脈", "e_boost_ghz", ghz),
+      line("L3 快取", "l3_mb", unit("MB")), line("L2 快取", "l2_mb", unit("MB")), ...maybe("L1 快取", "l1_kb", unit("KB")),
+      ...maybe("架構", "architecture"), line("開發代號", "codename"), line("製程", "process"),
+    ]],
+    ["記憶體", [
+      line("最高速度", "memory", speeds),
+      ...part("memory_by_sticks", Object.keys(STICKS), key => STICKS[key]),
+      line("容量上限", "memory_max_gb", unit("GB")), line("通道數", "memory_channels"),
+      ...maybe("種類", "memory_module"), ...maybe("最大頻寬", "memory_bandwidth", unit("GB/s")),
+      line("ECC", "ecc", value => (value ? "可以，主機板也要支援" : "")),
+    ]],
+    ["功耗與散熱", [
+      line("功耗（TDP）", "tdp_w", unit("W")), ...maybe("最高功耗", "max_power_w", unit("W")), ...maybe("可調功耗", "ctdp_w", unit("W")),
+      line("最高溫度", "tjmax_c", unit("°C")), line("盒裝附散熱器", "cooler"),
+      ...maybe("原廠建議", "cooler_advice", value => ADVICE[value] || value), ...maybe("散熱規格", "thermal_spec"),
+      line("超頻", "unlocked", value => (value ? "可以" : "不行")),
+    ]],
+    ["擴充", [
+      line("PCIe 版本", "pcie_version"), line("PCIe 通道", "pcie_lanes", unit("條")), ...maybe("通道分法", "pcie_config"),
+      ...part("usb", Object.keys(USB), key => USB[key], unit("個")),
+      ...maybe("SATA", "sata", unit("個")), ...maybe("Thunderbolt 4", "thunderbolt", value => (value ? "支援" : "")),
+    ]],
+    ["內顯與 NPU", [
+      line("內顯", "igpu"), ...maybe("內顯核心", "igpu_cores"), ...maybe("內顯時脈", "igpu_mhz", unit("MHz")),
+      ...maybe("螢幕接頭", "display_outputs"), ...maybe("最多螢幕", "displays", unit("台")), ...maybe("最高解析度", "max_resolution"),
+      ...part("codecs", ["encode", "decode"], key => (key === "encode" ? "影片編碼" : "影片解碼"), list),
+      ...part("graphics_api", API, key => key),
+      ...maybe("NPU", "npu_tops", unit("TOPS")), ...maybe("整顆 AI 算力", "total_tops", unit("TOPS")),
+    ]],
+    ["平台與其他", [
+      line("腳位", "socket"),
+      ...(items.length > 1 ? [["可搭主機板", d => (!d.mb ? null : d.mb.n ? `${d.mb.n} 張，NT$ ${money(d.mb.low)} 起` : d.mb.no.length ? `${d.b} 沒列 ${d.mb.no.join("、")}，要查主機板廠` : "原價屋目前沒有")], line("支援晶片組", "chipsets", list)] : []),
+      line("上市", "launch"), ...maybe("原廠建議售價", "price_usd", usd), ...maybe("封裝尺寸", "size_mm", unit("mm")),
+      ...maybe("作業系統", "os", list), ...part("product_ids", Object.keys(PACKS), key => `產品編號（${PACKS[key]}）`, list),
+    ]],
+  ];
+  if (items.length > 1) {
+    // 技術有幾十項，比較時只列不是每一顆都有的
+    const extra = (label, name) => [label, d => {
+      const own = maker(name)(d);
+      return own && (list(own.filter(item => !items.every(other => (maker(name)(other) || []).includes(item)))) || "沒有別的");
+    }];
+    lines.push(["技術（只列不是每顆都有的）", [extra("支援的技術", "features"), extra("原廠寫沒有的", "missing_features"), extra("指令集", "extensions")]]);
+  }
+  return lines;
+}
+
+// 比較表裡「原價屋寫的」那幾列
+function shopLines() {
+  const text = (value, word = "") => (value === null ? "未標示" : value + word);
+  const either = (value, yes, no) => (value === null ? "未標示" : value ? yes : no);
+  return [
+    ["系列", d => d.se], ["腳位", d => d.so], ["核心", d => text(d.co)], ["執行緒", d => text(d.th)],
+    ["基本時脈", d => (d.lo ? ghz(d.lo) : "未標示")], ["最高時脈", d => (d.hi ? ghz(d.hi) : "未標示")],
+    ["快取", d => text(d.ca, " MB")], ["功耗", d => text(d.td, " W")],
+    ["內顯", d => either(d.ig, "有", "沒有")], ["散熱器", d => either(d.fan, "有附", "沒附")], ["包裝", d => BOX[d.pk] || "未標示"],
+  ];
+}
+
+const boardLink = (d, text, cls = "") => `<a${cls} href="mb.html#chipset=${encodeURIComponent(d.mb.cs.map(([cs]) => cs).join(","))}">${text}</a>`;
+// 原價屋和原廠寫得不一樣的項目
+function differences(d) {
+  return [["核心", d.co, "cores"], ["執行緒", d.th, "threads"], ["基本時脈", d.lo, "base_ghz", ghz], ["最高時脈", d.hi, "boost_ghz", ghz],
+    ["快取", d.ca, "l3_mb", n => n + " MB"], ["功耗", d.td, "tdp_w", n => n + " W"]]
+    .filter(([, shop, name]) => shop !== null && maker(name)(d) !== null && shop !== maker(name)(d))
+    .map(([label, shop, name, text = String]) => `${label}：原價屋寫 ${text(shop)}，原廠寫 ${text(maker(name)(d))}`);
+}
+// 詳細規格下面的長文字：可搭主機板、技術、指令集
+function more(d) {
+  const block = (title, html, cls = "") => (html ? `<p class="long${cls}"><b>${title}</b>${html}</p>` : "");
+  const list = name => esc((maker(name)(d) || []).join("、"));
+  const differ = differences(d), chipsets = list("chipsets");
+  let boards = "";
+  if (d.mb) {
+    boards = `原廠支援的晶片組：${chipsets}。`;
+    if (d.mb.n) boards += `原價屋現在有賣：${esc(d.mb.cs.map(([cs, n]) => `${cs} ${n} 張`).join("、"))}，${boardLink(d, "看這些主機板")}。`;
+    else boards += "這些晶片組的主機板，原價屋現在都沒有賣。";
+    if (d.mb.no.length) boards += `${esc(d.mb.no.join("、"))} 也是 ${esc(d.so)} 腳位，但是 ${esc(d.b)} 沒有列進支援名單，所以沒算進來。主機板廠寫的可能不一樣，想搭的話先查那張主機板的 CPU 支援清單。`;
+  }
+  return block("跟原價屋寫的不一樣", esc(differ.join("；")), " differ") + block("可搭主機板", boards)
+    + block("支援的技術", list("features")) + block("原廠寫沒有的", list("missing_features")) + block("指令集", list("extensions"));
+}
+
+function prepare(d) {
+  d.ptb = d.p; // CPU 沒有容量，直接比價格
+  d.c = 0;
+  d.name = (d.b + " " + d.m).toLowerCase();
+  d.hay = [d.b, d.m, d.se, d.so, maker("codename")(d), maker("official_name")(d), d.x].filter(Boolean).join(" ").toLowerCase();
+}
+
+function summary(list) {
+  // 每種腳位最便宜的一顆，照原價屋的腳位順序
+  const best = new Map();
+  for (const d of [...list].sort((a, b) => a.p - b.p)) if (!best.has(d.so)) best.set(d.so, d);
+  const shown = inOrder("so").filter(so => best.has(so)).map(so => best.get(so));
+  if (shown.length === 1) return `<span>最便宜：<strong>NT$ ${money(shown[0].p)}</strong>，${esc(shown[0].b)} ${esc(shown[0].m)}</span>`;
+  return `<span>最便宜：${shown.map(d => `${esc(d.so)} <strong>NT$ ${money(d.p)}</strong>`).join("、")}</span>`;
+}
+
+function rowHtml(d, isLowest) {
+  const ai = d.ai, threads = d.th, boost = either(d.hi, d, "boost_ghz"), base = either(d.lo, d, "base_ghz");
+  const badge = shop => (shop === null ? ` <b class="aib">AI</b>` : ""); // 原價屋沒寫、用原廠資料補的
+  const l3 = maker("l3_mb")(d), l2 = maker("l2_mb")(d), watt = maker("tdp_w")(d), peak = maker("max_power_w")(d), igpu = maker("igpu")(d);
+  const gpuName = igpu && igpu.replace(/^(AMD|Intel) (?!Graphics$)/, "").replace(/^Radeon RX Vega 11 Graphics$/, "Radeon Vega 11");
+  const cell = (name, main, note) => `<td class="${name}">${main ? `<span class="count">${main}</span>` : ""}${note ? `<span class="small">${note}</span>` : ""}</td>`;
+  const blank = ai ? "原廠沒寫" : "沒查到";
+
+  let board = blank, boardMeta = "";
+  if (d.mb && d.mb.n) {
+    const low = `NT$ ${money(d.mb.low)} 起`;
+    board = `${boardLink(d, d.mb.n + " 張", ` class="count"`)}<span class="small">${low}</span>`;
+    boardMeta = `可搭主機板 ${boardLink(d, d.mb.n + " 張")}，${low}`;
+  } else if (d.mb) {
+    // 腳位一樣的晶片組 CPU 原廠沒列，但主機板廠可能自己寫有支援，所以不說「不能搭」
+    const no = esc(d.mb.no.join("、"));
+    board = no ? `<span class="count">${esc(d.b)} 沒列</span><span class="small">${no} 要查板廠</span>`
+      : `<span class="count">目前沒有</span><span class="small">原價屋沒有賣</span>`;
+    boardMeta = no ? `可搭主機板：${esc(d.b)} 沒列 ${no}，要查主機板廠` : "可搭主機板：原價屋目前沒有賣";
+  } else board = `<span class="small">${blank}</span>`;
+
+  const meta = [d.so, d.core && `${d.core} 核${threads ? ` ${threads} 緒` : ""}`, boost && "最高 " + ghz(boost)].filter(Boolean).join(" · ");
+  const brief = ai && [l3 && `L3 ${l3} MB`, watt && watt + " W", igpu === null ? "" : igpu ? "有內顯" : "沒有內顯"].filter(Boolean).join(" · ");
+
+  let was = "";
+  if (d.lp > d.p) was = `<span class="was"><s>${money(d.lp)}</s><span class="down">↓ ${money(d.lp - d.p)}</span></span>`;
+  else if (d.lp < d.p) was = `<span class="was"><s>${money(d.lp)}</s><span class="up">↑ ${money(d.p - d.lp)}</span></span>`;
+
+  const pills = [];
+  if (d.v === "bundle") pills.push(`<span class="pill bundle" title="要一起買主機板才有的價格">任搭價</span>`);
+  if (d.bd) pills.push(`<span class="pill" title="原價屋條目寫的是「↓任搭${d.bd}↓」，要怎麼搭請看原價屋">任搭 ↓${money(d.bd)}</span>`);
+  if (d.cd) pills.push(`<span class="pill" title="原價屋條目寫的是「↓酷幣${d.cd}↓」，怎麼用請看原價屋">酷幣 ↓${money(d.cd)}</span>`);
+  for (const flag of d.f) pills.push(`<span class="pill ${FLAG[flag] ? flag : ""}">${esc(FLAG[flag] || flag)}</span>`);
+  const pack = [BOX[d.pk], d.fan === null ? "" : d.fan ? "附散熱器" : "沒附散熱器"].filter(Boolean).join("，");
+
+  return `<tr${ai ? ` class="item" data-at="${DATA.indexOf(d)}"` : ""}>
+<td class="c-name"><div class="name">
+  ${pickHtml(d)}
+  <span class="l1"><span class="brand">${esc(d.b)}</span><span>${esc(d.m)}</span></span>
+  <span class="mmeta">${esc(meta)}</span>
+  ${brief ? `<span class="mmeta"><b class="aib">AI</b> ${brief}</span>` : ""}
+  ${boardMeta ? `<span class="mmeta">${boardMeta}</span>` : ""}
+  <span class="under">${ai ? `<button type="button" class="more-btn" aria-expanded="${OPEN.has(d)}">詳細規格</button>` : ""}${pack ? `<span>${pack}</span>` : ""}${pills.join("")}</span>
+</div></td>
+<td class="c-use"><span class="use">${esc(d.so)}</span><span class="small">${esc(d.se)}</span></td>
+${d.core ? cell("c-core", d.core + " 核" + badge(d.co), threads ? threads + " 緒" : "") : cell("c-core", "", "未標示")}
+${boost ? cell("c-clock", ghz(boost) + badge(d.hi), base ? "基本 " + ghz(base) : "") : cell("c-clock", "", "未標示")}
+${l3 ? cell("c-cache", l3 + " MB", l2 ? `L2 ${l2} MB` : "") : cell("c-cache", "", blank)}
+${watt ? cell("c-watt", watt + " W", peak ? `最高 ${peak} W` : "") : cell("c-watt", "", blank)}
+${igpu ? cell("c-gpu", "有", esc(gpuName)) : cell("c-gpu", "", igpu === "" ? "沒有" : blank)}
+<td class="c-board">${board}</td>
+<td class="c-price num price"><span class="now">${isLowest ? `<span class="low" title="${esc(d.so)} 腳位裡最便宜的">同腳位最低</span>` : ""}<span class="cur">NT$</span>${money(d.p)}</span>${was}</td>
+</tr>${ai ? sheetRow(d) : ""}`;
+}
+
+$("solo").closest("label").hidden = !DATA.some(d => d.v === "bundle"); // 現在沒有任搭價時，這個選項沒有作用
+start({ sort: "price", summary, peers: d => d.so });
+startCompare({ unit: "顆", blank: d => (d.ai ? "原廠沒寫" : "沒查到"), more });
+</script>
+</body>
+</html>

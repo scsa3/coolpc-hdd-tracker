@@ -1,8 +1,8 @@
 # 原價屋硬碟價格追蹤
 
-每天抓一次原價屋估價頁，把「傳統內接硬碟」「固態硬碟」「記憶體」「主機板」四個分類的品項拆成結構化資料，產生比價網頁。
+每天抓一次原價屋估價頁，把「傳統內接硬碟」「固態硬碟」「記憶體」「主機板」「處理器」五個分類的品項拆成結構化資料，產生比價網頁。
 
-目前完成的是：每日原始快照、硬碟、SSD、記憶體與主機板的規則解析器、硬碟和 SSD 新產品的規格查詢，以及比價網頁。
+目前完成的是：每日原始快照、硬碟、SSD、記憶體、主機板與 CPU 的規則解析器、新產品的規格查詢（記憶體除外），以及比價網頁。
 只用 Python 標準函式庫，不需要安裝任何套件（Python 3.9 以上）。
 
 ## 用法
@@ -17,42 +17,47 @@ python3 -m scraper fetch
 python3 -m scraper parse -o out/parsed.json
 ```
 
-解析最新快照裡的硬碟、SSD、記憶體和主機板，列出解析失敗與需要留意的品項，並把結果寫成 JSON。
+解析最新快照裡的硬碟、SSD、記憶體、主機板和 CPU，列出解析失敗與需要留意的品項，並把結果寫成 JSON。
 也可以指定某一天的快照：`python3 -m scraper parse snapshots/2026/2026-12-15.html.gz`。
 
 ```bash
 python3 -m scraper catalog --limit 3
 ```
 
-幫還不在規格表裡的產品上網查規格，硬碟、SSD、主機板各最多查 3 個；不加 `--limit` 就全部查。
+幫還不在規格表裡的產品上網查規格，硬碟、SSD、主機板、CPU 各最多查 3 個；不加 `--limit` 就全部查。
 - 硬碟：查原廠規格（CMR／SMR、原廠系列名等），存在 `data/products.json`，以型號為鍵。
 - SSD：查顆粒（TLC／QLC）、有沒有 DRAM、寫入壽命（TBW），存在 `data/ssd_products.json`，以「品牌|產品名|容量GB」為鍵。
   這份只放 AI 查到的資料，跟原價屋條目上寫的分開；網頁上也分開顯示，兩者不一致時會標出來。
 - 主機板：查 M.2、PCIe、記憶體插槽、後方的孔等規格，存在 `data/mb_products.json`，以 `MbOffer.model` 為鍵。
   第一批 329 張是 Claude 在 2026 年 12 月查原廠規格頁、規格檔和說明書建好的（`"by": "claude"`），之後新上架的才由這個指令查。
   這份也只放 AI 查到的資料，網頁上用虛線框跟原價屋寫的分開。
+- CPU：查核心、時脈、快取、功耗、內顯、支援的晶片組等規格，存在 `data/cpu_products.json`，以 `CpuOffer.model` 為鍵。
+  第一批 35 顆是 Claude 在 2026 年 12 月查 AMD 和 Intel 的規格頁建好的（`"by": "claude"`），之後新上架的才由這個指令查。
+  `null` 是原廠沒寫，空字串和 `0` 是原廠寫沒有。第一批在原廠規格頁上的每一列，原文照抄在 `data/cpu_full_specs.json`，網頁沒有用到這個檔案。
 
 記憶體不查，網頁上只用原價屋條目寫的規格。
 
 需要環境變數 `OPENAI_API_KEY`，每查一筆都會花 OpenAI 的費用。
 
-查到的容量、轉速、快取、晶片組、記憶體插槽數會跟原價屋條目比對；會顯示在網頁上的欄位（CMR／SMR、顆粒、DRAM、TBW、主機板的規格、來源網址）
+查到的容量、轉速、快取、晶片組、記憶體插槽數，還有 CPU 的核心數、執行緒數、腳位，會跟原價屋條目比對；會顯示在網頁上的欄位（CMR／SMR、顆粒、DRAM、TBW、主機板和 CPU 的規格、來源網址）
 只收 `scraper/catalog.py` 的 `ACCEPTED` 裡列的值。某一筆找不到、對不上、值不合理或 API 出錯時，
 印出完整紀錄並繼續查下一筆，最後回傳失敗。查到的型號都會存檔，重跑時只會再查失敗的那幾筆。
-某個 SSD 或主機板一直查不到時，可以在 `data/ssd_products.json` 或 `data/mb_products.json` 手動加一筆（`"by": "manual"`，欄位照其他筆，查不到的填 `null`），之後就不會再查它。
+某個 SSD、主機板或 CPU 一直查不到時，可以在 `data/ssd_products.json`、`data/mb_products.json` 或 `data/cpu_products.json` 手動加一筆（`"by": "manual"`，欄位照其他筆，查不到的填 `null`），之後就不會再查它。
 
 ```bash
 python3 -m scraper site -o out/site
 ```
 
-產生五個網頁：硬碟頁 `index.html`（加上 `data/products.json` 的規格）、SSD 頁 `ssd.html`、記憶體頁 `ram.html`、主機板頁 `mb.html`（加上 `data/mb_products.json` 的規格），和硬碟的歷史價格頁 `history.html`。每頁都是單一檔案，資料內嵌。
-主機板頁以外，每一頁的「走勢」欄有小走勢圖，點了會展開大圖和每次變動。
+產生六個網頁：硬碟頁 `index.html`（加上 `data/products.json` 的規格）、SSD 頁 `ssd.html`、記憶體頁 `ram.html`、主機板頁 `mb.html`（加上 `data/mb_products.json` 的規格）、CPU 頁 `cpu.html`（加上 `data/cpu_products.json` 的規格），和硬碟的歷史價格頁 `history.html`。每頁都是單一檔案，資料內嵌。
+主機板頁和 CPU 頁以外，每一頁的「走勢」欄有小走勢圖，點了會展開大圖和每次變動。
 記憶體頁用每 GB 單價比價；DDR 世代和桌上型／筆電／伺服器不能互換，所以每一種各自標出最低價。
 主機板頁點任何一張主機板會展開詳細規格；勾選兩到四張可以並排比較。這一頁直接比價格，每種晶片組（同一代記憶體）各自標出最便宜的。「主機板加 CPU」這類合購組合不列，因為那個價格不是一張主機板的價格。
+CPU 頁一樣可以點開詳細規格、勾選比較，每種腳位各自標出最便宜的。「可搭主機板」要腳位一樣，晶片組也在原廠支援名單裡，只算原價屋當天有賣的；
+只看腳位會錯，例如 R5 3400G 和 A520、B550 主機板都是 AM4 腳位，但是 AMD 沒有把這兩種列進支援名單（有些主機板廠自己寫有支援，網頁會提醒去查）。點張數會連到主機板頁，只列這些晶片組（`mb.html#chipset=B850,X870`）。
 主機板的舊報價也存在 `data/history/`，由 `history.daily_mb_offers` 讀取，但網頁目前沒有用到。
 歷史價格頁列出有紀錄以來的每個硬碟型號，包含已經下架的，可以選期間、依漲跌幅排序。只放一般售價，不放搭機價。
 每日排程會把網頁產生到 `docs/`，由 GitHub Pages 公開在 https://scsa3.github.io/coolpc-hdd-tracker/ 。
-網頁的版面在 `scraper/web/`：`hdd.html`、`ssd.html`、`ram.html`、`mb.html`、`history.html` 是各頁的欄位與篩選，`style.css`、`common.js` 是每一頁共用的樣式和程式，`trend.css`、`trend.js` 是主機板頁以外共用的走勢圖，`hdd.js` 是硬碟頁和歷史價格頁共用的硬碟規格顯示。
+網頁的版面在 `scraper/web/`：`hdd.html`、`ssd.html`、`ram.html`、`mb.html`、`cpu.html`、`history.html` 是各頁的欄位與篩選，`style.css`、`common.js` 是每一頁共用的樣式和程式，`trend.css`、`trend.js` 是主機板頁和 CPU 頁以外共用的走勢圖，`compare.css`、`compare.js` 是主機板頁和 CPU 頁共用的詳細規格和勾選比較，`hdd.js` 是硬碟頁和歷史價格頁共用的硬碟規格顯示。
 
 ```bash
 python3 -m scraper history ST16000NT001
@@ -89,6 +94,7 @@ python3 -m unittest discover -s tests
 | `scraper/ssd.py` | 把一行 SSD 品項拆成欄位 |
 | `scraper/ram.py` | 把一行記憶體品項拆成欄位 |
 | `scraper/mb.py` | 把一行主機板品項拆成欄位，並認出合購組合 |
+| `scraper/cpu.py` | 把一行 CPU 品項拆成欄位，並認出套餐這類不是單顆 CPU 的 |
 | `scraper/site.py`、`scraper/web/` | 產生比價網頁 |
 | `scraper/series.py` | 店家叫法 → 原廠系列名的對照表 |
 | `scraper/catalog.py` | 新產品上網查規格（OpenAI API 加網路搜尋） |
@@ -97,6 +103,8 @@ python3 -m unittest discover -s tests
 | `data/products.json` | 硬碟規格表，以型號為鍵 |
 | `data/ssd_products.json` | SSD 規格表（只有 AI 查到的資料），以「品牌\|產品名\|容量GB」為鍵 |
 | `data/mb_products.json` | 主機板規格表（只有 AI 查到的資料），以品牌加型號為鍵 |
+| `data/cpu_products.json` | CPU 規格表（只有 AI 查到的資料），以品牌加型號為鍵 |
+| `data/cpu_full_specs.json` | 第一批 CPU 在原廠規格頁上的每一列原文，留著查對用 |
 | `snapshots/` | 每日原始快照（原始位元組，gzip 壓縮；只遮掉頁尾的訪客 IP） |
 | `tests/golden_hdd.json` | 人工標註的正確答案 |
 | `.github/workflows/snapshot.yml` | 每天自動抓快照、查新型號規格的排程 |
@@ -117,19 +125,20 @@ python3 -m unittest discover -s tests
 | `flags` | `low_stock`（少量到貨）、`bundle_only`（限搭機）、`oem`（裝機版）、`hot`（熱賣） |
 | `issues` | 解析時發現的問題；有 `error` 等級的代表這筆需要 AI 或人工處理 |
 
-上表是硬碟的欄位；SSD 的欄位（介面、尺寸、讀寫速度、顆粒等）見 `scraper/ssd.py` 的 `SsdOffer`，記憶體的欄位（世代、條數、時脈、CL 等）見 `scraper/ram.py` 的 `RamOffer`，主機板的欄位（腳位、晶片組、尺寸、網路、供電相數等）見 `scraper/mb.py` 的 `MbOffer`。
+上表是硬碟的欄位；SSD 的欄位（介面、尺寸、讀寫速度、顆粒等）見 `scraper/ssd.py` 的 `SsdOffer`，記憶體的欄位（世代、條數、時脈、CL 等）見 `scraper/ram.py` 的 `RamOffer`，主機板的欄位（腳位、晶片組、尺寸、網路、供電相數等）見 `scraper/mb.py` 的 `MbOffer`，CPU 的欄位（系列、腳位、核心、時脈、盒裝或散裝等）見 `scraper/cpu.py` 的 `CpuOffer`。
 
 ## 原價屋改版時
 
 - 有品項解析失敗：那一筆先不列在網頁上，其他商品照常更新；每日排程會顯示失敗，由 GitHub 寄信通知。
 - 新產品查不到規格：照樣列在網頁上，只是沒有查到的那些規格；每日排程一樣會顯示失敗，隔天再查一次。一直查不到就在規格表手動加一筆。
-- 找不到硬碟、SSD、記憶體或主機板分類，或某一類超過一半解析失敗：當天五頁都不更新，每日排程會顯示失敗，但原始快照還是會存進 repo。原價屋恢復正常後，下一次更新會自己恢復，走勢圖跳過壞掉的那天；如果是永久改版，要改解析規則才會恢復。
+- 找不到硬碟、SSD、記憶體、主機板或 CPU 分類，或某一類超過一半解析失敗：當天六頁都不更新，每日排程會顯示失敗，但原始快照還是會存進 repo。原價屋恢復正常後，下一次更新會自己恢復，走勢圖跳過壞掉的那天；如果是永久改版，要改解析規則才會恢復。
 - 出現新的廣告列寫法（列在商品之間、又有金額，被當成商品而解析失敗）：在 `scraper/extract.py` 的 `_ADVERT_RE` 加上去。
 - 出現新的系列叫法：在 `scraper/series.py` 加一行。
 - 出現新的販售狀態（例如【預購】）：在 `scraper/hdd.py` 的 `STATUS_FLAGS` 加一行。
 - SSD 出現新品牌：在 `scraper/ssd.py` 的 `BRANDS` 加一行（沒加也不會失敗，只會用條目的第一個字當品牌並提醒）。
 - 記憶體出現新品牌或新系列：在 `scraper/ram.py` 的 `BRANDS`、`SERIES` 加一行（沒加也不會失敗，沒有系列名的會顯示「一般款」）。
 - 主機板出現新品牌：在 `scraper/mb.py` 的 `BRANDS` 加一行（沒加也不會失敗，只會用條目的第一個字當品牌並提醒）。
+- CPU 出現新的型號寫法（解析失敗，欄位是 `name`）：在 `scraper/cpu.py` 的 `_NAME_RE` 加上去；出現新腳位時，在 `_SOCKET_RE` 加上去。
 - 改完規則後，可以對舊快照重新解析。
 
 ## 維護
@@ -146,5 +155,5 @@ Copyright (C) 2026 scsa3
 以下內容不在這份授權的範圍內：
 
 - `snapshots/` 和 `tests/fixtures/` 裡的原價屋頁面快照，內容屬於原價屋。
-- `data/products.json` 的規格資料，整理自各硬碟原廠的公開資料。
+- `data/products.json` 的規格資料，整理自各硬碟原廠的公開資料；`data/cpu_products.json`、`data/cpu_full_specs.json` 整理自 AMD 和 Intel 的公開資料。
 - `data/history/` 的舊報價，內容屬於原價屋。`coolpc-crawler-hdd.csv.gz` 取自 coolpc-crawler，採用 [MIT 授權](data/history/coolpc-crawler-LICENSE.txt)；`wayback-*.csv.gz` 取自網路檔案館存下的原價屋頁面。

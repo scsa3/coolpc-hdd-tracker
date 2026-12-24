@@ -17,6 +17,7 @@ HDD_CATEGORY_KEYWORD = "傳統內接硬碟"
 SSD_CATEGORY_KEYWORD = "固態硬碟"
 RAM_CATEGORY_KEYWORD = "記憶體 RAM"
 MB_CATEGORY_KEYWORD = "主機板 MB"
+CPU_CATEGORY_KEYWORD = "處理器 CPU"
 
 
 class PageStructureError(Exception):
@@ -140,4 +141,12 @@ def mb_products(page: str) -> List[Option]:
     products = [o for o in category_options(page, MB_CATEGORY_KEYWORD) if o.is_product]
     if not products:
         raise PageStructureError("主機板分類裡找不到任何有標價的品項")
+    return products
+
+
+def cpu_products(page: str) -> List[Option]:
+    """CPU 分類裡有標價的品項。"""
+    products = [o for o in category_options(page, CPU_CATEGORY_KEYWORD) if o.is_product]
+    if not products:
+        raise PageStructureError("CPU 分類裡找不到任何有標價的品項")
     return products

@@ -1,10 +1,11 @@
 """產品規格表：遇到沒見過的型號，當場請 GPT 上網找原廠規格。
 
 硬碟存在 data/products.json（以型號為鍵）；SSD 存在 data/ssd_products.json
-（以「品牌|產品名|容量GB」為鍵）；主機板存在 data/mb_products.json（以 MbOffer.model 為鍵）。
-SSD 和主機板的規格表只放 AI 查到的資料，跟原價屋條目上寫的分開；
+（以「品牌|產品名|容量GB」為鍵）；主機板存在 data/mb_products.json（以 MbOffer.model 為鍵）；
+CPU 存在 data/cpu_products.json（以 CpuOffer.model 為鍵）。
+SSD、主機板、CPU 的規格表只放 AI 查到的資料，跟原價屋條目上寫的分開；
 查不到的產品可以手動加一筆（by 填 "manual"），之後就不會再查。
-主機板第一批 329 張由 Claude 查原廠資料建好（by 是 "claude"），之後新上架的才由這裡查。
+主機板第一批 329 張、CPU 第一批 35 顆由 Claude 查原廠資料建好（by 是 "claude"），之後新上架的才由這裡查。
 
 某一筆失敗（API 出錯、找不到、值不合理、跟原價屋條目對不上）時，把模型回傳的完整內容印出來，
 繼續查下一筆，全部查完才丟 CatalogError，讓每日排程顯示失敗。每查到一筆就寫進檔案，
@@ -22,6 +23,7 @@ from datetime import date
 from pathlib import Path
 from typing import Iterable, Optional
 
+from .cpu import CpuOffer
 from .hdd import HddOffer
 from .mb import MbOffer
 from .ssd import SsdOffer, unified
@@ -29,6 +31,7 @@ from .ssd import SsdOffer, unified
 PATH = Path("data/products.json")
 SSD_PATH = Path("data/ssd_products.json")
 MB_PATH = Path("data/mb_products.json")
+CPU_PATH = Path("data/cpu_products.json")
 API_URL = "https://api.openai.com/v1/responses"
 MODEL = "gpt-6-luna"
 
@@ -179,6 +182,123 @@ Set a field to null when no source states it. Do not guess, and do not copy the 
 List every URL you relied on in sources and mention conflicting sources in notes."""
 
 
+def _maybe(kind: str, description: str) -> dict:
+    return {"type": [kind, "null"], "description": description}
+
+
+def _texts(description: str) -> dict:
+    return {"anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "null"}], "description": description}
+
+
+def _table(value: dict, names, description: str) -> dict:
+    """幾個固定名稱、各有一個值的小表。沒有的那一項是 null，存檔時拿掉。"""
+    table = {"type": "object", "additionalProperties": False, "required": list(names), "properties": {name: value for name in names}}
+    return {"anyOf": [table, {"type": "null"}], "description": description}
+
+
+_STICKS = ("2x1R", "2x2R", "4x1R", "4x2R")
+_CPU_USB = ("c_40g", "10g", "5g", "480m")
+_CPU_TABLES = {  # 每個小表可以有哪些項目
+    "memory": ("DDR5", "DDR4"),
+    "memory_by_sticks": _STICKS,
+    "usb": _CPU_USB,
+    "codecs": ("encode", "decode"),
+    "graphics_api": ("DirectX", "OpenGL", "OpenCL", "Vulkan"),
+    "product_ids": ("box", "tray", "mpk"),
+}
+_INTEGER, _TEXT, _TEXTS = _maybe("integer", ""), _maybe("string", ""), _texts("")
+
+CPU_SPECS = {
+    "official_name": _maybe("string", "原廠產品全名，例如 AMD Ryzen 5 9600X"),
+    "codename": _maybe("string", "開發代號，例如 Granite Ridge、Arrow Lake"),
+    "architecture": _maybe("string", "核心架構，例如 Zen 5"),
+    "process": _maybe("string", "製程，例如 TSMC 4nm、Intel 7"),
+    "launch": _maybe("string", "上市日期，寫成 2024-08-08 或 2024 Q1"),
+    "price_usd": {"anyOf": [{"type": "array", "items": {"type": "integer"}}, {"type": "null"}],
+                  "description": "原廠建議售價（美元）：一個數字，或範圍的低、高兩個數字"},
+    "cores": _maybe("integer", "總核心數"),
+    "p_cores": _maybe("integer", "效能核心數；不分效能核心和效率核心的，跟總核心數一樣"),
+    "e_cores": _maybe("integer", "效率核心數；不分的是 0"),
+    "threads": _maybe("integer", "執行緒數"),
+    "base_ghz": _maybe("number", "基本時脈（效能核心）"),
+    "boost_ghz": _maybe("number", "最高時脈"),
+    "p_boost_ghz": _maybe("number", "效能核心一般的最高時脈；跟最高時脈一樣，或原廠沒有分開寫，就是 null"),
+    "e_base_ghz": _maybe("number", "效率核心基本時脈"),
+    "e_boost_ghz": _maybe("number", "效率核心最高時脈"),
+    "l1_kb": _maybe("integer", "L1 快取總量，單位 KB"),
+    "l2_mb": _maybe("number", "L2 快取總量，單位 MB"),
+    "l3_mb": _maybe("number", "L3 快取，單位 MB；Intel 寫的 Smart Cache 就是這個"),
+    "tdp_w": _maybe("integer", "預設 TDP；Intel 是 Processor Base Power"),
+    "max_power_w": _maybe("integer", "Intel 的 Maximum Turbo Power"),
+    "ctdp_w": _maybe("string", "可調整的 TDP 範圍，例如 45-65"),
+    "tjmax_c": _maybe("integer", "最高工作溫度，單位攝氏度"),
+    "unlocked": _maybe("boolean", "能不能超頻（倍頻不鎖）"),
+    "cooler": _maybe("string", "盒裝附的散熱器名稱；原廠寫沒有附就填空字串；原廠沒寫是 null"),
+    "cooler_advice": _maybe("string", "原廠建議用哪種散熱器"),
+    "thermal_spec": _maybe("string", "Intel 的散熱規格代號，例如 PCG 2020A"),
+    "memory": _table(_INTEGER, _CPU_TABLES["memory"], "每種記憶體支援的最高速度，單位 MT/s"),
+    "memory_by_sticks": _table(_INTEGER, _STICKS, "插幾條、單面或雙面時的最高速度，單位 MT/s"),
+    "memory_max_gb": _maybe("integer", "記憶體總容量上限，單位 GB"),
+    "memory_channels": _maybe("integer", "記憶體通道數"),
+    "memory_module": _maybe("string", "記憶體種類，例如 UDIMM、RDIMM"),
+    "memory_bandwidth": _maybe("number", "記憶體最大頻寬，單位 GB/s"),
+    "ecc": _maybe("boolean", "支不支援 ECC 記憶體（要主機板也支援的也算 true）"),
+    "pcie_version": _maybe("string", "最高的 PCIe 版本，例如 5.0"),
+    "pcie_lanes": _maybe("integer", "PCIe 通道數；AMD 用可用的（usable）數字"),
+    "pcie_config": _maybe("string", "通道的分法，例如 1x16+2x4, 2x8+2x4"),
+    "usb": _table(_INTEGER, _CPU_USB, "CPU 直接提供的 USB 數量：USB4 40Gbps、10Gbps、5Gbps、USB 2.0"),
+    "sata": _maybe("integer", "CPU 直接提供的 SATA 數量"),
+    "thunderbolt": _maybe("boolean", "支不支援 Thunderbolt 4"),
+    "igpu": _maybe("string", "內顯名稱；沒有內顯就填空字串"),
+    "igpu_cores": _maybe("string", "內顯核心數，連單位一起寫，例如 2 CU、4 Xe 核心、24 EU"),
+    "igpu_mhz": _maybe("integer", "內顯最高時脈，單位 MHz"),
+    "display_outputs": _maybe("string", "支援的螢幕接頭，例如 DP 2.1, HDMI 2.1"),
+    "displays": _maybe("integer", "最多接幾台螢幕"),
+    "max_resolution": _maybe("string", "最高解析度，例如 7680 x 4320 @ 60Hz"),
+    "codecs": _table(_TEXTS, _CPU_TABLES["codecs"], "硬體編碼、解碼支援的影片格式，例如 AV1、H.265"),
+    "graphics_api": _table(_TEXT, _CPU_TABLES["graphics_api"], "支援的版本，只寫數字"),
+    "npu_tops": _maybe("integer", "NPU 的運算能力，單位 TOPS"),
+    "total_tops": _maybe("integer", "整顆 CPU 合計的 AI 運算能力，單位 TOPS"),
+    "socket": _maybe("string", "腳位，例如 AM5、1851、1700、sTR5"),
+    "chipsets": _texts("原廠列出的支援晶片組，每個只寫代號，例如 B850"),
+    "size_mm": _maybe("string", "封裝尺寸，單位 mm，例如 45 x 37.5"),
+    "features": _texts("原廠列出、這顆有的技術"),
+    "missing_features": _texts("原廠明白寫 No 的技術"),
+    "extensions": _texts("支援的指令集"),
+    "os": _texts("原廠列出的作業系統"),
+    "product_ids": _table(_TEXTS, _CPU_TABLES["product_ids"], "各種包裝的產品編號：box 盒裝、tray 散裝、mpk（Multipack，散裝含風扇）"),
+}
+CPU_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["found", *CPU_SPECS, "sources", "notes"],
+    "properties": {
+        "found": {"type": "boolean", "description": "是否找到這顆 CPU 的原廠資料"},
+        **CPU_SPECS,
+        "sources": {"type": "array", "items": {"type": "string"}, "description": "實際用到的網址"},
+        "notes": {"type": "string", "description": "不確定或有出入的地方；沒有就留空字串"},
+    },
+}
+
+CPU_PROMPT = """Find the official specifications of this desktop processor.
+
+Brand: {brand}
+Model: {name} (series: {series}, socket {socket})
+Retail listing text (from a Taiwanese retailer): {raw_text}
+
+Use the specification page on the manufacturer's own website (amd.com or intel.com). Model names differ by a
+single suffix (F, K, X, X3D, G, Plus), and those are different processors: make sure the page is for exactly
+this model. Record everything the page states, not a selection.
+
+chipsets lists the chipsets the manufacturer says this processor works with. Do not infer them from the socket:
+some processors do not work with every chipset of their socket. If the processor page has no such list, use the
+manufacturer's own chipset compatibility table and say so in notes.
+features holds the technologies the page says the processor has, missing_features those it explicitly answers
+with No. cooler and igpu are an empty string only if the manufacturer says there is none.
+Set a field to null when the manufacturer does not state it. Do not guess, and do not copy the retail listing
+text. List every URL you relied on in sources and mention conflicting sources in notes."""
+
+
 def _count(low: int, high: int):
     return lambda value: value is None or (type(value) is int and low <= value <= high)
 
@@ -194,9 +314,31 @@ def _rear_usb(value) -> bool:
             and all(type(count) is int and 0 <= count <= 12 for count in value.values()) and 1 <= sum(value.values()) <= 20)
 
 
+def _number(low: float, high: float):
+    return lambda value: value is None or (type(value) in (int, float) and low <= value <= high)
+
+
+def _text(value) -> bool:
+    return value is None or (isinstance(value, str) and len(value) <= 120 and not re.search(r"[<>\n]", value))
+
+
+def _text_list(value) -> bool:
+    return value is None or (isinstance(value, list) and len(value) <= 80 and all(item and _text(item) for item in value))
+
+
+def _yes_no(value) -> bool:
+    return value is None or isinstance(value, bool)
+
+
+def _named(names, accepted):
+    """小表：只能有列出的項目，每個值都要合理。"""
+    return lambda value: value is None or (isinstance(value, dict) and set(value) <= set(names) and all(map(accepted, value.values())))
+
+
 # 存檔前的檢查：這幾欄會顯示在公開的網頁上，只收這裡列的值；None 代表沒查到，也收。
 # API 雖然已經要求照 SCHEMA 回答，這裡不靠它，自己再確認一次。
 _URL_RE = re.compile(r'https?://[^\s<>"]+')
+_CHIPSET_RE = re.compile(r"[A-Z]{1,3}\d{2,3}E?|PRO \d{3}")
 ACCEPTED = {
     "recording": lambda value: value in SCHEMA["properties"]["recording"]["enum"],
     "nand": lambda value: value in SSD_SCHEMA["properties"]["nand"]["enum"],
@@ -217,6 +359,42 @@ ACCEPTED = {
     "usb_c_video": lambda value: value is None or isinstance(value, bool),
     "bluetooth": lambda value: value is None or (isinstance(value, str) and bool(re.fullmatch(r"\d\.\d", value))),
     "bios_flashback": lambda value: value is None or isinstance(value, bool),
+    # CPU。「盒裝附的散熱器」和「內顯」是空字串代表原廠寫沒有
+    **{name: _text for name in (
+        "official_name", "codename", "architecture", "process", "launch", "ctdp_w", "cooler", "cooler_advice", "thermal_spec",
+        "memory_module", "pcie_config", "igpu", "igpu_cores", "display_outputs", "max_resolution", "size_mm")},
+    **{name: _yes_no for name in ("unlocked", "ecc", "thunderbolt")},
+    **{name: _text_list for name in ("features", "missing_features", "extensions", "os")},
+    "price_usd": lambda value: value is None or (
+        isinstance(value, list) and 1 <= len(value) <= 2 and all(type(usd) is int and 20 <= usd <= 20000 for usd in value)),
+    "cores": _count(1, 256),
+    "p_cores": _count(0, 256),
+    "e_cores": _count(0, 256),
+    "threads": _count(1, 512),
+    **{name: _number(0.5, 8) for name in ("base_ghz", "boost_ghz", "p_boost_ghz", "e_base_ghz", "e_boost_ghz")},
+    "l1_kb": _count(32, 40000),
+    "l2_mb": _number(0.5, 1024),
+    "l3_mb": _number(1, 4096),
+    "tdp_w": _count(5, 1000),
+    "max_power_w": _count(5, 2000),
+    "tjmax_c": _count(50, 150),
+    "memory": _named(_CPU_TABLES["memory"], _count(1066, 20000)),
+    "memory_by_sticks": _named(_STICKS, _count(1066, 20000)),
+    "memory_channels": _count(1, 16),
+    "memory_bandwidth": _number(10, 5000),
+    "pcie_version": lambda value: value is None or (isinstance(value, str) and bool(re.fullmatch(r"[3-7]\.0", value))),
+    "pcie_lanes": _count(1, 256),
+    "usb": _named(_CPU_USB, _count(0, 16)),
+    "igpu_mhz": _count(300, 5000),
+    "displays": _count(1, 16),
+    "codecs": _named(_CPU_TABLES["codecs"], _text_list),
+    "graphics_api": _named(_CPU_TABLES["graphics_api"], _text),
+    "npu_tops": _count(1, 1000),
+    "total_tops": _count(1, 5000),
+    "socket": lambda value: value is None or (isinstance(value, str) and bool(re.fullmatch(r"[A-Za-z]*\d{1,4}", value))),
+    "chipsets": lambda value: value is None or (
+        isinstance(value, list) and len(value) <= 20 and all(isinstance(name, str) and _CHIPSET_RE.fullmatch(name) for name in value)),
+    "product_ids": _named(_CPU_TABLES["product_ids"], _text_list),
     "sources": lambda value: isinstance(value, list) and all(isinstance(url, str) and _URL_RE.fullmatch(url) for url in value),
 }
 
@@ -319,6 +497,37 @@ def lookup_mb(offer: MbOffer) -> dict:
     return dict(spec, checked=date.today().isoformat(), by=MODEL)
 
 
+def lookup_cpu(offer: CpuOffer) -> dict:
+    """查一顆 CPU 的規格。核心數、執行緒數、腳位要跟條目一樣，不一樣就是找錯顆。時脈不比，原價屋寫的有時跟原廠不同。"""
+    response = _post(
+        {
+            "model": MODEL,
+            "reasoning": {"effort": "low"},
+            "tools": [{"type": "web_search"}],
+            "tool_choice": "required",
+            "input": CPU_PROMPT.format(brand=offer.brand, name=offer.name, series=offer.series, socket=offer.socket, raw_text=offer.raw_text),
+            "text": {"format": {"type": "json_schema", "name": "cpu_spec", "strict": True, "schema": CPU_SCHEMA}},
+        }
+    )
+    spec, fail = _answer(response, CPU_SCHEMA, offer.model, offer.raw_text)
+    socket = spec["socket"] and re.sub(r"^(?:FC)?LGA", "", spec["socket"])  # 有時會寫成「FCLGA1851」
+    for name, found, listed in (("cores", spec["cores"], offer.cores), ("threads", spec["threads"], offer.threads), ("socket", socket, offer.socket)):
+        if found is not None and listed is not None and found != listed:
+            raise fail("%s 對不上：AI 找到 %s，原價屋條目是 %s" % (name, found, listed))
+    if not spec["chipsets"] or all(spec[name] is None for name in ("cores", "l3_mb", "tdp_w")):
+        raise fail("沒有支援的晶片組，或主要規格一項都沒有")  # 存下來的話，以後就不會再查了
+
+    spec["socket"] = socket
+    for name in _CPU_TABLES:
+        if spec[name] is not None:
+            # 小表裡沒查到的項目不存；0 留著，那是原廠寫沒有
+            spec[name] = {item: value for item, value in spec[name].items() if value not in (None, "", [])} or None
+    print("  %s：%s 核／L3 %s MB／%s W／晶片組 %s／%s" % (
+        offer.model, spec["cores"], spec["l3_mb"], spec["tdp_w"], "、".join(spec["chipsets"]), _usage(response)))
+    del spec["found"]
+    return dict(spec, checked=date.today().isoformat(), by=MODEL)
+
+
 def _answer(response: dict, schema: dict, label: str, raw_text: str):
     """從 API 回應取出結構化結果，確認每一欄都是合理的值；不對勁就丟出附上完整回應的 CatalogError。"""
 
@@ -403,6 +612,21 @@ def update_mb(offers: Iterable[MbOffer], path: Path = MB_PATH, limit: Optional[i
     todo = list(new.values())[:limit]
     print("主機板規格表已有 %d 筆，新型號 %d 個，這次查 %d 個" % (len(products), len(new), len(todo)))
     return _run(todo, products, path, lambda offer: offer.model, lookup_mb)
+
+
+def update_cpu(offers: Iterable[CpuOffer], path: Path = CPU_PATH, limit: Optional[int] = None) -> int:
+    """幫還不在 CPU 規格表裡的型號查規格。回傳這次新增了幾筆。"""
+    products = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    new = {}
+    for offer in offers:
+        if not offer.ok:
+            continue  # 看不懂的品項由 parse --strict 回報
+        if offer.model not in products:
+            new.setdefault(offer.model, offer)  # 盒裝、散裝、任搭價是同一顆，只查一次
+
+    todo = list(new.values())[:limit]
+    print("CPU 規格表已有 %d 筆，新型號 %d 個，這次查 %d 個" % (len(products), len(new), len(todo)))
+    return _run(todo, products, path, lambda offer: offer.model, lookup_cpu)
 
 
 def _run(todo, products: dict, path: Path, key, find) -> int:

@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 import scraper
-from scraper import extract, fetch, hdd, mb, ram, site, ssd
+from scraper import cpu, extract, fetch, hdd, mb, ram, site, ssd
 from scraper.history import Point, changes, latest
 
 FIXTURE = Path(__file__).parent / "fixtures" / "coolpc-2026-12-15.html.gz"
@@ -82,7 +82,8 @@ class SiteTest(unittest.TestCase):
 
     def test_every_page_links_to_the_others(self) -> None:
         pages = {"./": site.hdd_page([], {}, {}, "2026-12-15"), "ssd.html": site.ssd_page([], {}, {}, "2026-12-15"),
-                 "ram.html": site.ram_page([], {}, "2026-12-15"), "mb.html": site.mb_page([], {}, "2026-12-15"), "history.html": site.history_page({}, {}, "2026-12-15")}
+                 "ram.html": site.ram_page([], {}, "2026-12-15"), "mb.html": site.mb_page([], {}, "2026-12-15"),
+                 "cpu.html": site.cpu_page([], {}, [], "2026-12-15"), "history.html": site.history_page({}, {}, "2026-12-15")}
         for own, html in pages.items():
             tabs = re.search(r'<nav class="tabs".*?</nav>', html).group(0)
             self.assertEqual(re.findall(r'href="([^"]+)"', tabs), list(pages))
@@ -95,7 +96,7 @@ class SiteTest(unittest.TestCase):
 
     def test_every_sortable_column_is_in_the_sort_menu_both_ways(self) -> None:
         # 點標題會切換升冪、降冪；選單裡少了哪一個，點到時選單就變空白
-        for page in ("hdd", "ssd", "ram", "mb", "history"):
+        for page in ("hdd", "ssd", "ram", "mb", "cpu", "history"):
             html = (site.WEB / (page + ".html")).read_text(encoding="utf-8")
             columns = re.findall(r'<th [^>]*data-sort="(\w+)"', html)
             self.assertTrue(columns, page)
@@ -157,8 +158,41 @@ class SiteTest(unittest.TestCase):
         self.assertEqual([board["ai"][k] for k in ("m2", "u", "mx", "sa", "src")],
                          [["4.0 x4", "3.0 x4"], {"a_5g": 4}, None, None, "https://example.com/spec"])  # 有網頁就不連 PDF
         self.assertEqual([d["m"] for d in data if d["ai"]], ["PRIME B760M-F D4-CSM"])  # 還沒查的就是 None
-        for word in ("{{DATE}}", "{{VERSION}}", "/*DATA*/", "/*STYLE*/", "/*COMMON*/", "走勢", "Trend(", "sparkHtml"):  # 這一頁沒有走勢圖
+        for word in ("{{DATE}}", "{{VERSION}}", "/*DATA*/", "/*STYLE*/", "/*COMMON*/", "/*COMPARE", "走勢", "Trend(", "sparkHtml"):  # 這一頁沒有走勢圖
             self.assertNotIn(word, html)
+
+    def test_cpu_page(self) -> None:
+        page = fetch.load_snapshot(FIXTURE)
+        offers = cpu.single_cpus(cpu.parse_line(o.group, o.text) for o in extract.cpu_products(page))
+        spec = {"cores": 6, "sata": 0, "igpu": "", "tjmax_c": None, "chipsets": ["B550"], "notes": "", "sources": ["https://example.com/spec"]}
+        html = site.cpu_page(offers, {"AMD|R55600X": spec}, [], "2026-12-15")
+
+        data = json.loads(re.search(r"const DATA = (\[.*?\]);\n", html, re.S).group(1))
+        self.assertEqual([d["p"] for d in data], [o.price for o in offers])
+        found = next(d for d in data if d["m"] == "R5 5600X")
+        self.assertEqual([found[k] for k in ("b", "se", "so", "co", "th", "lo", "hi")], ["AMD", "Ryzen 5000", "AM4", 6, 12, 3.7, 4.6])
+        # 0 和空字串是原廠寫沒有，要留著；None 是原廠沒寫，不放
+        self.assertEqual(found["ai"], {"cores": 6, "sata": 0, "igpu": "", "chipsets": ["B550"], "no": "", "src": "https://example.com/spec"})
+        self.assertEqual([d["m"] for d in data if d["ai"]], ["R5 5600X"])  # 還沒查的就是 None
+        self.assertIsNone(next(d for d in data if d["m"] == "R5 9600X")["mb"])  # 沒有支援名單，不能說可以搭哪些
+        for word in ("{{DATE}}", "{{VERSION}}", "/*DATA*/", "/*STYLE*/", "/*COMMON*/", "/*COMPARE", "走勢", "Trend(", "sparkHtml"):
+            self.assertNotIn(word, html)
+
+    def test_matching_boards_need_a_supported_chipset_not_just_the_socket(self) -> None:
+        page = fetch.load_snapshot(FIXTURE)
+        boards = mb.single_boards(mb.parse_line(o.group, o.text) for o in extract.mb_products(page))
+        offers = cpu.single_cpus(cpu.parse_line(o.group, o.text) for o in extract.cpu_products(page))
+        specs = json.loads((Path(__file__).parent.parent / "data" / "cpu_products.json").read_text(encoding="utf-8"))
+        html = site.cpu_page(offers, specs, boards, "2026-12-15")
+        found = {d["m"]: d["mb"] for d in json.loads(re.search(r"const DATA = (\[.*?\]);\n", html, re.S).group(1))}
+
+        # 3400G 是 AM4 腳位，但是 AMD 沒有把 A520、B550 列進支援名單，原價屋又只賣這兩種
+        self.assertEqual(found["R5 3400G"], {"n": 0, "low": None, "cs": [], "no": ["A520", "B550"]})
+        am4 = [b for b in boards if b.socket == "AM4"]
+        self.assertEqual((found["R5 5600X"]["n"], found["R5 5600X"]["low"]), (len(am4), min(b.price for b in am4)))
+        self.assertEqual(sum(count for _, count in found["R5 9600X"]["cs"]), sum(b.socket == "AM5" for b in boards))
+        self.assertEqual({name for name, _ in found["Ryzen TR 9980X"]["cs"]}, {"TRX50"})  # 不是 PRO 的不能用 WRX90
+        self.assertEqual({name for name, _ in found["Ryzen TR PRO 9955WX"]["cs"]}, {"TRX50", "WRX90"})
 
 
 if __name__ == "__main__":
