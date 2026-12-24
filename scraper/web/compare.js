@@ -16,7 +16,7 @@ const sourceHtml = ai => (ai && ai.src && /^https?:\/\//.test(ai.src) ? `<a href
 function sheetRow(d) {
   if (!OPEN.has(d)) return "";
   const line = ([label, pick]) => { const value = pick(d); return `<div><dt>${esc(label)}</dt><dd${value ? "" : ` class="none"`}>${esc(valueText(value, d))}</dd></div>`; };
-  return `<tr class="sheet"><td colspan="9"><div class="spec">
+  return `<tr class="sheet"><td colspan="${$("table").tHead.rows[1].cells.length}"><div class="spec">
 ${specLines([d]).map(([title, lines]) => `<section><h3>${title}</h3><dl>${lines.map(line).join("")}</dl></section>`).join("")}
 ${COMPARE.more(d)}<p><b class="aib">AI</b> 依原廠資料整理，可能有誤。${d.ai.no ? esc(d.ai.no) + "。" : ""}${sourceHtml(d.ai)}</p>
 </div></td></tr>`;

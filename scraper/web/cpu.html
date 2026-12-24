@@ -14,9 +14,7 @@
 .use { font-weight: 600; }
 .c-core, .c-clock, .c-cache, .c-watt { white-space: nowrap; }
 td .small { margin-top: 2px; }
-.c-gpu .small, .c-board .small { max-width: 150px; }
-.c-board { width: 150px; }
-.c-board a.count { text-underline-offset: 3px; }
+.c-gpu .small { max-width: 150px; }
 /* 詳細規格一列三塊，字比較長的可以換行 */
 .spec { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .spec dt { flex: 0 0 auto; }
@@ -26,7 +24,7 @@ td .small { margin-top: 2px; }
   .spec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
-  td.c-core, td.c-clock, td.c-cache, td.c-watt, td.c-gpu, td.c-board { display: none; }
+  td.c-core, td.c-clock, td.c-cache, td.c-watt, td.c-gpu { display: none; }
   .c-name { width: auto; }
   .flabel { flex-basis: 3.6em; padding-top: 6px; }
   .frow:has(> .chips) { flex-wrap: nowrap; align-items: flex-start; }
@@ -90,7 +88,7 @@ td .small { margin-top: 2px; }
     <div class="tablewrap">
       <table id="table">
         <thead>
-          <tr class="group"><td colspan="4"></td><th colspan="4" scope="colgroup"><span>AI 依原廠資料整理</span></th><td></td></tr>
+          <tr class="group"><td colspan="4"></td><th colspan="3" scope="colgroup"><span>AI 依原廠資料整理</span></th><td></td></tr>
           <tr>
             <th scope="col" data-sort="name"><button type="button">CPU<span class="arrow"></span></button></th>
             <th scope="col">腳位</th>
@@ -99,7 +97,6 @@ td .small { margin-top: 2px; }
             <th scope="col" data-sort="cache"><button type="button">L3 快取<span class="arrow"></span></button></th>
             <th scope="col" data-sort="watt"><button type="button">功耗<span class="arrow"></span></button></th>
             <th scope="col">內顯</th>
-            <th scope="col">可搭主機板</th>
             <th scope="col" class="num" data-sort="price"><button type="button">價格<span class="arrow"></span></button></th>
           </tr>
         </thead>
@@ -123,7 +120,7 @@ td .small { margin-top: 2px; }
     <p>資料來源：<a href="https://www.coolpc.com.tw/evaluate.php">原價屋線上估價</a>，{{DATE}} 的報價，每天更新一次。價格以原價屋現場為準。</p>
     <p>腳位、核心、時脈和「附散熱器」是原價屋條目上寫的。「任搭價」要一起買主機板才有，怎麼搭請看原價屋。「同腳位最低」標的是同一種腳位裡最便宜的。</p>
     <p>虛線框裡的規格（快取、功耗、內顯和點開的詳細規格）是 AI 依原廠網站整理的，跟原價屋無關，可能有誤，買之前請點「來源」確認。寫「原廠沒寫」的是原廠的規格頁沒有提到。</p>
-    <p>「可搭主機板」是腳位一樣、晶片組也在原廠支援名單裡的主機板，只算原價屋現在有賣的。腳位一樣不一定能搭。比較舊的主機板可能要先更新 BIOS 才認得新的 CPU，買之前請查主機板的支援清單。</p>
+    <p>詳細規格裡的「可搭主機板」是腳位一樣、晶片組也在原廠支援名單裡的主機板，只算原價屋現在有賣的。腳位一樣不一定能搭。比較舊的主機板可能要先更新 BIOS 才認得新的 CPU，買之前請查主機板的支援清單。</p>
     <p>勾選型號前面的方框可以比較規格，最多四顆；換篩選條件或搜尋別的型號，勾過的會留著。</p>
     <p>時脈、核心數不同廠牌、不同世代不能直接比快慢，這裡沒有放效能分數。功耗是原廠寫的 TDP，實際用電可能更高。</p>
     <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v{{VERSION}}">v{{VERSION}}</a>。</p>
@@ -281,7 +278,7 @@ function shopLines() {
   ];
 }
 
-const boardLink = (d, text, cls = "") => `<a${cls} href="mb.html#chipset=${encodeURIComponent(d.mb.cs.map(([cs]) => cs).join(","))}">${text}</a>`;
+const boardLink = (d, text) => `<a href="mb.html#chipset=${encodeURIComponent(d.mb.cs.map(([cs]) => cs).join(","))}">${text}</a>`;
 // 原價屋和原廠寫得不一樣的項目
 function differences(d) {
   return [["核心", d.co, "cores"], ["執行緒", d.th, "threads"], ["基本時脈", d.lo, "base_ghz", ghz], ["最高時脈", d.hi, "boost_ghz", ghz],
@@ -329,19 +326,6 @@ function rowHtml(d, isLowest) {
   const cell = (name, main, note) => `<td class="${name}">${main ? `<span class="count">${main}</span>` : ""}${note ? `<span class="small">${note}</span>` : ""}</td>`;
   const blank = ai ? "原廠沒寫" : "沒查到";
 
-  let board = blank, boardMeta = "";
-  if (d.mb && d.mb.n) {
-    const low = `NT$ ${money(d.mb.low)} 起`;
-    board = `${boardLink(d, d.mb.n + " 張", ` class="count"`)}<span class="small">${low}</span>`;
-    boardMeta = `可搭主機板 ${boardLink(d, d.mb.n + " 張")}，${low}`;
-  } else if (d.mb) {
-    // 腳位一樣的晶片組 CPU 原廠沒列，但主機板廠可能自己寫有支援，所以不說「不能搭」
-    const no = esc(d.mb.no.join("、"));
-    board = no ? `<span class="count">${esc(d.b)} 沒列</span><span class="small">${no} 要查板廠</span>`
-      : `<span class="count">目前沒有</span><span class="small">原價屋沒有賣</span>`;
-    boardMeta = no ? `可搭主機板：${esc(d.b)} 沒列 ${no}，要查主機板廠` : "可搭主機板：原價屋目前沒有賣";
-  } else board = `<span class="small">${blank}</span>`;
-
   const meta = [d.so, d.core && `${d.core} 核${threads ? ` ${threads} 緒` : ""}`, boost && "最高 " + ghz(boost)].filter(Boolean).join(" · ");
   const brief = ai && [l3 && `L3 ${l3} MB`, watt && watt + " W", igpu === null ? "" : igpu ? "有內顯" : "沒有內顯"].filter(Boolean).join(" · ");
 
@@ -362,7 +346,6 @@ function rowHtml(d, isLowest) {
   <span class="l1"><span class="brand">${esc(d.b)}</span><span>${esc(d.m)}</span></span>
   <span class="mmeta">${esc(meta)}</span>
   ${brief ? `<span class="mmeta"><b class="aib">AI</b> ${brief}</span>` : ""}
-  ${boardMeta ? `<span class="mmeta">${boardMeta}</span>` : ""}
   <span class="under">${ai ? `<button type="button" class="more-btn" aria-expanded="${OPEN.has(d)}">詳細規格</button>` : ""}${pack ? `<span>${pack}</span>` : ""}${pills.join("")}</span>
 </div></td>
 <td class="c-use"><span class="use">${esc(d.so)}</span><span class="small">${esc(d.se)}</span></td>
@@ -371,7 +354,6 @@ ${boost ? cell("c-clock", ghz(boost) + badge(d.hi), base ? "基本 " + ghz(base)
 ${l3 ? cell("c-cache", l3 + " MB", l2 ? `L2 ${l2} MB` : "") : cell("c-cache", "", blank)}
 ${watt ? cell("c-watt", watt + " W", peak ? `最高 ${peak} W` : "") : cell("c-watt", "", blank)}
 ${igpu ? cell("c-gpu", "有", esc(gpuName)) : cell("c-gpu", "", igpu === "" ? "沒有" : blank)}
-<td class="c-board">${board}</td>
 <td class="c-price num price"><span class="now">${isLowest ? `<span class="low" title="${esc(d.so)} 腳位裡最便宜的">同腳位最低</span>` : ""}<span class="cur">NT$</span>${money(d.p)}</span>${was}</td>
 </tr>${ai ? sheetRow(d) : ""}`;
 }
