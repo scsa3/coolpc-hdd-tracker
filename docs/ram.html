@@ -178,7 +178,6 @@ a { color: var(--accent); }
 @media (max-width: 760px) {
   .wrap { padding: 20px 16px 40px; gap: 14px; }
   h1 { font-size: 22px; }
-  /* 五個分頁在 360px 寬的手機上剛好排成一行 */
   .tabs { gap: 5px; }
   .tabs a { font-size: 13px; padding: 5px 8px; }
   .flabel { flex-basis: 100%; }
@@ -208,6 +207,11 @@ a { color: var(--accent); }
   .mmeta { display: block; margin-top: 3px; }
   .ptb { min-width: 84px; }
   .ptb .v::before { content: "每 TB "; font-size: 11px; font-weight: 400; color: var(--muted); }
+}
+/* 六個分頁在 360px 寬的手機上剛好排成一行 */
+@media (max-width: 400px) {
+  .tabs { gap: 3px; }
+  .tabs a { padding: 5px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .bar i { transition: width 0.2s ease; }
@@ -276,7 +280,7 @@ tbody .past td { padding: 2px 12px 20px; }
 <body>
 <div class="wrap">
   <header class="top">
-    <nav class="tabs" aria-label="頁面"><a href="./">傳統硬碟</a><a href="ssd.html">SSD</a><a href="ram.html" aria-current="page">記憶體</a><a href="mb.html">主機板</a><a href="history.html">歷史價格</a></nav>
+    <nav class="tabs" aria-label="頁面"><a href="./">傳統硬碟</a><a href="ssd.html">SSD</a><a href="ram.html" aria-current="page">記憶體</a><a href="mb.html">主機板</a><a href="cpu.html">CPU</a><a href="history.html">歷史價格</a></nav>
     <h1>記憶體比價</h1>
     <p class="sub">原價屋 2026-12-23 的記憶體報價，共 <span id="total"></span> 筆。走勢是 <span id="since"></span> 以來的價格，點一下放大。</p>
   </header>
@@ -352,7 +356,7 @@ tbody .past td { padding: 2px 12px 20px; }
     <p>資料來源：<a href="https://www.coolpc.com.tw/evaluate.php">原價屋線上估價</a>，2026-12-23 的報價，每天更新一次。價格以原價屋現場為準。</p>
     <p>規格都是原價屋條目上寫的，或從條目上的原廠料號看出來的；沒寫的就不顯示。DDR3、DDR4、DDR5 和桌上型、筆電、伺服器之間不能互換，所以「同類最低」標的是同一種類裡每 GB 最便宜的。</p>
     <p>歷史價格：2026/12/15 起是這個網站每天的紀錄，更早的取自<a href="https://web.archive.org/web/*/https://www.coolpc.com.tw/evaluate.php">網路檔案館</a>存下的原價屋估價頁，平均四天一份。店家換過好幾次寫法，這裡把品牌、系列和規格都相同的當作同一個產品。</p>
-    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v5.4.0">v5.4.0</a>。</p>
+    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v6.0.0">v6.0.0</a>。</p>
   </footer>
 </div>
 

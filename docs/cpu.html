@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原價屋 CPU 比價</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* 版面：上方一條篩選列，下方一張密集的規格報價表；數字一律靠右、等寬數字 */
+  --bg: #eef1f4;
+  --surface: #ffffff;
+  --ink: #17212b;
+  --muted: #5d6a78;
+  --line: #d9dee4;
+  --accent: #0e5a8a;
+  --accent-soft: #dbe9f3;
+  --good: #1b7a4b;
+  --warn: #9a5700;
+  --hot: #c2362b;
+  --font-body: "IBM Plex Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #11161c;
+    --surface: #19212a;
+    --ink: #e6ebf0;
+    --muted: #93a0ad;
+    --line: #2a3440;
+    --accent: #6bb6e6;
+    --accent-soft: #1d3447;
+    --good: #57c08a;
+    --warn: #e0a24a;
+    --hot: #f0776b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #11161c;
+  --surface: #19212a;
+  --ink: #e6ebf0;
+  --muted: #93a0ad;
+  --line: #2a3440;
+  --accent: #6bb6e6;
+  --accent-soft: #1d3447;
+  --good: #57c08a;
+  --warn: #e0a24a;
+  --hot: #f0776b;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+.wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 48px; display: flex; flex-direction: column; gap: 18px; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; margin-bottom: 4px; }
+.tabs a { font-size: 14px; padding: 5px 13px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; white-space: nowrap; }
+.tabs a:hover { border-color: var(--accent); }
+.tabs a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+header.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: 0.02em; text-wrap: balance; }
+.sub { margin: 0; color: var(--muted); font-size: 14px; flex-basis: 100%; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+
+.filters { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.frow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.flabel { flex: 0 0 3.2em; font-size: 13px; color: var(--muted); line-height: 1.25; }
+.flabel small { display: block; font-size: 10.5px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 0; min-width: 0; }
+.chip {
+  font: inherit; font-size: 13px; line-height: 1.3;
+  padding: 5px 11px; border-radius: 999px;
+  border: 1px solid var(--line); background: transparent; color: var(--ink);
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+.search { flex: 1 1 240px; min-width: 0; }
+.search input, .sortbox select, .sortbox input {
+  font: inherit; font-size: 14px; color: var(--ink);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 7px;
+  padding: 8px 11px; width: 100%;
+}
+.sortbox { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; }
+.sortbox label { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.sortbox select { width: auto; max-width: 100%; }
+.sortbox input { width: 6.5em; }
+.more { gap: 10px 18px; }
+.more .sortbox { min-width: 0; flex-wrap: wrap; }
+.toggle { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.toggle input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+/* 手機上篩選收進一個按鈕，見下面的 max-width: 760px；電腦上按鈕不出現，篩選照常排開 */
+.fold { display: none; }
+.folded { display: contents; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; font-size: 14px; color: var(--muted); padding: 0 2px; }
+.summary strong { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.tablewrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  text-align: left; font-size: 12px; font-weight: 500; color: var(--muted);
+  padding: 11px 12px; border-bottom: 1px solid var(--line); white-space: nowrap;
+}
+th.num, td.num { text-align: right; }
+th button {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+th button:hover { color: var(--accent); }
+th[aria-sort="ascending"] button, th[aria-sort="descending"] button { color: var(--accent); font-weight: 600; }
+th button .arrow { font-size: 10px; width: 1em; display: inline-block; }
+tbody td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.name .l1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; }
+.name .brand { font-weight: 600; }
+.name .nick { font-size: 12px; color: var(--muted); }
+.name .model { font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.rec { margin-left: 7px; font-family: var(--font-body, inherit); font-size: 11.5px; font-weight: 600; padding: 0 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.mmeta { display: none; font-size: 12.5px; color: var(--muted); }
+
+/* AI 查詢的規格：虛線框，跟原價屋的資料（實線框）分開 */
+.ai { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11.5px; }
+.ai b { font-weight: 600; font-size: 10.5px; color: var(--surface); background: var(--muted); border-radius: 3px; padding: 0 5px; }
+.ai span { padding: 0 6px; border: 1px dashed var(--muted); border-radius: 4px; color: var(--muted); white-space: nowrap; }
+.ai span.diff { border-color: var(--warn); color: var(--warn); }
+.ai a { font-size: 11.5px; }
+
+.use { font-size: 12.5px; padding: 2px 9px; border-radius: 4px; background: var(--accent-soft); color: var(--ink); white-space: nowrap; }
+.cap { font-size: 16px; font-weight: 600; }
+.cap small, .price small.unit { font-size: 11px; font-weight: 400; color: var(--muted); margin-left: 2px; }
+.small { display: block; font-size: 12px; color: var(--muted); }
+.price .now { font-size: 16px; font-weight: 600; }
+.price .cur { font-size: 11px; color: var(--muted); margin-right: 3px; font-weight: 400; }
+.price .was { display: block; font-size: 12px; color: var(--muted); }
+.price .was s { margin-right: 6px; }
+.price .down { color: var(--good); font-weight: 600; }
+.price .up { color: var(--hot); font-weight: 600; }
+
+.ptb { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; min-width: 96px; }
+.ptb .v { font-weight: 600; }
+.ptb .low { font-size: 11px; font-weight: 600; color: var(--surface); background: var(--good); border-radius: 3px; padding: 0 5px; margin-right: 6px; vertical-align: 1px; }
+.bar { width: 100%; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+
+.pills { display: flex; flex-wrap: wrap; gap: 5px; }
+.pill { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.pill.low_stock { color: var(--warn); border-color: var(--warn); }
+.pill.hot { color: var(--hot); border-color: var(--hot); }
+.pill.bundle, .pill.bundle_only { color: var(--accent); border-color: var(--accent); }
+
+[hidden] { display: none !important; }
+.empty { padding: 44px 20px; text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.empty p { margin: 0; }
+.btn { font: inherit; font-size: 14px; font-weight: 600; padding: 7px 16px; border-radius: 7px; border: 1px solid var(--accent); background: var(--accent); color: var(--surface); cursor: pointer; }
+
+footer { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; max-width: 65ch; }
+footer p { margin: 0; }
+a { color: var(--accent); }
+
+@media (max-width: 760px) {
+  .wrap { padding: 20px 16px 40px; gap: 14px; }
+  h1 { font-size: 22px; }
+  .tabs { gap: 5px; }
+  .tabs a { font-size: 13px; padding: 5px 8px; }
+  .flabel { flex-basis: 100%; }
+  .fold {
+    display: block; width: 100%; font: inherit; font-size: 14px; padding: 9px 12px; cursor: pointer;
+    background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 7px;
+  }
+  .fold.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  /* 展開時篩選比螢幕長，按鈕貼在上緣，隨時看得到符合幾筆、也隨時能收起來 */
+  .fold[aria-expanded="true"] { position: sticky; top: 8px; z-index: 1; background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+  .folded { display: flex; flex-direction: column; gap: 12px; }
+  .fold[aria-expanded="false"] + .folded { display: none; }
+  .tablewrap { overflow-x: visible; }
+  thead { display: none; }
+  table, tbody { display: block; }
+  tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; padding: 14px; border-bottom: 1px solid var(--line); }
+  tbody tr:last-child { border-bottom: 0; }
+  tbody td { display: block; padding: 0; border: 0; }
+  tbody tr:hover td { background: none; }
+  td.c-use, td.c-cap, td.c-spec, td.c-war { display: none; }
+  td.c-name { grid-column: 1; grid-row: 1 / span 2; }
+  td.c-price { grid-column: 2; grid-row: 1; }
+  td.c-ptb { grid-column: 2; grid-row: 2; }
+  td.c-status, td.c-ai { grid-column: 1 / -1; }
+  td.c-ai:empty { display: none; }
+  td.c-status:empty { display: none; }
+  .mmeta { display: block; margin-top: 3px; }
+  .ptb { min-width: 84px; }
+  .ptb .v::before { content: "每 TB "; font-size: 11px; font-weight: 400; color: var(--muted); }
+}
+/* 六個分頁在 360px 寬的手機上剛好排成一行 */
+@media (max-width: 400px) {
+  .tabs { gap: 3px; }
+  .tabs a { padding: 5px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar i { transition: width 0.2s ease; }
+}
+
+/* 勾選比較、點開的詳細規格，主機板頁和 CPU 頁共用 */
+.under { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 3px; font-size: 12px; color: var(--muted); }
+.under .pill { font-size: 11.5px; padding: 0 7px; }
+.more-btn { font: inherit; font-size: 12px; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap; }
+.more-btn::after { content: "▾"; margin-left: 3px; }
+.more-btn[aria-expanded="true"]::after { content: "▴"; }
+.item { cursor: pointer; }
+thead th, tbody td { padding-left: 10px; padding-right: 10px; }
+/* AI 查的那幾欄：上面用虛線框起來，跟原價屋寫的欄位分開 */
+thead .group th { padding: 10px 10px 0; border: 0; }
+thead .group span { display: block; text-align: center; font-size: 11px; line-height: 1; border: 1px dashed var(--muted); border-bottom: 0; border-radius: 6px 6px 0 0; padding: 5px 0 4px; }
+.count { font-weight: 600; white-space: nowrap; }
+.aib { font-weight: 600; font-size: 10.5px; color: var(--surface); background: var(--muted); border-radius: 3px; padding: 0 5px; }
+/* 勾選比較 */
+.name { position: relative; padding-left: 28px; }
+thead th[data-sort="name"] { padding-left: 38px; }
+.pick { position: absolute; left: -10px; top: -8px; padding: 11px 10px; cursor: pointer; line-height: 0; }
+.pick input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); cursor: inherit; }
+.pick:has(input:disabled) { cursor: not-allowed; }
+.cmpbar {
+  position: sticky; bottom: 12px; z-index: 2; display: flex; align-items: center; gap: 10px 14px; padding: 10px 14px;
+  background: var(--surface); border: 1px solid var(--accent); border-radius: 10px; box-shadow: 0 4px 18px rgb(0 0 0 / 0.18); font-size: 14px;
+}
+.cmpbar .who { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 0; min-width: 0; }
+.cmpbar .chip { display: flex; gap: 6px; max-width: 230px; white-space: nowrap; }
+.cmpbar .chip span { overflow: hidden; text-overflow: ellipsis; }
+.cmpbar b { white-space: nowrap; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.plain { font: inherit; font-size: 13px; color: var(--accent); background: none; border: 0; padding: 6px 2px; cursor: pointer; white-space: nowrap; }
+.compare { width: min(1080px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.compare[open] { display: flex; flex-direction: column; }
+.compare::backdrop { background: rgb(0 0 0 / 0.5); }
+.compare header { display: flex; align-items: center; gap: 8px 18px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.compare h2 { margin: 0; font-size: 17px; }
+.compare header .btn { margin-left: auto; }
+.cmpwrap { overflow: auto; }
+.compare table { table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.compare th, .compare td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; white-space: normal; background: var(--surface); }
+.compare tbody tr:last-child td { border-bottom: 1px solid var(--line); }
+.compare thead th { position: sticky; top: 0; z-index: 1; font-size: 14px; color: var(--ink); }
+.compare thead .now { display: block; font-size: 16px; font-weight: 600; margin-top: 2px; }
+.compare tbody th { position: sticky; left: 0; font-weight: 400; color: var(--muted); font-size: 13px; }
+.compare thead th:first-child { left: 0; z-index: 2; }
+.compare tbody .sect th { font-size: 12px; font-weight: 600; background: var(--bg); padding: 6px 12px; }
+.compare tbody .diff td { font-weight: 600; background: var(--accent-soft); }
+.compare tbody td.none { font-weight: 400; color: var(--muted); }
+.compare tbody tr:hover td { background: var(--surface); }
+.compare tbody tr.diff:hover td { background: var(--accent-soft); }
+.compare .only .same { display: none; }
+/* 點開的詳細規格 */
+tbody tr:has(+ .sheet) td { border-bottom: 0; }
+tbody tr.sheet:hover td { background: none; }
+tbody .sheet td { padding: 2px 10px 20px; }
+.spec { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 28px; border: 1px dashed var(--muted); border-radius: 8px; padding: 14px 16px; }
+.spec h3 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.spec dl { margin: 0; font-size: 13px; }
+.spec dl div { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid var(--line); }
+.spec dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.spec dd.none { font-weight: 400; color: var(--muted); }
+.spec p { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--muted); }
+.price .low { display: block; width: fit-content; margin: 0 0 3px auto; font-size: 11px; font-weight: 600; color: var(--surface); background: var(--good); border-radius: 3px; padding: 0 5px; }
+@media (max-width: 1000px) {
+  .spec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  thead th, tbody td { padding-left: 0; padding-right: 0; }
+  .more-btn { font-size: 13px; padding: 4px 0; }
+  tbody tr:has(+ .sheet) { border-bottom: 0; }
+  tbody tr.sheet { display: block; padding-top: 0; }
+  tbody .sheet td { padding: 0; }
+  .spec { padding: 12px; }
+  .cmpbar .who { display: none; }
+  .cmpbar b { flex: 1 1 auto; }
+  .compare { width: 100vw; height: 100dvh; max-height: none; border: 0; border-radius: 0; margin: 0; }
+  .compare header { flex-wrap: wrap; padding: 10px 12px; }
+  .compare header .btn { order: 1; }
+  .compare header .toggle { order: 2; flex-basis: 100%; }
+  /* 共用樣式在手機上把表格改成一塊一塊的，比較表要維持表格 */
+  .compare table { display: table; }
+  .compare thead { display: table-header-group; }
+  .compare tbody { display: table-row-group; }
+  .compare tbody tr { display: table-row; }
+  .compare tbody td { display: table-cell; }
+  .compare th, .compare td, .compare tbody td { padding: 8px; border-bottom: 1px solid var(--line); font-size: 13px; }
+}
+
+.c-name { width: 268px; }
+.use { font-weight: 600; }
+.c-core, .c-clock, .c-cache, .c-watt { white-space: nowrap; }
+td .small { margin-top: 2px; }
+.c-gpu .small, .c-board .small { max-width: 150px; }
+.c-board { width: 150px; }
+.c-board a.count { text-underline-offset: 3px; }
+/* 詳細規格一列三塊，字比較長的可以換行 */
+.spec { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.spec dt { flex: 0 0 auto; }
+.spec dd { white-space: normal; overflow-wrap: anywhere; }
+.spec p b:not(.aib) { color: var(--ink); font-weight: 600; margin-right: 4px; }
+.spec p.long { font-size: 13px; }
+.spec p.differ { color: var(--warn); }
+@media (max-width: 1000px) {
+  .spec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  td.c-core, td.c-clock, td.c-cache, td.c-watt, td.c-gpu, td.c-board { display: none; }
+  .c-name { width: auto; }
+  .flabel { flex-basis: 3.6em; padding-top: 6px; }
+  .frow:has(> .chips) { flex-wrap: nowrap; align-items: flex-start; }
+  .chips { gap: 5px; }
+  .chips .chip { padding: 5px 8px; }
+}
+@media (max-width: 520px) {
+  .spec { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <nav class="tabs" aria-label="頁面"><a href="./">傳統硬碟</a><a href="ssd.html">SSD</a><a href="ram.html">記憶體</a><a href="mb.html">主機板</a><a href="cpu.html" aria-current="page">CPU</a><a href="history.html">歷史價格</a></nav>
+    <h1>CPU 比價</h1>
+    <p class="sub">原價屋 2026-12-23 的 CPU 報價，共 <span id="total"></span> 筆。</p>
+  </header>
+
+  <section class="panel filters" aria-label="篩選條件">
+    <div class="frow">
+      <div class="search">
+        <input id="q" type="search" placeholder="搜尋型號，例如 9800X3D、i5-14400" aria-label="搜尋型號" autocomplete="off">
+      </div>
+      <div class="sortbox">
+        <label for="sort">排序</label>
+        <select id="sort">
+          <option value="price:1">價格：低到高</option>
+          <option value="price:-1">價格：高到低</option>
+          <option value="name:1">名稱：A 到 Z</option>
+          <option value="name:-1">名稱：Z 到 A</option>
+          <option value="core:-1">核心數：多到少</option>
+          <option value="core:1">核心數：少到多</option>
+          <option value="clock:-1">最高時脈：高到低</option>
+          <option value="clock:1">最高時脈：低到高</option>
+          <option value="cache:-1">L3 快取：大到小</option>
+          <option value="cache:1">L3 快取：小到大</option>
+          <option value="watt:1">功耗：低到高</option>
+          <option value="watt:-1">功耗：高到低</option>
+        </select>
+      </div>
+    </div>
+    <button type="button" class="fold" id="fold" aria-expanded="false" aria-controls="folded">篩選</button>
+    <div class="folded" id="folded">
+      <div class="frow"><span class="flabel">腳位</span><div class="chips" id="f-sock"></div></div>
+      <div class="frow"><span class="flabel">系列</span><div class="chips" id="f-line"></div></div>
+      <div class="frow"><span class="flabel">核心數</span><div class="chips" id="f-core"></div></div>
+      <div class="frow"><span class="flabel">內顯</span><div class="chips" id="f-gpu"></div></div>
+      <div class="frow"><span class="flabel">散熱器</span><div class="chips" id="f-cool"></div></div>
+      <div class="frow"><span class="flabel">品牌</span><div class="chips" id="f-brand"></div></div>
+      <div class="frow more"><label class="flabel" for="pmin">價格</label>
+        <div class="sortbox"><input id="pmin" type="number" min="0" step="500" inputmode="numeric" placeholder="最低" aria-label="最低價格"><span aria-hidden="true">–</span><input id="pmax" type="number" min="0" step="500" inputmode="numeric" placeholder="最高" aria-label="最高價格"></div>
+        <label class="toggle" for="solo"><input id="solo" type="checkbox">只看可單買</label>
+      </div>
+    </div>
+  </section>
+
+  <div class="summary" id="summary" aria-live="polite"></div>
+
+  <section class="panel">
+    <div class="tablewrap">
+      <table id="table">
+        <thead>
+          <tr class="group"><td colspan="4"></td><th colspan="4" scope="colgroup"><span>AI 依原廠資料整理</span></th><td></td></tr>
+          <tr>
+            <th scope="col" data-sort="name"><button type="button">CPU<span class="arrow"></span></button></th>
+            <th scope="col">腳位</th>
+            <th scope="col" data-sort="core"><button type="button">核心<span class="arrow"></span></button></th>
+            <th scope="col" data-sort="clock"><button type="button">最高時脈<span class="arrow"></span></button></th>
+            <th scope="col" data-sort="cache"><button type="button">L3 快取<span class="arrow"></span></button></th>
+            <th scope="col" data-sort="watt"><button type="button">功耗<span class="arrow"></span></button></th>
+            <th scope="col">內顯</th>
+            <th scope="col">可搭主機板</th>
+            <th scope="col" class="num" data-sort="price"><button type="button">價格<span class="arrow"></span></button></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="empty" hidden>
+      <p>沒有符合條件的 CPU。試著放寬腳位、核心數或價格。</p>
+      <button type="button" class="btn" id="reset">清除篩選</button>
+    </div>
+  </section>
+
+  <div class="cmpbar" id="cmpbar" hidden>
+    <b id="cmpcount" aria-live="polite"></b>
+    <div class="who" id="cmpwho"></div>
+    <button type="button" class="plain" id="cmpclear">全部取消</button>
+    <button type="button" class="btn" id="cmpopen">比較</button>
+  </div>
+
+  <footer>
+    <p>資料來源：<a href="https://www.coolpc.com.tw/evaluate.php">原價屋線上估價</a>，2026-12-23 的報價，每天更新一次。價格以原價屋現場為準。</p>
+    <p>腳位、核心、時脈和「附散熱器」是原價屋條目上寫的。「任搭價」要一起買主機板才有，怎麼搭請看原價屋。「同腳位最低」標的是同一種腳位裡最便宜的。</p>
+    <p>虛線框裡的規格（快取、功耗、內顯和點開的詳細規格）是 AI 依原廠網站整理的，跟原價屋無關，可能有誤，買之前請點「來源」確認。寫「原廠沒寫」的是原廠的規格頁沒有提到。</p>
+    <p>「可搭主機板」是腳位一樣、晶片組也在原廠支援名單裡的主機板，只算原價屋現在有賣的。腳位一樣不一定能搭。比較舊的主機板可能要先更新 BIOS 才認得新的 CPU，買之前請查主機板的支援清單。</p>
+    <p>勾選型號前面的方框可以比較規格，最多四顆；換篩選條件或搜尋別的型號，勾過的會留著。</p>
+    <p>時脈、核心數不同廠牌、不同世代不能直接比快慢，這裡沒有放效能分數。功耗是原廠寫的 TDP，實際用電可能更高。</p>
+    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v6.0.0">v6.0.0</a>。</p>
+  </footer>
+</div>
+
+<dialog class="compare" id="compare" aria-label="CPU 比較">
+  <header>
+    <h2>CPU 比較</h2>
+    <label class="toggle" for="cmponly"><input id="cmponly" type="checkbox">只看不一樣的</label>
+    <button type="button" class="btn" id="cmpclose">關閉</button>
+  </header>
+  <div class="cmpwrap"><table id="cmptable"></table></div>
+</dialog>
+
+<script>
+// 每一頁共用的篩選、排序與表格繪製。
+// 每頁自己的 <script> 要定義：DATA、GROUPS（按鈕篩選）、PICK（每組按鈕對應的欄位）、
+// TEST（用範圍判斷的按鈕組，例如容量）、SORT_KEY、DEFAULT_DIR、prepare(d)、rowHtml(d, isLowest)、
+// summaryName(d)，最後呼叫 start()。預設依每 TB 單價排序，摘要顯示最便宜的一筆；
+// 要改就傳給 start({ sort, dir, summary, peers })，這時不需要 summaryName。
+// d.ptb 是單位容量的價格：硬碟和 SSD 是每 TB，記憶體是每 GB；主機板沒有容量，就是價格。
+// peers(d) 相同的品項才互相比最低價（例如 DDR4 和 DDR5 不能互換）；預設全部一起比。
+// 「只看可單買」、系列、價格範圍這幾個篩選，頁面上沒有就跳過。
+// 手機上篩選收在 #folded 裡，由 #fold 按鈕展開；電腦上按鈕不出現。
+// 按鈕篩選可以多選：每組存一個 Set，空的代表「全部」；同一組內是「或」，不同組之間是「且」。
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+const money = n => n.toLocaleString("zh-TW");
+// 當天資料裡出現過的值，排序後當按鈕選項；出現新的值時不用改網頁
+const uniq = key => [...new Set(DATA.map(d => d[key]))].sort((a, b) => (a > b) - (a < b));
+// 名稱排序：名稱相同時依容量由小到大
+const byName = (a, b) => a.name.localeCompare(b.name) || a.c - b.c;
+
+let MAX_PTB = 1;
+let state;
+const cheapest = (list, [lowest]) =>
+  `<span>每 TB 最低：<strong>NT$ ${money(lowest.ptb)}</strong>，${esc(summaryName(lowest))}</span>`;
+const PAGE = { sort: "ptb", dir: 1, summary: cheapest, peers: () => "" };
+const fresh = () => ({
+  q: "", series: "all", pmin: "", pmax: "", solo: false, sort: PAGE.sort, dir: PAGE.dir,
+  ...Object.fromEntries(Object.keys(GROUPS).map(group => [group, new Set()])),
+});
+
+function buildChips() {
+  for (const [group, options] of Object.entries(GROUPS)) {
+    $("f-" + group).innerHTML = [["all", "全部"], ...options]
+      .map(([value, label]) => `<button type="button" class="chip" data-group="${group}" data-value="${esc(value)}" aria-pressed="false">${esc(label)}</button>`)
+      .join("");
+  }
+}
+
+function buildSeries() {
+  const option = (value, label) => `<option value="${esc(value)}">${esc(label)}</option>`;
+  $("f-series").innerHTML = option("all", "全部") + [...new Set(DATA.map(d => d.sk))].sort((a, b) => a.localeCompare(b))
+    .map(key => option(key, key.replace("|", " ").trim() + (key.endsWith("|") ? " （未標示）" : ""))).join("");
+}
+
+function matches(d) {
+  for (const group in PICK) if (state[group].size && !state[group].has(PICK[group](d))) return false;
+  for (const group in TEST) if (state[group].size && ![...state[group]].some(key => TEST[group][key](d))) return false;
+  if (state.solo && (d.v === "bundle" || d.f.includes("bundle_only"))) return false;
+  if (state.series !== "all" && d.sk !== state.series) return false;
+  if (state.pmin !== "" && d.p < Number(state.pmin)) return false;
+  if (state.pmax !== "" && d.p > Number(state.pmax)) return false;
+  if (state.q) {
+    const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.every(word => d.hay.includes(word))) return false;
+  }
+  return true;
+}
+
+const isOpen = () => $("fold").getAttribute("aria-expanded") === "true";
+// 選了幾個篩選條件；價格範圍算一個
+const pickedCount = () => Object.keys(GROUPS).reduce((n, group) => n + state[group].size, 0)
+  + state.solo + (state.series !== "all") + (state.pmin !== "" || state.pmax !== "");
+
+function render() {
+  const key = SORT_KEY[state.sort];
+  const missing = d => key !== undefined && key(d) === null; // 沒有值的，不管升冪降冪都排最後
+  const order = state.sort === "name" ? byName : (a, b) => key(a) - key(b);
+  const list = DATA.filter(matches).sort((a, b) => missing(a) - missing(b) || order(a, b) * state.dir || a.ptb - b.ptb || a.p - b.p);
+  const lowest = new Map(); // 每一種裡單價最低的那一筆
+  for (const d of list) {
+    const kind = PAGE.peers(d);
+    if (!lowest.has(kind) || d.ptb < lowest.get(kind).ptb) lowest.set(kind, d);
+  }
+
+  $("rows").innerHTML = list.map(d => rowHtml(d, d === lowest.get(PAGE.peers(d)))).join("");
+  $("table").hidden = list.length === 0;
+  $("empty").hidden = list.length !== 0;
+
+  $("summary").innerHTML = `<span>符合 <strong>${list.length}</strong> 筆</span>` + (list.length ? PAGE.summary(list, [...lowest.values()]) : "");
+
+  document.querySelectorAll(".chip[data-group]").forEach(chip => {
+    const picked = state[chip.dataset.group];
+    chip.setAttribute("aria-pressed", String(chip.dataset.value === "all" ? picked.size === 0 : picked.has(chip.dataset.value)));
+  });
+  document.querySelectorAll("th[data-sort]").forEach(th => {
+    const active = th.dataset.sort === state.sort;
+    if (active) th.setAttribute("aria-sort", state.dir === 1 ? "ascending" : "descending");
+    else th.removeAttribute("aria-sort");
+    th.querySelector(".arrow").textContent = active ? (state.dir === 1 ? "▲" : "▼") : "";
+  });
+  const picked = pickedCount();
+  $("fold").textContent = isOpen() ? `收起篩選，看 ${list.length} 筆結果` : "篩選" + (picked ? `（已選 ${picked} 個）` : "");
+  $("fold").classList.toggle("active", picked > 0);
+  $("sort").value = state.sort + ":" + state.dir;
+  $("q").value = state.q;
+  if ($("solo")) $("solo").checked = state.solo;
+  if ($("f-series")) $("f-series").value = state.series;
+  // 正在輸入的價格欄不要覆寫，游標才不會跳掉
+  for (const id of ["pmin", "pmax"]) if ($(id) && document.activeElement !== $(id)) $(id).value = state[id];
+}
+
+function start(page) {
+  Object.assign(PAGE, page);
+  DATA.forEach(prepare);
+  MAX_PTB = Math.max(1, ...DATA.map(d => d.ptb));
+  state = fresh();
+  buildChips();
+  if ($("f-series")) buildSeries();
+  $("total").textContent = DATA.length;
+
+  document.querySelector(".filters").addEventListener("click", event => {
+    const chip = event.target.closest(".chip[data-group]");
+    if (!chip) return;
+    const picked = state[chip.dataset.group], value = chip.dataset.value;
+    if (value === "all") picked.clear();
+    else if (picked.has(value)) picked.delete(value);
+    else picked.add(value);
+    render();
+  });
+  $("fold").addEventListener("click", () => {
+    $("fold").setAttribute("aria-expanded", String(!isOpen()));
+    render();
+    // 往下捲過才收起來時，回到篩選區開頭，下面就是結果
+    const filters = document.querySelector(".filters");
+    if (!isOpen() && filters.getBoundingClientRect().top < 0) filters.scrollIntoView();
+  });
+  $("q").addEventListener("input", event => {
+    state.q = event.target.value;
+    const position = event.target.selectionStart;
+    render();
+    event.target.setSelectionRange(position, position);
+  });
+  if ($("solo")) $("solo").addEventListener("change", event => { state.solo = event.target.checked; render(); });
+  if ($("f-series")) $("f-series").addEventListener("change", event => { state.series = event.target.value; render(); });
+  for (const id of ["pmin", "pmax"]) {
+    if ($(id)) $(id).addEventListener("input", event => { state[id] = event.target.value; render(); });
+  }
+  $("sort").addEventListener("change", event => {
+    const [sort, dir] = event.target.value.split(":");
+    state.sort = sort;
+    state.dir = Number(dir);
+    render();
+  });
+  document.querySelectorAll("th[data-sort] button").forEach(button => {
+    button.addEventListener("click", () => {
+      const sort = button.closest("th").dataset.sort;
+      if (state.sort === sort) state.dir = -state.dir;
+      else { state.sort = sort; state.dir = DEFAULT_DIR[sort]; }
+      render();
+    });
+  });
+  $("reset").addEventListener("click", () => { state = fresh(); render(); });
+
+  render();
+}
+
+// 點開的詳細規格和勾選比較，主機板頁和 CPU 頁共用，接在 common.js 後面。
+// 每頁自己的 <script> 要定義：
+//   shopLines(items)  比較表最上面「原價屋寫的」那幾列：[[項目, 取值], ...]
+//   specLines(items)  AI 依原廠資料整理的規格：[[分類, [[項目, 取值], ...]], ...]；取到 null 是沒查到，空字串是沒有
+// 最後在 start() 後面呼叫 startCompare({ unit, blank, more })：
+//   unit 是量詞（張、顆）；blank(d) 是 null 要顯示的字；more(d) 是詳細規格下面要多放的 HTML。
+// 每筆資料要有：b 品牌、m 型號、p 價格、ai（null 是還沒有規格；ai.no 備註、ai.src 來源網址）。
+
+const OPEN = new Set(); // 點開詳細規格的品項
+const PICKED = new Set(), MOST = 4; // 勾選的品項；換篩選條件、搜尋別的型號都會留著
+const COMPARE = { unit: "張", blank: () => "沒查到", more: () => "" };
+const valueText = (value, d) => (value === null ? COMPARE.blank(d) : value === "" ? "沒有" : value);
+const sourceHtml = ai => (ai && ai.src && /^https?:\/\//.test(ai.src) ? `<a href="${esc(ai.src)}" target="_blank" rel="noopener nofollow">來源${/\.pdf$/i.test(ai.src) ? "（PDF）" : ""}</a>` : "");
+
+function sheetRow(d) {
+  if (!OPEN.has(d)) return "";
+  const line = ([label, pick]) => { const value = pick(d); return `<div><dt>${esc(label)}</dt><dd${value ? "" : ` class="none"`}>${esc(valueText(value, d))}</dd></div>`; };
+  return `<tr class="sheet"><td colspan="9"><div class="spec">
+${specLines([d]).map(([title, lines]) => `<section><h3>${title}</h3><dl>${lines.map(line).join("")}</dl></section>`).join("")}
+${COMPARE.more(d)}<p><b class="aib">AI</b> 依原廠資料整理，可能有誤。${d.ai.no ? esc(d.ai.no) + "。" : ""}${sourceHtml(d.ai)}</p>
+</div></td></tr>`;
+}
+
+// 名稱前面的勾選框
+const pickHtml = d => `<label class="pick" title="勾選來比較，最多 ${MOST} ${COMPARE.unit}"><input type="checkbox" data-at="${DATA.indexOf(d)}" aria-label="比較 ${esc(d.b)} ${esc(d.m)}"${PICKED.has(d) ? " checked" : PICKED.size >= MOST ? " disabled" : ""}></label>`;
+
+function drawBar() {
+  const unit = COMPARE.unit;
+  $("cmpbar").hidden = !PICKED.size;
+  $("cmpcount").textContent = PICKED.size === 1 ? `已選 1 ${unit}，再選一${unit}就能比` : `已選 ${PICKED.size} ${unit}${PICKED.size === MOST ? "（最多）" : ""}`;
+  $("cmpwho").innerHTML = [...PICKED].map(d => `<button type="button" class="chip" data-at="${DATA.indexOf(d)}" title="取消勾選 ${esc(d.b)} ${esc(d.m)}"><span>${esc(d.m)}</span>✕</button>`).join("");
+  $("cmpopen").disabled = PICKED.size < 2;
+  document.querySelectorAll(".pick input").forEach(box => {
+    box.checked = PICKED.has(DATA[box.dataset.at]);
+    box.disabled = !box.checked && PICKED.size >= MOST;
+  });
+}
+
+function drawCompare() {
+  const items = [...PICKED];
+  const row = ([label, pick]) => {
+    const values = items.map(pick), known = new Set(values.filter(value => value !== null));
+    // 有一個沒查到時不能說一樣，所以「只看不一樣的」也會留著
+    const kind = known.size > 1 ? "diff" : values.includes(null) ? "" : "same";
+    return `<tr class="${kind}"><th scope="row">${esc(label)}</th>${values.map((value, at) => `<td${value ? "" : ` class="none"`}>${esc(valueText(value, items[at]))}</td>`).join("")}</tr>`;
+  };
+  $("cmptable").style.minWidth = 104 + items.length * 128 + "px";
+  $("cmptable").innerHTML = `<colgroup><col style="width:${innerWidth > 760 ? 170 : 104}px"></colgroup>
+<thead><tr><th></th>${items.map(d => `<th scope="col">${esc(d.b)} ${esc(d.m)}<span class="now"><span class="cur">NT$</span> ${money(d.p)}</span></th>`).join("")}</tr></thead>
+${[["原價屋寫的", shopLines(items)], ...specLines(items)].map(([title, lines], at) => {
+    const rows = lines.map(row).join("");
+    return `<tbody><tr class="sect${/class="(diff)?"/.test(rows) ? "" : " same"}"><th colspan="${items.length + 1}">${title}${at ? ` <b class="aib">AI</b>` : ""}</th></tr>${rows}</tbody>`;
+  }).join("")}
+<tbody><tr><th scope="row">規格來源</th>${items.map(d => `<td>${sourceHtml(d.ai) || "沒查到"}</td>`).join("")}</tr></tbody>`;
+  $("cmptable").classList.toggle("only", $("cmponly").checked);
+}
+
+function startCompare(page) {
+  Object.assign(COMPARE, page);
+  $("rows").addEventListener("change", event => {
+    const d = DATA[event.target.dataset.at];
+    if (!PICKED.delete(d)) PICKED.add(d);
+    drawBar();
+  });
+  $("cmpwho").addEventListener("click", event => {
+    const chip = event.target.closest(".chip");
+    if (chip) PICKED.delete(DATA[chip.dataset.at]);
+    drawBar();
+  });
+  $("cmpclear").addEventListener("click", () => { PICKED.clear(); drawBar(); });
+  $("cmpopen").addEventListener("click", () => { drawCompare(); $("compare").showModal(); document.querySelector(".cmpwrap").scrollTo(0, 0); });
+  $("cmpclose").addEventListener("click", () => $("compare").close());
+  $("compare").addEventListener("click", event => { if (event.target === $("compare")) $("compare").close(); }); // 點旁邊的空白也能關
+  $("cmponly").addEventListener("change", drawCompare);
+  $("rows").addEventListener("click", event => {
+    const row = !event.target.closest(".pick, a") && event.target.closest(".item");
+    if (!row || (String(getSelection()) && !event.target.closest(".more-btn"))) return; // 正在選字的時候不要開關
+    const d = DATA[row.dataset.at];
+    if (!OPEN.delete(d)) OPEN.add(d);
+    render();
+    document.querySelector(`.item[data-at="${row.dataset.at}"] .more-btn`).focus({ preventScroll: true }); // 整張表重畫過，把焦點放回同一個按鈕
+  });
+}
+
+</script>
+<script>
+const DATA = [{"b":"Intel","m":"Core Ultra 5 225F","se":"Core Ultra 200","so":"1851","co":10,"th":null,"lo":3.3,"hi":4.9,"ca":20.0,"td":null,"ig":false,"np":true,"fan":null,"pk":"box","cd":null,"bd":null,"p":4500,"lp":4880,"v":"standard","f":[],"x":"｛Intel Core Ultra 5 225F｝【10核】3.3G(↑4.9G) /20M /無內顯【代理盒裝】","ai":{"official_name":"Intel Core Ultra 5 225F","codename":"Arrow Lake","process":"TSMC N3B","launch":"2025 Q1","price_usd":[165,221],"cores":10,"p_cores":6,"e_cores":4,"threads":10,"base_ghz":3.3,"boost_ghz":4.9,"e_base_ghz":2.7,"e_boost_ghz":4.4,"l2_mb":22,"l3_mb":20,"tdp_w":65,"max_power_w":121,"tjmax_c":105,"unlocked":false,"thermal_spec":"PCG 2022C","memory":{"DDR5":6400},"memory_max_gb":256,"memory_channels":2,"ecc":false,"pcie_version":"5.0","pcie_lanes":24,"pcie_config":"1x16+2x4, 2x8+2x4, 1x8+4x4","thunderbolt":false,"igpu":"","npu_tops":13,"total_tops":19,"socket":"1851","chipsets":["Z890","B860","H810","W880","Q870"],"size_mm":"45 x 37.5","features":["Intel Deep Learning Boost (Intel DL Boost) on CPU","Sparsity Support","Windows Studio Effects Support","Intel Thread Director","Intel Speed Shift Technology","Intel 64","Idle States","Enhanced Intel SpeedStep Technology","Thermal Monitoring Technologies","Intel Volume Management Device (VMD)","Intel Threat Detection Technology (TDT)","Intel Standard Manageability (ISM)","Intel Secure Key","Intel Control-Flow Enforcement Technology","Intel AES New Instructions","Intel Trusted Execution Technology","Execute Disable Bit","Intel OS Guard","Intel Boot Guard","Mode-based Execute Control (MBEC)","Intel Virtualization Technology (VT-x)","Intel Virtualization Technology for Directed I/O (VT-d)","Intel VT-x with Extended Page Tables (EPT)","Intel Gaussian & Neural Accelerator 3.5","Intel Turbo Boost Technology 2.0"],"missing_features":["Intel Quick Sync Video","Intel Hyper-Threading Technology","Intel Active Management Technology (AMT)","Intel Remote Platform Erase (RPE)","Intel One-Click Recovery","Intel Total Memory Encryption - Multi Key","Intel Stable IT Platform Program (SIPP)","Intel Virtualization Technology with Redirect Protection (VT-rp)"],"extensions":["SSE4.1","SSE4.2","AVX2"],"no":"","src":"https://www.intel.com/content/www/us/en/products/sku/241069/intel-core-ultra-5-processor-225f-20m-cache-up-to-4-90-ghz/specifications.html"},"mb":{"n":94,"low":2290,"cs":[["B860",44],["Z890",39],["H810",10],["W880",1]],"no":[]}},{"b":"Intel","m":"Core Ultra 5 225","se":"Core Ultra 200","so":"1851","co":10,"th":null,"lo":3.3,"hi":4.9,"ca":20.0,"td":null,"ig":true,"np":true,"fan":null,"pk":"box","cd":null,"bd":null,"p":5600,"lp":5600,"v":"standard","f":[],"x":"｛Intel Core Ultra 5 225｝【10核】3.3G(↑4.9G) /20M /帶內顯【代理盒裝】","ai":{"official_name":"Intel Core Ultra 5 225","codename":"Arrow Lake","process":"TSMC N3B","launch":"2025 Q1","price_usd":[183,236],"cores":10,"p_cores":6,"e_cores":4,"threads":10,"base_ghz":3.3,"boost_ghz":4.9,"e_base_ghz":2.7,"e_boost_ghz":4.4,"l2_mb":22,"l3_mb":20,"tdp_w":65,"max_power_w":121,"tjmax_c":105,"unlocked":false,"thermal_spec":"PCG 2022C","memory":{"DDR5":6400},"memory_max_gb":256,"memory_channels":2,"ecc":false,"pcie_version":"5.0","pcie_lanes":24,"pcie_config":"1x16+2x4, 2x8+2x4, 1x8+4x4","thunderbolt":true,"igpu":"Intel Graphics","igpu_cores":"2 Xe 核心","igpu_mhz":1800,"display_outputs":"eDP 1.4b, DP 2.1 UHBR20, HDMI 2.1 FRL","displays":4,"max_resolution":"7680 x 4320 @ 60Hz","codecs":{"decode":["AV1","H.265","H.264"],"encode":["AV1","H.265","H.264"]},"graphics_api":{"DirectX":"12","OpenCL":"3","OpenGL":"4.5"},"npu_tops":13,"total_tops":23,"socket":"1851","chipsets":["Z890","B860","H810","W880","Q870"],"size_mm":"45 x 37.5","features":["Intel Deep Learning Boost (Intel DL Boost) on CPU","Intel Quick Sync Video","Intel Deep Learning Boost (Intel DL Boost) on GPU","Sparsity Support","Windows Studio Effects Support","Intel Thread Director","Intel Speed Shift Technology","Intel 64","Idle States","Enhanced Intel SpeedStep Technology","Thermal Monitoring Technologies","Intel Volume Management Device (VMD)","Intel Threat Detection Technology (TDT)","Intel Standard Manageability (ISM)","Intel Secure Key","Intel Control-Flow Enforcement Technology","Intel AES New Instructions","Intel Trusted Execution Technology","Execute Disable Bit","Intel OS Guard","Intel Boot Guard","Mode-based Execute Control (MBEC)","Intel Virtualization Technology (VT-x)","Intel Virtualization Technology for Directed I/O (VT-d)","Intel VT-x with Extended Page Tables (EPT)","Intel Gaussian & Neural Accelerator 3.5","Intel Turbo Boost Technology 2.0"],"missing_features":["Intel Hyper-Threading Technology","Intel Active Management Technology (AMT)","Intel Remote Platform Erase (RPE)","Intel One-Click Recovery","Intel Total Memory Encryption - Multi Key","Intel Stable IT Platform Program (SIPP)","Intel Virtualization Technology with Redirect Protection (VT-rp)"],"extensions":["SSE4.1","SSE4.2","AVX2"],"no":"","src":"https://www.intel.com/content/www/us/en/products/sku/241070/intel-core-ultra-5-processor-225-20m-cache-up-to-4-90-ghz/specifications.html"},"mb":{"n":94,"low":2290,"cs":[["B860",44],["Z890",39],["H810",10],["W880",1]],"no":[]}},{"b":"Intel","m":"Core Ultra 5 250K Plus","se":"Core Ultra 200","so":"1851","co":18,"th":null,"lo":4.2,"hi":5.3,"ca":30.0,"td":null,"ig":true,"np":true,"fan":false,"pk":"box","cd":null,"bd":null,"p":7150,"lp":7150,"v":"standard","f":["hot"],"x":"｛Intel Core Ultra 5 250K Plus｝【18核】4.2G(↑5.3G) /30M /帶內顯.K版無扇【代理盒裝】","ai":{"official_name":"Intel Core Ultra 5 250K Plus","codename":"Arrow Lake","process":"TSMC N3B","launch":"2026 Q1","price_usd":[219,229],"cores":18,"p_cores":6,"e_cores":12,"threads":18,"base_ghz":4.2,"boost_ghz":5.3,"e_base_ghz":3.3,"e_boost_ghz":4.6,"l2_mb":30,"l3_mb":30,"tdp_w":125,"max_power_w":159,"tjmax_c":105,"unlocked":true,"thermal_spec":"PCG 2020A","memory":{"DDR5":7200},"memory_max_gb":256,"memory_channels":2,"ecc":true,"pcie_version":"5.0","pcie_lanes":24,"pcie_config":"1x16+2x4, 2x8+2x4, 1x8+4x4","thunderbolt":true,"igpu":"Intel Graphics","igpu_cores":"4 Xe 核心","igpu_mhz":1900,"display_outputs":"eDP 1.4b, DP 2.1 UHBR20, HDMI 2.1 FRL","displays":4,"max_resolution":"7680 x 4320 @ 60Hz","codecs":{"decode":["AV1","H.265","H.264"],"encode":["AV1","H.265","H.264"]},"graphics_api":{"DirectX":"12","OpenCL":"3","OpenGL":"4.5"},"npu_tops":13,"total_tops":30,"socket":"1851","chipsets":["Z890","B860","H810","W880","Q870"],"size_mm":"45 x 37.5","features":["Intel Deep Learning Boost (Intel DL Boost) on CPU","Intel Quick Sync Video","Intel Deep Learning Boost (Intel DL Boost) on GPU","Sparsity Support","Windows Studio Effects Support","Intel Thread Director","Intel Speed Shift Technology","Intel 64","Idle States","Enhanced Intel SpeedStep Technology","Thermal Monitoring Technologies","Intel Volume Management Device (VMD)","Intel Threat Detection Technology (TDT)","Intel Active Management Technology (AMT)","Intel Standard Manageability (ISM)","Intel Remote Platform Erase (RPE)","Intel One-Click Recovery","Intel Secure Key","Intel Control-Flow Enforcement Technology","Intel Total Memory Encryption - Multi Key","Intel AES New Instructions","Intel Trusted Execution Technology","Execute Disable Bit","Intel OS Guard","Intel Boot Guard","Mode-based Execute Control (MBEC)","Intel Stable IT Platform Program (SIPP)","Intel Virtualization Technology with Redirect Protection (VT-rp)","Intel Virtualization Technology (VT-x)","Intel Virtualization Technology for Directed I/O (VT-d)","Intel VT-x with Extended Page Tables (EPT)","Intel Gaussian & Neural Accelerator 3.5","Intel Turbo Boost Technology 2.0","Intel vPro Enterprise"],"missing_features":["Intel Hyper-Threading Technology"],"extensions":["SSE4.1","SSE4.2","AVX2"],"no":"","src":"https://www.intel.com/content/www/us/en/products/sku/245694/intel-core-ultra-5-processor-250k-plus-30m-cache-up-to-5-30-ghz/specifications.html"},"mb":{"n":94,"low":2290,"cs":[["B860",44],["Z890",39],["H810",10],["W880",1]],"no":[]}},{"b":"Intel","m":"Core Ultra 7 270K Plus","se":"Core Ultra 200","so":"1851","co":24,"th":null,"lo":3.7,"hi":5.4,"ca":36.0,"td":null,"ig":true,"np":true,"fan":false,"pk":"box","cd":null,"bd":null,"p":11400,"lp":11400,"v":"standard","f":["hot"],"x":"｛Intel Core Ultra 7 270K Plus｝【24核】3.7G(↑5.4G) /36M /帶內顯.K版無扇【代理盒裝】","ai":{"official_name":"Intel Core Ultra 7 270K Plus","codename":"Arrow Lake","process":"TSMC N3B","launch":"2026 Q1","price_usd":[339,349],"cores":24,"p_cores":8,"e_cores":16,"threads":24,"base_ghz":3.7,"boost_ghz":5.5,"p_boost_ghz":5.4,"e_base_ghz":3.2,"e_boost_ghz":4.7,"l2_mb":40,"l3_mb":36,"tdp_w":125,"max_power_w":250,"tjmax_c":105,"unlocked":true,"thermal_spec":"PCG 2020A","memory":{"DDR5":7200},"memory_max_gb":256,"memory_channels":2,"ecc":true,"pcie_version":"5.0","pcie_lanes":24,"pcie_config":"1x16+2x4, 2x8+2x4, 1x8+4x4","thunderbolt":true,"igpu":"Intel Graphics","igpu_cores":"4 Xe 核心","igpu_mhz":2000,"display_outputs":"eDP 1.4b, DP 2.1 UHBR20, HDMI 2.1 FRL","displays":4,"max_resolution":"7680 x 4320 @ 60Hz","codecs":{"decode":["AV1","H.265","H.264"],"encode":["AV1","H.265","H.264"]},"graphics_api":{"DirectX":"12","OpenCL":"3","OpenGL":"4.5"},"npu_tops":13,"total_tops":36,"socket":"1851","chipsets":["Z890","B860","H810","W880","Q870"],"size_mm":"45 x 37.5","features":["Intel Deep Learning Boost (Intel DL Boost) on CPU","Intel Quick Sync Video","Intel Deep Learning Boost (Intel DL Boost) on GPU","Sparsity Support","Windows Studio Effects Support","Intel Thread Director","Intel Speed Shift Technology","Intel Turbo Boost Max Technology 3.0","Intel 64","Idle States","Enhanced Intel SpeedStep Technology","Thermal Monitoring Technologies","Intel Volume Management Device (VMD)","Intel Threat Detection Technology (TDT)","Intel Active Management Technology (AMT)","Intel Standard Manageability (ISM)","Intel Remote Platform Erase (RPE)","Intel One-Click Recovery","Intel Secure Key","Intel Control-Flow Enforcement Technology","Intel Total Memory Encryption - Multi Key","Intel AES New Instructions","Intel Trusted Execution Technology","Execute Disable Bit","Intel OS Guard","Intel Boot Guard","Mode-based Execute Control (MBEC)","Intel Stable IT Platform Program (SIPP)","Intel Virtualization Technology with Redirect Protection (VT-rp)","Intel Virtualization Technology (VT-x)","Intel Virtualization Technology for Directed I/O (VT-d)","Intel VT-x with Extended Page Tables (EPT)","Intel Gaussian & Neural Accelerator 3.5","Intel Turbo Boost Technology 2.0","Intel vPro Enterprise"],"missing_features":["Intel Hyper-Threading Technology"],"extensions":["SSE4.1","SSE4.2","AVX2"],"no":"","src":"https://www.intel.com/content/www/us/en/products/sku/245692/intel-core-ultra-7-processor-270k-plus-36m-cache-up-to-5-50-ghz/specifications.html"},"mb":{"n":94,"low":2290,"cs":[["B860",44],["Z890",39],["H810",10],["W880",1]],"no":[]}},{"b":"Intel","m":"Core Ultra 9 285K","se":"Core Ultra 200","so":"1851","co":24,"th":null,"lo":3.7,"hi":5.7,"ca":36.0,"td":null,"ig":true,"np":true,"fan":false,"pk":"box","cd":null,"bd":null,"p":21500,"lp":21500,"v":"standard","f":[],"x":"｛Intel Core Ultra 9 285K｝【24核】3.7G(↑5.7G) /36M /帶內顯.K版無扇【代理盒裝】","ai":{"official_name":"Intel Core Ultra 9 285K","codename":"Arrow Lake","process":"TSMC N3B","launch":"2024 Q4","price_usd":[639,649],"cores":24,"p_cores":8,"e_cores":16,"threads":24,"base_ghz":3.7,"boost_ghz":5.7,"p_boost_ghz":5.5,"e_base_ghz":3.2,"e_boost_ghz":4.6,"l2_mb":40,"l3_mb":36,"tdp_w":125,"max_power_w":250,"tjmax_c":105,"unlocked":true,"thermal_spec":"PCG 2020A","memory":{"DDR5":6400},"memory_max_gb":256,"memory_channels":2,"ecc":true,"pcie_version":"5.0","pcie_lanes":24,"pcie_config":"1x16+2x4, 2x8+2x4, 1x8+4x4","thunderbolt":true,"igpu":"Intel Graphics","igpu_cores":"4 Xe 核心","igpu_mhz":2000,"display_outputs":"eDP 1.4b, DP 2.1 UHBR20, HDMI 2.1 FRL","displays":4,"max_resolution":"7680 x 4320 @ 60Hz","codecs":{"decode":["AV1","H.265","H.264"],"encode":["AV1","H.265","H.264"]},"graphics_api":{"DirectX":"12","OpenCL":"3","OpenGL":"4.5"},"npu_tops":13,"total_tops":36,"socket":"1851","chipsets":["Z890","B860","H810","W880","Q870"],"size_mm":"45 x 37.5","features":["Intel Deep Learning Boost (Intel DL Boost) on CPU","Intel Quick Sync Video","Intel Deep Learning Boost (Intel DL Boost) on GPU","Sparsity Support","Windows Studio Effects Support","Intel Thread Director","Intel Speed Shift Technology","Intel Thermal Velocity Boost","Intel Turbo Boost Max Technology 3.0","Intel 64","Idle States","Enhanced Intel SpeedStep Technology","Thermal Monitoring Technologies","Intel Volume Management Device (VMD)","Intel Threat Detection Technology (TDT)","Intel Active Management Technology (AMT)","Intel Standard Manageability (ISM)","Intel Remote Platform Erase (RPE)","Intel One-Click Recovery","Intel Secure Key","Intel Control-Flow Enforcement Technology","Intel Total Memory Encryption - Multi Key","Intel AES New Instructions","Intel Trusted Execution Technology","Execute Disable Bit","Intel OS Guard","Intel Boot Guard","Mode-based Execute Control (MBEC)","Intel Stable IT Platform Program (SIPP)","Intel Virtualization Technology with Redirect Protection (VT-rp)","Intel Virtualization Technology (VT-x)","Intel Virtualization Technology for Directed I/O (VT-d)","Intel VT-x with Extended Page Tables (EPT)","Intel Gaussian & Neural Accelerator 3.5","Intel Turbo Boost Technology 2.0","Intel vPro Enterprise"],"missing_features":["Intel Hyper-Threading Technology"],"extensions":["SSE4.1","SSE4.2","AVX2"],"no":"","src":"https://www.intel.com/content/www/us/en/products/sku/241060/intel-core-ultra-9-processor-285k-36m-cache-up-to-5-70-ghz/specifications.html"},"mb":{"n":94,"low":2290,"cs":[["B860",44],["Z890",39],["H810",10],["W880",1]],"no":[]}},{"b":"Intel","m":"i3-14100","se":"Core 14 代","so":"1700","co":4,"th":8,"lo":3.5,"hi":4.7,"ca":12.0,"td":60,"ig":true,"np":null,"fan":null,"pk":"box","cd":null,"bd":null,"p":4080,"lp":4080,"v":"standard","f":[],"x":"｛Intel i3-14100｝【4核/8緒】3.5GHz(↑4.7GHz) /12M /帶內顯 /60W 【代理盒裝】","ai":{"official_name":"Intel Core i3-14100","codename":"Raptor Lake","process":"Intel 7","launch":"2024 Q1","price_usd":[134,144],"cores":4,"p_cores":4,"e_cores":0,"threads":8,"base_ghz":3.5,"boost_ghz":4.7,"l2_mb":5,"l3_mb":12,"tdp_w":60,"max_power_w":110,"tjmax_c":100,"unlocked":false,"thermal_spec":"PCG 2020C","memory":{"DDR4":3200,"DDR5":4800},"memory_max_gb":192,"memory_channels":2,"memory_bandwidth":76.8,"pcie_version":"5.0","pcie_lanes":20,"pcie_config":"1x16+4, 2x8+4","igpu":"Intel UHD Graphics 730","igpu_cores":"24 EU","igpu_mhz":1500,"display_outputs":"eDP 1.4b, DP 1.4a, HDMI 2.1","displays":4,"max_resolution":"7680 x 4320 @ 60Hz","graphics_api":{"DirectX":"12","OpenCL":"3.0","OpenGL":"4.5"},"socket":"1700","chipsets":["Z790","H770","B760","Z690","H670","B660","H610","W680","Q670"],"size_mm":"45 x 37.5","features":["Intel Quick Sync Video","Intel Clear Video HD Technology","Intel Deep Learning Boost (Intel DL Boost) on CPU","Intel Speed Shift Technology","Intel Hyper-Threading Technology","Intel 64","Idle States","Enhanced Intel SpeedStep Technology","Thermal Monitoring Technologies","Intel Volume Management Device (VMD)","Intel Standard Manageability (ISM)","Intel Secure Key","Intel Control-Flow Enforcement Technology","Intel AES New Instructions","Intel OS Guard","Execute Disable Bit","Intel Boot Guard","Mode-based Execute Control (MBEC)","Intel Virtualization Technology (VT-x)","Intel Virtualization Technology for Directed I/O (VT-d)","Intel VT-x with Extended Page Tables (EPT)","Intel Gaussian & Neural Accelerator 3.0","Intel Turbo Boost Technology 2.0"],"missing_features":[],"extensions":["SSE4.1","SSE4.2","AVX2"],"no":"","src":"https://www.intel.com/content/www/us/en/products/sku/236774/intel-core-i3-processor-14100-12m-cache-up-to-4-70-ghz/specifications.html"},"mb":{"n":64,"low":1890,"cs":[["B760",41],["H610",16],["Z790",4],["W680",3]],"no":[]}},{"b":"Intel","m":"i5-14400F","se":"Core 14 代","so":"1700","co":10,"th":16,"lo":2.5,"hi":4.7,"ca":20.0,"td":65,"ig":false,"np":null,"fan":null,"pk":"box","cd":null,"bd":null,"p":4990,"lp":5300,"v":"standard","f":[],"x":"｛Intel i5-14400F｝【10核/16緒】2.5GHz(↑4.7G) /20M /無內顯 /65W 【代理盒裝】","ai":{"official_name":"Intel Core i5-14400F","codename":"Raptor Lake","process":"Intel 7","launch":"2024 Q1","price_usd":[196,206],"cores":10,"p_cores":6,"e_cores":4,"threads":16,"base_ghz":2.5,"boost_ghz":4.7,"e_base_ghz":1.8,"e_boost_ghz":3.5,"l2_mb":9.5,"l3_mb":20,"tdp_w":65,"max_power_w":148,"tjmax_c":100,"unlocked":false,"thermal_spec":"PCG 2020C","memory":{"DDR4":3200,"DDR5":4800},"memory_max_gb":192,"memory_channels":2,"memory_bandwidth":76.8,"pcie_version":"5.0","pcie_lanes":20,"pcie_config":"1x16+4, 2x8+4","igpu":"","socket":"1700","chipsets":["Z790","H770","B760","Z690","H670","B660","H610","W680","Q670"],"size_mm":"45 x 37.5","features":["Intel Thread Director","Intel Deep Learning Boost (Intel DL Boost) on CPU","Intel Speed Shift Technology","Intel Hyper-Threading Technology","Intel 64","Idle States","Enhanced Intel SpeedStep Technology","Thermal Monitoring Technologies","Intel Volume Management Device (VMD)","Intel Standard Manageability (ISM)","Intel Secure Key","Intel Control-Flow Enforcement Technology","Intel AES New Instructions","Intel OS Guard","Execute Disable Bit","Intel Boot Guard","Mode-based Execute Control (MBEC)","Intel Virtualization Technology (VT-x)","Intel Virtualization Technology for Directed I/O (VT-d)","Intel VT-x with Extended Page Tables (EPT)","Intel Gaussian & Neural Accelerator 3.0","Intel Turbo Boost Technology 2.0"],"missing_features":[],"extensions":["SSE4.1","SSE4.2","AVX2"],"no":"","src":"https://www.intel.com/content/www/us/en/products/sku/236777/intel-core-i5-processor-14400f-20m-cache-up-to-4-70-ghz/specifications.html"},"mb":{"n":64,"low":1890,"cs":[["B760",41],["H610",16],["Z790",4],["W680",3]],"no":[]}},{"b":"Intel","m":"i5-14400","se":"Core 14 代","so":"1700","co":10,"th":16,"lo":2.5,"hi":4.7,"ca":20.0,"td":65,"ig":true,"np":null,"fan":null,"pk":"box","cd":null,"bd":null,"p":5990,"lp":5990,"v":"standard","f":["hot"],"x":"｛Intel i5-14400｝【10核/16緒】2.5GHz(↑4.7G) /20M /帶內顯 /65W 【代理盒裝】","ai":{"official_name":"Intel Core i5-14400","codename":"Raptor Lake","process":"Intel 7","launch":"2024 Q1","price_usd":[221,231],"cores":10,"p_cores":6,"e_cores":4,"threads":16,"base_ghz":2.5,"boost_ghz":4.7,"e_base_ghz":1.8,"e_boost_ghz":3.5,"l2_mb":9.5,"l3_mb":20,"tdp_w":65,"max_power_w":148,"tjmax_c":100,"unlocked":false,"thermal_spec":"PCG 2020C","memory":{"DDR4":3200,"DDR5":4800},"memory_max_gb":192,"memory_channels":2,"memory_bandwidth":76.8,"pcie_version":"5.0","pcie_lanes":20,"pcie_config":"1x16+4, 2x8+4","igpu":"Intel UHD Graphics 730","igpu_cores":"24 EU","igpu_mhz":1550,"display_outputs":"eDP 1.4b, DP 1.4a, HDMI 2.1","displays":4,"max_resolution":"7680 x 4320 @ 60Hz","graphics_api":{"DirectX":"12","OpenCL":"3.0","OpenGL":"4.5"},"socket":"1700","chipsets":["Z790","H770","B760","Z690","H670","B660","H610","W680","Q670"],"size_mm":"45 x 37.5","features":["Intel Quick Sync Video","Intel Clear Video HD Technology","Intel Thread Director","Intel Deep Learning Boost (Intel DL Boost) on CPU","Intel Speed Shift Technology","Intel Hyper-Threading Technology","Intel 64","Idle States","Enhanced Intel SpeedStep Technology","Thermal Monitoring Technologies","Intel Volume Management Device (VMD)","Intel Standard Manageability (ISM)","Intel Secure Key","Intel Control-Flow Enforcement Technology","Intel AES New Instructions","Intel OS Guard","Execute Disable Bit","Intel Boot Guard","Mode-based Execute Control (MBEC)","Intel Virtualization Technology (VT-x)","Intel Virtualization Technology for Directed I/O (VT-d)","Intel VT-x with Extended Page Tables (EPT)","Intel Gaussian & Neural Accelerator 3.0","Intel Turbo Boost Technology 2.0"],"missing_features":[],"extensions":["SSE4.1","SSE4.2","AVX2"],"no":"","src":"https://www.intel.com/content/www/us/en/products/sku/236788/intel-core-i5-processor-14400-20m-cache-up-to-4-70-ghz/specifications.html"},"mb":{"n":64,"low":1890,"cs":[["B760",41],["H610",16],["Z790",4],["W680",3]],"no":[]}},{"b":"Intel","m":"i7-14700","se":"Core 14 代","so":"1700","co":20,"th":28,"lo":2.1,"hi":5.4,"ca":33.0,"td":65,"ig":true,"np":null,"fan":null,"pk":"box","cd":null,"bd":null,"p":9999,"lp":9999,"v":"standard","f":[],"x":"｛Intel i7-14700｝【20核/28緒】2.1GHz(↑5.4G) /33M /帶內顯 /65W 【代理盒裝】","ai":{"official_name":"Intel Core i7-14700","codename":"Raptor Lake","process":"Intel 7","launch":"2024 Q1","price_usd":[384,394],"cores":20,"p_cores":8,"e_cores":12,"threads":28,"base_ghz":2.1,"boost_ghz":5.4,"p_boost_ghz":5.3,"e_base_ghz":1.5,"e_boost_ghz":4.2,"l2_mb":28,"l3_mb":33,"tdp_w":65,"max_power_w":219,"tjmax_c":100,"unlocked":false,"thermal_spec":"PCG 2020C","memory":{"DDR4":3200,"DDR5":5600},"memory_max_gb":192,"memory_channels":2,"memory_bandwidth":89.6,"ecc":true,"pcie_version":"5.0","pcie_lanes":20,"pcie_config":"1x16+4, 2x8+4","igpu":"Intel UHD Graphics 770","igpu_cores":"32 EU","igpu_mhz":1600,"display_outputs":"eDP 1.4b, DP 1.4a, HDMI 2.1","displays":4,"max_resolution":"7680 x 4320 @ 60Hz","graphics_api":{"DirectX":"12","OpenCL":"3.0","OpenGL":"4.5"},"socket":"1700","chipsets":["Z790","H770","B760","Z690","H670","B660","H610","W680","Q670"],"size_mm":"45 x 37.5","features":["Intel Quick Sync Video","Intel Clear Video HD Technology","Intel Thread Director","Intel Deep Learning Boost (Intel DL Boost) on CPU","Intel Speed Shift Technology","Intel Turbo Boost Max Technology 3.0","Intel Hyper-Threading Technology","Intel 64","Idle States","Enhanced Intel SpeedStep Technology","Thermal Monitoring Technologies","Intel Volume Management Device (VMD)","Intel Threat Detection Technology (TDT)","Intel Active Management Technology (AMT)","Intel Standard Manageability (ISM)","Intel Remote Platform Erase (RPE)","Intel One-Click Recovery","Intel Hardware Shield Eligibility","Intel Secure Key","Intel Control-Flow Enforcement Technology","Intel Total Memory Encryption - Multi Key","Intel AES New Instructions","Intel OS Guard","Intel Trusted Execution Technology","Execute Disable Bit","Intel Boot Guard","Mode-based Execute Control (MBEC)","Intel Stable IT Platform Program (SIPP)","Intel Virtualization Technology with Redirect Protection (VT-rp)","Intel Virtualization Technology (VT-x)","Intel Virtualization Technology for Directed I/O (VT-d)","Intel VT-x with Extended Page Tables (EPT)","Intel Gaussian & Neural Accelerator 3.0","Intel Turbo Boost Technology 2.0","Intel vPro Enterprise"],"missing_features":[],"extensions":["SSE4.1","SSE4.2","AVX2"],"no":"","src":"https://www.intel.com/content/www/us/en/products/sku/236781/intel-core-i7-processor-14700-33m-cache-up-to-5-40-ghz/specifications.html"},"mb":{"n":64,"low":1890,"cs":[["B760",41],["H610",16],["Z790",4],["W680",3]],"no":[]}},{"b":"Intel","m":"i5-12400","se":"Core 12 代","so":"1700","co":6,"th":12,"lo":2.5,"hi":4.4,"ca":18.0,"td":65,"ig":true,"np":null,"fan":null,"pk":"box","cd":null,"bd":null,"p":5580,"lp":5580,"v":"standard","f":[],"x":"｛Intel i5-12400｝【6核/12緒】2.5G(↑4.4G) /18M /帶內顯 /65w 【代理盒裝】","ai":{"official_name":"Intel Core i5-12400","codename":"Alder Lake","process":"Intel 7","launch":"2022 Q1","price_usd":[211,221],"cores":6,"p_cores":6,"e_cores":0,"threads":12,"base_ghz":2.5,"boost_ghz":4.4,"l2_mb":7.5,"l3_mb":18,"tdp_w":65,"max_power_w":117,"tjmax_c":100,"unlocked":false,"thermal_spec":"PCG 2020C","memory":{"DDR4":3200,"DDR5":4800},"memory_max_gb":128,"memory_channels":2,"memory_bandwidth":76.8,"pcie_version":"5.0","pcie_lanes":20,"pcie_config":"1x16+4, 2x8+4","igpu":"Intel UHD Graphics 730","igpu_cores":"24 EU","igpu_mhz":1450,"display_outputs":"eDP 1.4b, DP 1.4a, HDMI 2.1","displays":4,"max_resolution":"7680 x 4320 @ 60Hz","graphics_api":{"DirectX":"12","OpenCL":"3.0","OpenGL":"4.5"},"socket":"1700","chipsets":["Z790","H770","B760","Z690","H670","B660","H610","W680","Q670","H610E"],"size_mm":"45 x 37.5","features":["Intel Quick Sync Video","Intel Clear Video HD Technology","Intel Deep Learning Boost (Intel DL Boost) on CPU","Intel Optane Memory Supported","Intel Speed Shift Technology","Intel Hyper-Threading Technology","Intel 64","Idle States","Enhanced Intel SpeedStep Technology","Thermal Monitoring Technologies","Intel Volume Management Device (VMD)","Intel Threat Detection Technology (TDT)","Intel Standard Manageability (ISM)","Intel Secure Key","Intel Control-Flow Enforcement Technology","Intel AES New Instructions","Intel OS Guard","Execute Disable Bit","Intel Boot Guard","Mode-based Execute Control (MBEC)","Intel Virtualization Technology (VT-x)","Intel Virtualization Technology for Directed I/O (VT-d)","Intel VT-x with Extended Page Tables (EPT)","Intel Gaussian & Neural Accelerator 3.0","Intel Turbo Boost Technology 2.0"],"missing_features":["Intel Thread Director","Intel Turbo Boost Max Technology 3.0"],"extensions":["SSE4.1","SSE4.2","AVX2"],"no":"","src":"https://www.intel.com/content/www/us/en/products/sku/134586/intel-core-i512400-processor-18m-cache-up-to-4-40-ghz/specifications.html"},"mb":{"n":64,"low":1890,"cs":[["B760",41],["H610",16],["Z790",4],["W680",3]],"no":[]}},{"b":"AMD","m":"R5 3400G","se":"Ryzen 3000","so":"AM4","co":4,"th":8,"lo":3.7,"hi":4.2,"ca":null,"td":65,"ig":true,"np":null,"fan":null,"pk":"box","cd":null,"bd":null,"p":2090,"lp":2090,"v":"standard","f":[],"x":"｛AMD R5 3400G｝代理盒裝【4核/8緒】3.7G(↑4.2G)65W/12nm/帶內顯","ai":{"official_name":"AMD Ryzen 5 3400G with Radeon RX Vega 11 Graphics","codename":"Picasso","architecture":"Zen+","process":"12nm","launch":"2019-07-07","cores":4,"p_cores":4,"e_cores":0,"threads":8,"base_ghz":3.7,"boost_ghz":4.2,"l1_kb":384,"l2_mb":2,"l3_mb":4,"tdp_w":65,"ctdp_w":"45-65","tjmax_c":95,"unlocked":true,"memory":{"DDR4":2933},"memory_by_sticks":{"2x1R":2933,"2x2R":2667,"4x1R":2133,"4x2R":1866},"memory_max_gb":64,"memory_channels":2,"memory_module":"UDIMM","ecc":true,"pcie_version":"3.0","pcie_lanes":16,"usb":{"10g":0,"480m":0,"5g":4},"sata":0,"igpu":"Radeon RX Vega 11 Graphics","igpu_cores":"11 CU","igpu_mhz":1400,"display_outputs":"DP 1.4a, HDMI 2.0, USB-C","displays":3,"max_resolution":"3840 x 2160 @ 60Hz","codecs":{"decode":["H.265","H.264","VP9"],"encode":["H.265","H.264"]},"graphics_api":{"DirectX":"12","OpenCL":"2.2","OpenGL":"4.6"},"socket":"AM4","chipsets":["X570","X470","X370","B450","B350","A320"],"features":["Multithreading (SMT)","Multi-Monitor Support","AMD FreeSync","AMD Enhanced Virus Protection (NX bit)","Precision Boost 2"],"missing_features":["AMD Eyefinity Single Large Surface (SLS)"],"extensions":["AES","AMD-V","AVX","FMA3","MMX-plus","SHA","SSE","SSE2","SSE3","SSE4.1","SSE4.2","SSE4A","SSSE3","x86-64"],"os":["Windows 10","RHEL","Ubuntu"],"product_ids":{"box":["YD3400C5FHSBX*"],"mpk":["YD3400C5FHSPK*"],"tray":["YD3400C5M4MFH"]},"no":"","src":"https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen/ryzen-3000-series/amd-ryzen-5-3400g.html"},"mb":{"n":0,"low":null,"cs":[],"no":["A520","B550"]}},{"b":"AMD","m":"R5 5600X","se":"Ryzen 5000","so":"AM4","co":6,"th":12,"lo":3.7,"hi":4.6,"ca":null,"td":null,"ig":false,"np":null,"fan":true,"pk":"tray","cd":null,"bd":null,"p":3990,"lp":3990,"v":"standard","f":["hot"],"x":"｛AMD R5 5600X MPK｝代理散裝含風扇【6核/12緒】3.7G(↑4.6G)/無內顯","ai":{"official_name":"AMD Ryzen 5 5600X","codename":"Vermeer","architecture":"Zen 3","process":"TSMC 7nm","launch":"2020-11-05","cores":6,"p_cores":6,"e_cores":0,"threads":12,"base_ghz":3.7,"boost_ghz":4.6,"l2_mb":3,"l3_mb":32,"tdp_w":65,"tjmax_c":95,"unlocked":true,"cooler":"AMD Wraith Stealth","memory":{"DDR4":3200},"pcie_version":"4.0","igpu":"","socket":"AM4","chipsets":["X570","B550","A520","X470","B450"],"features":["AMD Zen 3 Core Architecture","AMD StoreMI Technology","AMD Ryzen Master Utility","AMD Ryzen VR-Ready Premium"],"missing_features":[],"os":["Windows 11","Windows 10","RHEL","Ubuntu"],"product_ids":{"box":["100-100000065BOX"],"mpk":["100-100000065MPK"],"tray":["100-000000065"]},"no":"AMD 的產品頁沒寫晶片組，改用 AMD 的 AM4 晶片組對照表","src":"https://www.amd.com/en/products/processors/desktops/ryzen/5000-series/amd-ryzen-5-5600x.html"},"mb":{"n":22,"low":1790,"cs":[["B550",15],["A520",7]],"no":[]}},{"b":"AMD","m":"R7 5800X3D","se":"Ryzen 5000","so":"AM4","co":8,"th":16,"lo":3.4,"hi":4.5,"ca":null,"td":105,"ig":false,"np":null,"fan":null,"pk":"box","cd":null,"bd":null,"p":11790,"lp":11790,"v":"standard","f":["hot"],"x":"｛AMD R7 5800X3D｝十週年盒裝紀念【8核/16緒】3.4G(↑4.5G)105W/7nm/無內顯","ai":{"official_name":"AMD Ryzen 7 5800X3D","codename":"Vermeer","architecture":"Zen 3","process":"TSMC 7nm","launch":"2022-04-20","cores":8,"p_cores":8,"e_cores":0,"threads":16,"base_ghz":3.4,"boost_ghz":4.5,"l1_kb":512,"l2_mb":4,"l3_mb":96,"tdp_w":105,"tjmax_c":90,"cooler":"","cooler_advice":"Liquid cooler recommended for optimal performance","memory":{"DDR4":3200},"memory_by_sticks":{"2x1R":3200,"2x2R":3200,"4x1R":2933,"4x2R":2667},"memory_max_gb":128,"memory_channels":2,"memory_module":"UDIMM","ecc":true,"pcie_version":"4.0","pcie_lanes":20,"usb":{"10g":4,"480m":0,"5g":0},"sata":2,"igpu":"","socket":"AM4","chipsets":["X570","X470","B550","B450","A520"],"features":["Multithreading (SMT)","AMD 3D V-Cache Technology","Windows 11 Gaming","AMD Ryzen VR-Ready Premium","Precision Boost 2"],"missing_features":[],"extensions":["AES","AMD-V","AVX","AVX2","FMA3","MMX-plus","SHA","SSE","SSE2","SSE3","SSE4.1","SSE4.2","SSE4A","SSSE3","x86-64"],"os":["Windows 11","Windows 10","RHEL","Ubuntu"],"product_ids":{"box":["100-100000651POF"],"tray":["100-000000651"]},"no":"","src":"https://www.amd.com/en/products/processors/desktops/ryzen/5000-series/amd-ryzen-7-5800x3d.html"},"mb":{"n":22,"low":1790,"cs":[["B550",15],["A520",7]],"no":[]}},{"b":"AMD","m":"R5 7500F","se":"Ryzen 7000","so":"AM5","co":6,"th":12,"lo":3.7,"hi":5.0,"ca":null,"td":null,"ig":false,"np":null,"fan":true,"pk":"tray","cd":null,"bd":null,"p":4590,"lp":4590,"v":"bundle","f":["hot"],"x":"｛AMD R5 7500F MPK｝代理散裝含風扇【6核/12緒】3.7G(↑5.0G)/無內顯~任搭價~","ai":{"official_name":"AMD Ryzen 5 7500F","codename":"Raphael","architecture":"Zen 4","process":"TSMC 5nm","launch":"2023-07-22","cores":6,"p_cores":6,"e_cores":0,"threads":12,"base_ghz":3.7,"boost_ghz":5,"l1_kb":384,"l2_mb":6,"l3_mb":32,"tdp_w":65,"tjmax_c":95,"unlocked":true,"cooler":"AMD Wraith Stealth","memory":{"DDR5":5200},"memory_by_sticks":{"2x1R":5200,"2x2R":5200,"4x1R":3600,"4x2R":3600},"memory_max_gb":128,"memory_channels":2,"memory_module":"UDIMM","ecc":true,"pcie_version":"5.0","pcie_lanes":24,"usb":{"10g":4,"480m":1,"5g":0},"sata":0,"igpu":"","socket":"AM5","chipsets":["A620","X670E","X670","B650E","B650","X870E","X870","B840","B850"],"features":["Multithreading (SMT)","AMD EXPO Memory Overclocking Technology","Precision Boost Overdrive","Curve Optimizer Voltage Offsets","AMD Ryzen Master Support","AMD EXPO Technology","AMD Ryzen Technologies","Precision Boost 2"],"missing_features":[],"extensions":["AES","AMD-V","AVX","AVX2","AVX512","FMA3","MMX-plus","SHA","SSE","SSE2","SSE3","SSE4.1","SSE4.2","SSE4A","SSSE3","x86-64"],"os":["Windows 11","Windows 10","RHEL","Ubuntu"],"product_ids":{"box":["100-100000597BOX"],"mpk":["100-100000597MPK"],"tray":["100-000000597"]},"no":"AMD 寫盒裝和 MPK 都附 Wraith Stealth 散熱器","src":"https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-5-7500f.html"},"mb":{"n":135,"low":2590,"cs":[["B850",59],["X870E",27],["X870",22],["B650",19],["B840",5],["B650E",2],["A620",1]],"no":[]}},{"b":"AMD","m":"R7 7700","se":"Ryzen 7000","so":"AM5","co":8,"th":16,"lo":3.8,"hi":5.3,"ca":null,"td":65,"ig":true,"np":null,"fan":true,"pk":"tray","cd":null,"bd":null,"p":6840,"lp":6840,"v":"bundle","f":["hot"],"x":"｛AMD R7 7700 MPK｝代理散裝含風扇【8核/16緒】3.8G(↑5.3G)65W/帶內顯~任搭價~","ai":{"official_name":"AMD Ryzen 7 7700","codename":"Raphael","architecture":"Zen 4","process":"TSMC 5nm","launch":"2023-01-14","cores":8,"p_cores":8,"e_cores":0,"threads":16,"base_ghz":3.8,"boost_ghz":5.3,"l1_kb":512,"l2_mb":8,"l3_mb":32,"tdp_w":65,"tjmax_c":95,"unlocked":true,"memory":{"DDR5":5200},"memory_by_sticks":{"2x1R":5200,"2x2R":5200,"4x1R":3600,"4x2R":3600},"memory_max_gb":128,"memory_channels":2,"memory_module":"UDIMM","ecc":true,"pcie_version":"5.0","pcie_lanes":24,"usb":{"10g":4,"480m":1,"5g":0},"sata":0,"igpu":"AMD Radeon Graphics","igpu_cores":"2 CU","igpu_mhz":2200,"display_outputs":"USB-C","socket":"AM5","chipsets":["A620","X670E","X670","B650E","B650","X870E","X870","B840","B850"],"features":["Multithreading (SMT)","AMD EXPO Memory Overclocking Technology","Precision Boost Overdrive","Curve Optimizer Voltage Offsets","AMD Ryzen Master Support","AMD EXPO Technology","AMD Ryzen Technologies","Precision Boost 2"],"missing_features":[],"extensions":["AES","AMD-V","AVX","AVX2","AVX512","FMA3","MMX-plus","SHA","SSE","SSE2","SSE3","SSE4.1","SSE4.2","SSE4A","SSSE3","x86-64"],"os":["Windows 11","Windows 10","RHEL","Ubuntu"],"product_ids":{"box":["100-100000592SBX*","100-100000592WOZ*"],"mpk":["100-100000592SPK*"],"tray":["100-000000592"]},"no":"","src":"https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-7-7700.html"},"mb":{"n":135,"low":2590,"cs":[["B850",59],["X870E",27],["X870",22],["B650",19],["B840",5],["B650E",2],["A620",1]],"no":[]}},{"b":"AMD","m":"R7 7800X3D","se":"Ryzen 7000","so":"AM5","co":8,"th":16,"lo":4.2,"hi":5.0,"ca":96.0,"td":120,"ig":true,"np":null,"fan":false,"pk":"tray","cd":null,"bd":null,"p":10290,"lp":10290,"v":"standard","f":["hot"],"x":"｛AMD R7 7800X3D｝代理散裝無扇【8核/16緒】4.2G(↑5.0G)96M/120W/帶內顯","ai":{"official_name":"AMD Ryzen 7 7800X3D","codename":"Raphael","architecture":"Zen 4","process":"TSMC 5nm","launch":"2023-04-06","cores":8,"p_cores":8,"e_cores":0,"threads":16,"base_ghz":4.2,"boost_ghz":5,"l1_kb":512,"l2_mb":8,"l3_mb":96,"tdp_w":120,"tjmax_c":89,"cooler":"","cooler_advice":"Liquid cooler recommended for optimal performance","memory":{"DDR5":5200},"memory_by_sticks":{"2x1R":5200,"2x2R":5200,"4x1R":3600,"4x2R":3600},"memory_max_gb":128,"memory_channels":2,"memory_module":"UDIMM","ecc":true,"pcie_version":"5.0","pcie_lanes":24,"usb":{"10g":4,"480m":1,"5g":0},"sata":0,"igpu":"AMD Radeon Graphics","igpu_cores":"2 CU","igpu_mhz":2200,"display_outputs":"USB-C","socket":"AM5","chipsets":["A620","X670E","X670","B650E","B650","X870E","X870","B840","B850"],"features":["Multithreading (SMT)","AMD EXPO Memory Overclocking Technology","Precision Boost Overdrive","Curve Optimizer Voltage Offsets","AMD Ryzen Master Support","AMD EXPO Technology","AMD Ryzen Technologies","Precision Boost 2"],"missing_features":[],"extensions":["AES","AMD-V","AVX","AVX2","AVX512","FMA3","MMX-plus","SHA","SSE","SSE2","SSE3","SSE4.1","SSE4.2","SSE4A","SSSE3","x86-64"],"os":["Windows 11","Windows 10","RHEL","Ubuntu"],"product_ids":{"box":["100-100000910WOF"],"tray":["100-000000910"]},"no":"","src":"https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-7-7800x3d.html"},"mb":{"n":135,"low":2590,"cs":[["B850",59],["X870E",27],["X870",22],["B650",19],["B840",5],["B650E",2],["A620",1]],"no":[]}},{"b":"AMD","m":"R5 8400F","se":"Ryzen 8000","so":"AM5","co":6,"th":12,"lo":4.2,"hi":4.7,"ca":null,"td":65,"ig":false,"np":null,"fan":null,"pk":"box","cd":200,"bd":null,"p":4450,"lp":4450,"v":"standard","f":[],"x":"｛AMD R5 8400F｝代理盒裝【6核/12緒】4.2G(↑4.7G)65W/無內顯","ai":{"official_name":"AMD Ryzen 5 8400F","codename":"Phoenix","architecture":"Zen 4","process":"TSMC 4nm","launch":"2024-04-01","cores":6,"p_cores":6,"e_cores":0,"threads":12,"base_ghz":4.2,"boost_ghz":4.7,"l2_mb":6,"l3_mb":16,"tdp_w":65,"ctdp_w":"45-65","tjmax_c":95,"unlocked":true,"memory":{"DDR5":5200},"memory_by_sticks":{"2x1R":5200,"2x2R":5200,"4x1R":3600,"4x2R":3600},"memory_max_gb":256,"memory_channels":2,"memory_module":"UDIMM","pcie_version":"4.0","pcie_lanes":16,"usb":{"10g":2,"480m":1,"c_40g":2},"igpu":"","socket":"AM5","chipsets":["A620","X670E","X670","B650E","B650","X870E","X870","B840","B850"],"features":["Multithreading (SMT)","AMD EXPO Memory Overclocking Technology","Precision Boost Overdrive","Curve Optimizer Voltage Offsets","AMD Ryzen Master Support","AMD SmartAccess Memory","AMD Enhanced Virus Protection (NX bit)","Precision Boost 2"],"missing_features":[],"extensions":["AES","AMD-V","AVX","AVX2","AVX512","FMA3","MMX-plus","SHA","SSE","SSE2","SSE3","SSSE3","SSE4.1","SSE4.2","SSE4A","x86-64"],"os":["Windows 11","Windows 10","RHEL","Ubuntu"],"product_ids":{"box":["100-100001591BOX","100-100001591CBX"],"mpk":["100-100001591MPK","100-100001591CPK"],"tray":["100-000001591 (AM5)"]},"no":"","src":"https://www.amd.com/en/products/processors/desktops/ryzen/8000-series/amd-ryzen-5-8400f.html"},"mb":{"n":135,"low":2590,"cs":[["B850",59],["X870E",27],["X870",22],["B650",19],["B840",5],["B650E",2],["A620",1]],"no":[]}},{"b":"AMD","m":"R5 8600G","se":"Ryzen 8000","so":"AM5","co":6,"th":12,"lo":4.3,"hi":5.0,"ca":null,"td":65,"ig":true,"np":true,"fan":null,"pk":"box","cd":null,"bd":null,"p":6550,"lp":6550,"v":"standard","f":[],"x":"｛AMD R5 8600G盒｝代理盒裝【6核/12緒】4.3G(↑5.0G)65W /帶內顯 /帶NPU","ai":{"official_name":"AMD Ryzen 5 8600G","codename":"Phoenix","architecture":"Zen 4","process":"TSMC 4nm","launch":"2024 Q1","cores":6,"p_cores":6,"e_cores":0,"threads":12,"base_ghz":4.3,"boost_ghz":5,"l2_mb":6,"l3_mb":16,"tdp_w":65,"ctdp_w":"45-65","tjmax_c":95,"unlocked":true,"memory":{"DDR5":5200},"memory_by_sticks":{"2x1R":5200,"2x2R":5200,"4x1R":3600,"4x2R":3600},"memory_max_gb":256,"memory_channels":2,"memory_module":"UDIMM","pcie_version":"4.0","pcie_lanes":16,"usb":{"10g":2,"480m":1,"c_40g":2},"igpu":"AMD Radeon 760M","igpu_cores":"8 CU","igpu_mhz":2800,"display_outputs":"DP 2.1, HDMI 2.1, USB-C","displays":4,"max_resolution":"7680 x 4320 @ 60Hz","codecs":{"decode":["AV1","H.265","H.264","VP9"],"encode":["AV1","H.265","H.264"]},"graphics_api":{"DirectX":"12"},"npu_tops":16,"socket":"AM5","chipsets":["A620","X670E","X670","B650E","B650","X870E","X870","B840","B850"],"features":["Multithreading (SMT)","AMD EXPO Memory Overclocking Technology","Precision Boost Overdrive","Curve Optimizer Voltage Offsets","AMD Ryzen Master Support","Multi-Monitor Support","AMD FreeSync","AMD SmartAccess Memory","AMD Enhanced Virus Protection (NX bit)","Precision Boost 2"],"missing_features":[],"extensions":["AES","AMD-V","AVX","AVX2","AVX512","FMA3","MMX-plus","SHA","SSE","SSE2","SSE3","SSE4.1","SSE4.2","SSE4A","SSSE3","x86-64"],"os":["Windows 11","Windows 10","RHEL","Ubuntu"],"product_ids":{"box":["100-100001237BOX"],"mpk":["100-100001237MPK"],"tray":["100-000001237"]},"no":"","src":"https://www.amd.com/en/products/processors/desktops/ryzen/8000-series/amd-ryzen-5-8600g.html"},"mb":{"n":135,"low":2590,"cs":[["B850",59],["X870E",27],["X870",22],["B650",19],["B840",5],["B650E",2],["A620",1]],"no":[]}},{"b":"AMD","m":"R5 9600X","se":"Ryzen 9000","so":"AM5","co":6,"th":12,"lo":3.9,"hi":5.4,"ca":null,"td":65,"ig":true,"np":null,"fan":null,"pk":"box","cd":null,"bd":null,"p":7250,"lp":7250,"v":"bundle","f":["hot"],"x":"｛AMD R5 9600X｝代理盒裝【6核/12緒】3.9G(↑5.4G)65W /帶內顯~任搭價~","ai":{"official_name":"AMD Ryzen 5 9600X","codename":"Granite Ridge","architecture":"Zen 5","process":"TSMC 4nm","launch":"2024-08-08","cores":6,"p_cores":6,"e_cores":0,"threads":12,"base_ghz":3.9,"boost_ghz":5.4,"l1_kb":480,"l2_mb":6,"l3_mb":32,"tdp_w":65,"tjmax_c":95,"unlocked":true,"cooler":"","cooler_advice":"Premium air cooler recommended for optimal performance","memory":{"DDR5":5600},"memory_by_sticks":{"2x1R":5600,"2x2R":5600,"4x1R":3600,"4x2R":3600},"memory_max_gb":256,"memory_channels":2,"memory_module":"UDIMM","ecc":true,"pcie_version":"5.0","pcie_lanes":24,"usb":{"10g":4,"480m":1},"igpu":"AMD Radeon Graphics","igpu_cores":"2 CU","igpu_mhz":2200,"display_outputs":"USB-C","socket":"AM5","chipsets":["A620","X670E","X670","B650E","B650","X870E","X870","B840","B850"],"features":["Multithreading (SMT)","AMD EXPO Memory Overclocking Technology","Precision Boost Overdrive","Curve Optimizer Voltage Offsets","AMD Ryzen Master Support","AMD EXPO Technology","AMD Ryzen Technologies","Precision Boost 2"],"missing_features":[],"extensions":["AES","AMD-V","AVX","AVX2","AVX512","FMA3","MMX-plus","SHA","SSE","SSE2","SSE3","SSE4.1","SSE4.2","SSE4A","SSSE3","x86-64"],"os":["Windows 11","Windows 10","RHEL","Ubuntu"],"product_ids":{"box":["100-100001405WOF"],"tray":["100-000001405"]},"no":"","src":"https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-5-9600x.html"},"mb":{"n":135,"low":2590,"cs":[["B850",59],["X870E",27],["X870",22],["B650",19],["B840",5],["B650E",2],["A620",1]],"no":[]}},{"b":"AMD","m":"R7 9700X","se":"Ryzen 9000","so":"AM5","co":8,"th":16,"lo":3.8,"hi":5.5,"ca":null,"td":65,"ig":true,"np":null,"fan":null,"pk":"box","cd":null,"bd":null,"p":10350,"lp":10350,"v":"bundle","f":["hot"],"x":"｛AMD R7 9700X｝代理盒裝【8核/16緒】3.8G(↑5.5G)65W /帶內顯~任搭價~","ai":{"official_name":"AMD Ryzen 7 9700X","codename":"Granite Ridge","architecture":"Zen 5","process":"TSMC 4nm","launch":"2024-08-08","cores":8,"p_cores":8,"e_cores":0,"threads":16,"base_ghz":3.8,"boost_ghz":5.5,"l1_kb":640,"l2_mb":8,"l3_mb":32,"tdp_w":65,"tjmax_c":95,"unlocked":true,"cooler":"","cooler_advice":"Premium air cooler recommended for optimal performance","memory":{"DDR5":5600},"memory_by_sticks":{"2x1R":5600,"2x2R":5600,"4x1R":3600,"4x2R":3600},"memory_max_gb":256,"memory_channels":2,"memory_module":"UDIMM","ecc":true,"pcie_version":"5.0","pcie_lanes":24,"usb":{"10g":4,"480m":1},"igpu":"AMD Radeon Graphics","igpu_cores":"2 CU","igpu_mhz":2200,"display_outputs":"USB-C","socket":"AM5","chipsets":["A620","X670E","X670","B650E","B650","X870E","X870","B840","B850"],"features":["Multithreading (SMT)","AMD EXPO Memory Overclocking Technology","Precision Boost Overdrive","Curve Optimizer Voltage Offsets","AMD Ryzen Master Support","AMD EXPO Technology","AMD Ryzen Technologies","Precision Boost 2"],"missing_features":[],"extensions":["AES","AMD-V","AVX","AVX2","AVX512","FMA3","MMX-plus","SHA","SSE","SSE2","SSE3","SSE4.1","SSE4.2","SSE4A","SSSE3","x86-64"],"os":["Windows 11","Windows 10","RHEL","Ubuntu"],"product_ids":{"box":["100-100001404WOF"],"tray":["100-000001404"]},"no":"","src":"https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-7-9700x.html"},"mb":{"n":135,"low":2590,"cs":[["B850",59],["X870E",27],["X870",22],["B650",19],["B840",5],["B650E",2],["A620",1]],"no":[]}},{"b":"AMD","m":"R9 9900X","se":"Ryzen 9000","so":"AM5","co":12,"th":24,"lo":4.4,"hi":5.6,"ca":null,"td":120,"ig":true,"np":null,"fan":null,"pk":"box","cd":null,"bd":null,"p":14450,"lp":14450,"v":"standard","f":[],"x":"｛AMD R9 9900X｝代理盒裝【12核/24緒】4.4G(↑5.6G)120W /帶內顯","ai":{"official_name":"AMD Ryzen 9 9900X","codename":"Granite Ridge","architecture":"Zen 5","process":"TSMC 4nm","launch":"2024-08-15","cores":12,"p_cores":12,"e_cores":0,"threads":24,"base_ghz":4.4,"boost_ghz":5.6,"l1_kb":960,"l2_mb":12,"l3_mb":64,"tdp_w":120,"tjmax_c":95,"unlocked":true,"cooler":"","cooler_advice":"Liquid cooler recommended for optimal performance","memory":{"DDR5":5600},"memory_by_sticks":{"2x1R":5600,"2x2R":5600,"4x1R":3600,"4x2R":3600},"memory_max_gb":256,"memory_channels":2,"memory_module":"UDIMM","ecc":true,"pcie_version":"5.0","pcie_lanes":24,"usb":{"10g":4,"480m":1},"igpu":"AMD Radeon Graphics","igpu_cores":"2 CU","igpu_mhz":2200,"display_outputs":"USB-C","socket":"AM5","chipsets":["A620","X670E","X670","B650E","B650","X870E","X870","B840","B850"],"features":["Multithreading (SMT)","AMD EXPO Memory Overclocking Technology","Precision Boost Overdrive","Curve Optimizer Voltage Offsets","AMD Ryzen Master Support","AMD EXPO Technology","AMD Ryzen Technologies","Precision Boost 2"],"missing_features":[],"extensions":["AES","AMD-V","AVX","AVX2","AVX512","FMA3","MMX-plus","SHA","SSE","SSE2","SSE3","SSE4.1","SSE4.2","SSE4A","SSSE3","x86-64"],"os":["Windows 11","Windows 10","RHEL","Ubuntu"],"product_ids":{"box":["100-100000662WOF"],"tray":["100-000000662"]},"no":"","src":"https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-9-9900x.html"},"mb":{"n":135,"low":2590,"cs":[["B850",59],["X870E",27],["X870",22],["B650",19],["B840",5],["B650E",2],["A620",1]],"no":[]}},{"b":"AMD","m":"R9 9950X","se":"Ryzen 9000","so":"AM5","co":16,"th":32,"lo":4.3,"hi":5.7,"ca":null,"td":170,"ig":true,"np":null,"fan":null,"pk":"box","cd":null,"bd":null,"p":20350,"lp":20350,"v":"standard","f":[],"x":"｛AMD R9 9950X｝代理盒裝【16核/32緒】4.3G(↑5.7G)170W /帶內顯","ai":{"official_name":"AMD Ryzen 9 9950X","codename":"Granite Ridge","architecture":"Zen 5","process":"TSMC 4nm","launch":"2024-08-15","cores":16,"p_cores":16,"e_cores":0,"threads":32,"base_ghz":4.3,"boost_ghz":5.7,"l1_kb":1280,"l2_mb":16,"l3_mb":64,"tdp_w":170,"tjmax_c":95,"unlocked":true,"cooler":"","cooler_advice":"Liquid cooler recommended for optimal performance","memory":{"DDR5":5600},"memory_by_sticks":{"2x1R":5600,"2x2R":5600,"4x1R":3600,"4x2R":3600},"memory_max_gb":256,"memory_channels":2,"memory_module":"UDIMM","ecc":true,"pcie_version":"5.0","pcie_lanes":24,"usb":{"10g":4,"480m":1},"igpu":"AMD Radeon Graphics","igpu_cores":"2 CU","igpu_mhz":2200,"display_outputs":"USB-C","socket":"AM5","chipsets":["A620","X670E","X670","B650E","B650","X870E","X870","B840","B850"],"features":["Multithreading (SMT)","AMD EXPO Memory Overclocking Technology","Precision Boost Overdrive","Curve Optimizer Voltage Offsets","AMD Ryzen Master Support","AMD EXPO Technology","AMD Ryzen Technologies","Precision Boost 2"],"missing_features":[],"extensions":["AES","AMD-V","AVX","AVX2","AVX512","FMA3","MMX-plus","SHA","SSE","SSE2","SSE3","SSE4.1","SSE4.2","SSE4A","SSSE3","x86-64"],"os":["Windows 11","Windows 10","RHEL","Ubuntu"],"product_ids":{"box":["100-100001277WOF"],"tray":["100-000001277"]},"no":"","src":"https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-9-9950x.html"},"mb":{"n":135,"low":2590,"cs":[["B850",59],["X870E",27],["X870",22],["B650",19],["B840",5],["B650E",2],["A620",1]],"no":[]}},{"b":"AMD","m":"R7 9800X3D","se":"Ryzen 9000","so":"AM5","co":8,"th":16,"lo":4.7,"hi":5.2,"ca":96.0,"td":120,"ig":true,"np":null,"fan":null,"pk":"box","cd":null,"bd":null,"p":14950,"lp":14950,"v":"bundle","f":["hot"],"x":"｛AMD R7 9800X3D｝代理盒裝【8核/16緒】4.7G(↑5.2G)120W /96M /帶內顯~任搭價~","ai":{"official_name":"AMD Ryzen 7 9800X3D","codename":"Granite Ridge","architecture":"Zen 5","process":"TSMC 4nm","launch":"2024-11-07","cores":8,"p_cores":8,"e_cores":0,"threads":16,"base_ghz":4.7,"boost_ghz":5.2,"l1_kb":640,"l2_mb":8,"l3_mb":96,"tdp_w":120,"tjmax_c":95,"unlocked":true,"cooler":"","cooler_advice":"Liquid cooler recommended for optimal performance","memory":{"DDR5":5600},"memory_by_sticks":{"2x1R":5600,"2x2R":5600,"4x1R":3600,"4x2R":3600},"memory_max_gb":256,"memory_channels":2,"memory_module":"UDIMM","ecc":true,"pcie_version":"5.0","pcie_lanes":24,"usb":{"10g":4,"480m":1},"igpu":"AMD Radeon Graphics","igpu_cores":"2 CU","igpu_mhz":2200,"display_outputs":"USB-C","socket":"AM5","chipsets":["A620","X670E","X670","B650E","B650","X870E","X870","B840","B850"],"features":["Multithreading (SMT)","AMD EXPO Memory Overclocking Technology","Precision Boost Overdrive","Curve Optimizer Voltage Offsets","AMD Ryzen Master Support","AMD EXPO Technology","AMD Ryzen Technologies","Precision Boost 2"],"missing_features":[],"extensions":["AES","AMD-V","AVX","AVX2","AVX512","FMA3","MMX-plus","SHA","SSE","SSE2","SSE3","SSE4.1","SSE4.2","SSE4A","SSSE3","x86-64"],"os":["Windows 11","Windows 10","RHEL","Ubuntu"],"product_ids":{"box":["100-100001084WOF"],"tray":["100-000001084"]},"no":"","src":"https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-7-9800x3d.html"},"mb":{"n":135,"low":2590,"cs":[["B850",59],["X870E",27],["X870",22],["B650",19],["B840",5],["B650E",2],["A620",1]],"no":[]}},{"b":"AMD","m":"R7 9850X3D","se":"Ryzen 9000","so":"AM5","co":8,"th":16,"lo":4.7,"hi":5.6,"ca":96.0,"td":120,"ig":true,"np":null,"fan":null,"pk":"box","cd":null,"bd":null,"p":17050,"lp":17050,"v":"standard","f":[],"x":"｛AMD R7 9850X3D｝代理盒裝【8核/16緒】4.7G(↑5.6G)120W/96M/帶內顯","ai":{"official_name":"AMD Ryzen 7 9850X3D","codename":"Granite Ridge","architecture":"Zen 5","process":"TSMC 4nm","launch":"2026-01-29","cores":8,"p_cores":8,"e_cores":0,"threads":16,"base_ghz":4.7,"boost_ghz":5.6,"l1_kb":640,"l2_mb":8,"l3_mb":96,"tdp_w":120,"tjmax_c":95,"unlocked":true,"cooler":"","cooler_advice":"Liquid cooler recommended for optimal performance","memory":{"DDR5":5600},"memory_by_sticks":{"2x1R":5600,"2x2R":5600,"4x1R":3600,"4x2R":3600},"memory_max_gb":256,"memory_channels":2,"memory_module":"UDIMM","ecc":true,"pcie_version":"5.0","pcie_lanes":24,"usb":{"10g":4,"480m":1},"igpu":"AMD Radeon Graphics","igpu_cores":"2 CU","igpu_mhz":2200,"display_outputs":"USB-C","socket":"AM5","chipsets":["A620","X670E","X670","B650E","B650","X870E","X870","B840","B850"],"features":["Multithreading (SMT)","AMD EXPO Memory Overclocking Technology","Precision Boost Overdrive","Curve Optimizer Voltage Offsets","AMD Ryzen Master Support","AMD Secure Processor","AMD Platform Secure Boot","Windows Secure Boot","UEFI Secure Boot","Windows Device Guard","Supervisor Mode Execution Prevention (SMEP)","Guest Mode Execution (GMET) Trap","Virtualization-Based Security (VBS)","Windows Secured-Core PC","Firmware TPM","AMD-V (SVM)","AMD AVIC (Interrupt Virtualization)","AMD-Vi (I/O MMU Virtualization)","Second Level Address Translation (SLAT)","Advanced Encryption Standard New Instructions (AES-NI)","AMD Enhanced Virus Protection (NX bit)","AMD Shadow Stack","Precision Boost 2"],"missing_features":[],"extensions":["AES","AMD-V","AVX","AVX2","AVX512","FMA3","MMX-plus","SHA","SSE","SSE2","SSE3","SSE4.1","SSE4.2","SSE4A","SSSE3","x86-64"],"os":["Windows 11","Windows 10","RHEL","Ubuntu"],"product_ids":{"box":["100-100001973WOF"],"tray":["100-000001973"]},"no":"","src":"https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-7-9850x3d.html"},"mb":{"n":135,"low":2590,"cs":[["B850",59],["X870E",27],["X870",22],["B650",19],["B840",5],["B650E",2],["A620",1]],"no":[]}},{"b":"AMD","m":"R9 9900X3D","se":"Ryzen 9000","so":"AM5","co":12,"th":24,"lo":4.4,"hi":5.5,"ca":null,"td":120,"ig":true,"np":null,"fan":null,"pk":"box","cd":null,"bd":null,"p":20450,"lp":20450,"v":"standard","f":[],"x":"｛AMD R9 9900X3D｝代理盒裝【12核/24緒】4.4G(↑5.5G)120W /帶內顯","ai":{"official_name":"AMD Ryzen 9 9900X3D","codename":"Granite Ridge","architecture":"Zen 5","process":"TSMC 4nm","launch":"2025-03-12","cores":12,"p_cores":12,"e_cores":0,"threads":24,"base_ghz":4.4,"boost_ghz":5.5,"l1_kb":960,"l2_mb":12,"l3_mb":128,"tdp_w":120,"tjmax_c":95,"unlocked":true,"cooler":"","cooler_advice":"Liquid cooler recommended for optimal performance","memory":{"DDR5":5600},"memory_by_sticks":{"2x1R":5600,"2x2R":5600,"4x1R":3600,"4x2R":3600},"memory_max_gb":256,"memory_channels":2,"memory_module":"UDIMM","ecc":true,"pcie_version":"5.0","pcie_lanes":24,"usb":{"5g":1,"c_40g":4},"igpu":"AMD Radeon Graphics","igpu_cores":"2 CU","igpu_mhz":2200,"display_outputs":"USB-C","socket":"AM5","chipsets":["A620","X670E","X670","B650E","B650","X870E","X870","B840","B850"],"features":["Multithreading (SMT)","AMD EXPO Memory Overclocking Technology","Precision Boost Overdrive","Curve Optimizer Voltage Offsets","AMD Ryzen Master Support","AMD EXPO Technology","AMD Ryzen Technologies","Precision Boost 2"],"missing_features":[],"extensions":["AES","AMD-V","AVX512","AVX2","AVX","FMA3","MMX-plus","SHA","SSE2","SSE4.2","SSE4A","SSE4.1","SSE3","SSSE3","SSE","x86-64"],"os":["Windows 11","Windows 10","RHEL","Ubuntu"],"product_ids":{"box":["100-100001368WOF"],"tray":["100-000001368"]},"no":"","src":"https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-9-9900x3d.html"},"mb":{"n":135,"low":2590,"cs":[["B850",59],["X870E",27],["X870",22],["B650",19],["B840",5],["B650E",2],["A620",1]],"no":[]}},{"b":"AMD","m":"R9 9950X3D","se":"Ryzen 9000","so":"AM5","co":16,"th":32,"lo":4.3,"hi":5.7,"ca":null,"td":170,"ig":true,"np":null,"fan":null,"pk":"box","cd":null,"bd":null,"p":23950,"lp":23950,"v":"standard","f":[],"x":"｛AMD R9 9950X3D｝代理盒裝【16核/32緒】4.3G(↑5.7G)170W /帶內顯","ai":{"official_name":"AMD Ryzen 9 9950X3D","codename":"Granite Ridge","architecture":"Zen 5","process":"TSMC 4nm","launch":"2025-03-12","cores":16,"p_cores":16,"e_cores":0,"threads":32,"base_ghz":4.3,"boost_ghz":5.7,"l1_kb":1280,"l2_mb":16,"l3_mb":128,"tdp_w":170,"tjmax_c":95,"unlocked":true,"cooler":"","cooler_advice":"Liquid cooler recommended for optimal performance","memory":{"DDR5":5600},"memory_by_sticks":{"2x1R":5600,"2x2R":5600,"4x1R":3600,"4x2R":3600},"memory_max_gb":256,"memory_channels":2,"memory_module":"UDIMM","ecc":true,"pcie_version":"5.0","pcie_lanes":24,"usb":{"10g":4,"480m":1},"igpu":"AMD Radeon Graphics","igpu_cores":"2 CU","igpu_mhz":2200,"display_outputs":"USB-C","socket":"AM5","chipsets":["A620","X670E","X670","B650E","B650","X870E","X870","B840","B850"],"features":["Multithreading (SMT)","AMD EXPO Memory Overclocking Technology","Precision Boost Overdrive","Curve Optimizer Voltage Offsets","AMD Ryzen Master Support","AMD EXPO Technology","AMD Ryzen Technologies","Precision Boost 2"],"missing_features":[],"extensions":["AES","AVX512","AVX2","AVX","FMA3","MMX-plus","SSE2","SSE4.2","SSE4A","SSE4.1","SSE3","SSSE3","SSE","x86-64"],"os":["Windows 11","Windows 10","RHEL","Ubuntu"],"product_ids":{"box":["100-100000719WOF"],"tray":["100-000000719"]},"no":"","src":"https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-9-9950x3d.html"},"mb":{"n":135,"low":2590,"cs":[["B850",59],["X870E",27],["X870",22],["B650",19],["B840",5],["B650E",2],["A620",1]],"no":[]}},{"b":"AMD","m":"R9 9950X3D2","se":"Ryzen 9000","so":"AM5","co":16,"th":32,"lo":4.3,"hi":5.6,"ca":null,"td":200,"ig":true,"np":null,"fan":null,"pk":"box","cd":null,"bd":null,"p":31450,"lp":31450,"v":"standard","f":[],"x":"｛AMD R9 9950X3D2｝代理盒裝【16核/32緒】4.3G(↑5.6G)200W /帶內顯","ai":{"official_name":"AMD Ryzen 9 9950X3D2 Dual Edition","codename":"Granite Ridge","architecture":"Zen 5","process":"TSMC 4nm","launch":"2026-04-22","cores":16,"p_cores":16,"e_cores":0,"threads":32,"base_ghz":4.3,"boost_ghz":5.6,"l1_kb":1280,"l2_mb":16,"l3_mb":192,"tdp_w":200,"tjmax_c":95,"unlocked":true,"cooler":"","cooler_advice":"Liquid cooler recommended for optimal performance","memory":{"DDR5":5600},"memory_by_sticks":{"2x1R":5600,"2x2R":5600,"4x1R":3600,"4x2R":3600},"memory_max_gb":256,"memory_channels":2,"memory_module":"UDIMM","ecc":true,"pcie_version":"5.0","pcie_lanes":24,"usb":{"10g":4,"480m":1},"igpu":"AMD Radeon Graphics","igpu_cores":"2 CU","igpu_mhz":2200,"display_outputs":"USB-C","socket":"AM5","chipsets":["A620","X670E","X670","B650E","B650","X870E","X870","B840","B850"],"features":["Multithreading (SMT)","AMD EXPO Memory Overclocking Technology","Precision Boost Overdrive","Curve Optimizer Voltage Offsets","AMD Ryzen Master Support","AMD Secure Processor","AMD Platform Secure Boot","Windows Secure Boot","UEFI Secure Boot","Windows Device Guard","Supervisor Mode Execution Prevention (SMEP)","Guest Mode Execution (GMET) Trap","Virtualization-Based Security (VBS)","Windows Secured-Core PC","Firmware TPM","AMD-V (SVM)","AMD AVIC (Interrupt Virtualization)","AMD-Vi (I/O MMU Virtualization)","Second Level Address Translation (SLAT)","Advanced Encryption Standard New Instructions (AES-NI)","AMD Enhanced Virus Protection (NX bit)","AMD Shadow Stack","Precision Boost 2"],"missing_features":[],"extensions":["AES","AVX512","AVX2","AVX","FMA3","MMX-plus","SSE2","SSE4.2","SSE4A","SSE4.1","SSE3","SSSE3","SSE","x86-64"],"os":["Windows 11","Windows 10","RHEL","Ubuntu"],"product_ids":{"box":["100-100001978WOF"],"tray":["100-000001978"]},"no":"","src":"https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-9-9950x3d2-dual-edition.html"},"mb":{"n":135,"low":2590,"cs":[["B850",59],["X870E",27],["X870",22],["B650",19],["B840",5],["B650E",2],["A620",1]],"no":[]}},{"b":"AMD","m":"Ryzen TR 9970X","se":"Threadripper 9000","so":"sTR5","co":32,"th":64,"lo":4.0,"hi":5.4,"ca":128.0,"td":350,"ig":null,"np":null,"fan":false,"pk":"box","cd":null,"bd":null,"p":86550,"lp":86550,"v":"standard","f":[],"x":"｛AMD Ryzen TR 9970X盒｝代理盒裝【32核/64緒】4.0G(↑5.4G)350W/128M/4nm","ai":{"official_name":"AMD Ryzen Threadripper 9970X","codename":"Shimada Peak","architecture":"Zen 5","process":"TSMC 4nm","cores":32,"p_cores":32,"e_cores":0,"threads":64,"base_ghz":4,"boost_ghz":5.4,"l1_kb":2560,"l2_mb":32,"l3_mb":128,"tdp_w":350,"tjmax_c":95,"unlocked":true,"cooler":"","memory":{"DDR5":6400},"memory_channels":4,"memory_module":"RDIMM","ecc":true,"pcie_version":"5.0","pcie_lanes":88,"usb":{"10g":4},"sata":2,"igpu":"","socket":"sTR5","chipsets":["TRX50"],"features":["Multithreading (SMT)","AMD EXPO Memory Overclocking Technology","Precision Boost Overdrive","Curve Optimizer Voltage Offsets","DASH support","AMD Memory Guard","AMD Secure Processor","Windows Secure Boot","UEFI Secure Boot","Windows Device Guard","Guest Mode Execution (GMET) Trap","Virtualization-Based Security (VBS)","Windows Secured-Core PC","Firmware TPM","AMD-V (SVM)","AMD-V Nested Paging (RVI)","AMD AVIC (Interrupt Virtualization)","AMD-Vi (I/O MMU Virtualization)","Second Level Address Translation (SLAT)","Advanced Encryption Standard New Instructions (AES-NI)","AMD Enhanced Virus Protection (NX bit)","AMD EXPO Technology","AMD Ryzen Technologies","Precision Boost 2"],"missing_features":["AMD PRO Technologies"],"extensions":["AES","AMD-V","AVX","AVX2","AVX512","FMA3","MMX-plus","SHA","SSE","SSE2","SSE3","SSE4.1","SSE4.2","SSE4A","SSSE3","x86-64"],"os":["Windows 11","RHEL","Ubuntu","Windows 10"],"product_ids":{"box":["100-100001594WOF"],"tray":["100-000001594"]},"no":"","src":"https://www.amd.com/en/products/processors/ryzen-threadripper/9000-series/amd-ryzen-threadripper-9970x.html"},"mb":{"n":3,"low":28900,"cs":[["TRX50",3]],"no":["WRX90"]}},{"b":"AMD","m":"Ryzen TR 9980X","se":"Threadripper 9000","so":"sTR5","co":64,"th":128,"lo":3.2,"hi":5.4,"ca":256.0,"td":350,"ig":null,"np":null,"fan":false,"pk":"box","cd":null,"bd":null,"p":173550,"lp":173550,"v":"standard","f":[],"x":"｛AMD Ryzen TR 9980X盒｝代理盒裝【64核/128緒】3.2G(↑5.4G)350W/256M/4nm","ai":{"official_name":"AMD Ryzen Threadripper 9980X","codename":"Shimada Peak","architecture":"Zen 5","process":"TSMC 4nm","cores":64,"p_cores":64,"e_cores":0,"threads":128,"base_ghz":3.2,"boost_ghz":5.4,"l1_kb":5120,"l2_mb":64,"l3_mb":256,"tdp_w":350,"tjmax_c":95,"unlocked":true,"cooler":"","memory":{"DDR5":6400},"memory_channels":4,"memory_module":"RDIMM","ecc":true,"pcie_version":"5.0","pcie_lanes":88,"usb":{"10g":4},"sata":2,"igpu":"","socket":"sTR5","chipsets":["TRX50"],"features":["Multithreading (SMT)","AMD EXPO Memory Overclocking Technology","Precision Boost Overdrive","Curve Optimizer Voltage Offsets","DASH support","AMD Memory Guard","AMD Secure Processor","Windows Secure Boot","UEFI Secure Boot","Windows Device Guard","Guest Mode Execution (GMET) Trap","Virtualization-Based Security (VBS)","Windows Secured-Core PC","Firmware TPM","AMD-V (SVM)","AMD-V Nested Paging (RVI)","AMD AVIC (Interrupt Virtualization)","AMD-Vi (I/O MMU Virtualization)","Second Level Address Translation (SLAT)","Advanced Encryption Standard New Instructions (AES-NI)","AMD Enhanced Virus Protection (NX bit)","AMD EXPO Technology","AMD Ryzen Technologies","Precision Boost 2"],"missing_features":["AMD PRO Technologies"],"extensions":["AES","AMD-V","AVX","AVX2","AVX512","FMA3","MMX-plus","SHA","SSE","SSE2","SSE3","SSE4.1","SSE4.2","SSE4A","SSSE3","x86-64"],"os":["Windows 11","RHEL","Ubuntu","Windows 10"],"product_ids":{"box":["100-100001593WOF"],"tray":["100-000001593"]},"no":"","src":"https://www.amd.com/en/products/processors/ryzen-threadripper/9000-series/amd-ryzen-threadripper-9980x.html"},"mb":{"n":3,"low":28900,"cs":[["TRX50",3]],"no":["WRX90"]}},{"b":"AMD","m":"Ryzen TR PRO 9955WX","se":"Threadripper PRO 9000","so":"sTR5","co":16,"th":32,"lo":4.5,"hi":5.4,"ca":64.0,"td":350,"ig":null,"np":null,"fan":false,"pk":"box","cd":null,"bd":null,"p":56750,"lp":56750,"v":"standard","f":[],"x":"｛AMD Ryzen TR PRO 9955WX｝代理盒裝【16核/32緒】4.5G(↑5.4G)350W/64M/4nm","ai":{"official_name":"AMD Ryzen Threadripper PRO 9955WX","codename":"Shimada Peak","architecture":"Zen 5","process":"TSMC 4nm","launch":"2025-07-23","cores":16,"p_cores":16,"e_cores":0,"threads":32,"base_ghz":4.5,"boost_ghz":5.4,"l1_kb":1280,"l2_mb":16,"l3_mb":64,"tdp_w":350,"tjmax_c":95,"unlocked":true,"cooler":"","memory":{"DDR5":6400},"memory_channels":8,"memory_module":"RDIMM","ecc":true,"pcie_version":"5.0","pcie_lanes":144,"usb":{"10g":4},"sata":4,"igpu":"","socket":"sTR5","chipsets":["WRX90","TRX50","PRO 695"],"features":["AMD PRO Technologies","Multithreading (SMT)","AMD EXPO Memory Overclocking Technology","Precision Boost Overdrive","Curve Optimizer Voltage Offsets","DASH support","AMD Memory Guard","AMD Secure Processor","Windows Secure Boot","UEFI Secure Boot","Windows Device Guard","Guest Mode Execution (GMET) Trap","Virtualization-Based Security (VBS)","Windows Secured-Core PC","Firmware TPM","AMD-V (SVM)","AMD-V Nested Paging (RVI)","AMD AVIC (Interrupt Virtualization)","AMD-Vi (I/O MMU Virtualization)","Second Level Address Translation (SLAT)","Advanced Encryption Standard New Instructions (AES-NI)","AMD Enhanced Virus Protection (NX bit)","AMD EXPO Technology","AMD PRO technologies","AMD Ryzen Technologies","Precision Boost 2"],"missing_features":[],"extensions":["AES","AMD-V","AVX","AVX2","AVX512","FMA3","MMX-plus","SHA","SSE","SSE2","SSE3","SSE4.1","SSE4.2","SSE4A","SSSE3","x86-64"],"os":["Windows 11","RHEL","Ubuntu","Windows 10"],"product_ids":{"box":["100-100000725WOF"],"tray":["100-000000725"]},"no":"","src":"https://www.amd.com/en/products/processors/workstations/ryzen-threadripper/9000-wx-series/amd-ryzen-threadripper-pro-9955wx.html"},"mb":{"n":4,"low":28900,"cs":[["TRX50",3],["WRX90",1]],"no":[]}},{"b":"AMD","m":"Ryzen TR PRO 9965WX","se":"Threadripper PRO 9000","so":"sTR5","co":24,"th":48,"lo":4.2,"hi":5.4,"ca":128.0,"td":350,"ig":null,"np":null,"fan":false,"pk":"box","cd":null,"bd":null,"p":99950,"lp":99950,"v":"standard","f":[],"x":"｛AMD Ryzen TR PRO 9965WX｝代理盒裝【24核/48緒】4.2G(↑5.4G)350W/128M/4nm","ai":{"official_name":"AMD Ryzen Threadripper PRO 9965WX","codename":"Shimada Peak","architecture":"Zen 5","process":"TSMC 4nm","launch":"2025-07-23","cores":24,"p_cores":24,"e_cores":0,"threads":48,"base_ghz":4.2,"boost_ghz":5.4,"l1_kb":1920,"l2_mb":24,"l3_mb":128,"tdp_w":350,"tjmax_c":95,"unlocked":true,"cooler":"","memory":{"DDR5":6400},"memory_channels":8,"memory_module":"RDIMM","ecc":true,"pcie_version":"5.0","pcie_lanes":144,"usb":{"10g":4},"sata":4,"igpu":"","socket":"sTR5","chipsets":["WRX90","TRX50","PRO 695"],"features":["AMD PRO Technologies","Multithreading (SMT)","AMD EXPO Memory Overclocking Technology","Precision Boost Overdrive","Curve Optimizer Voltage Offsets","DASH support","AMD Memory Guard","AMD Secure Processor","Windows Secure Boot","UEFI Secure Boot","Windows Device Guard","Guest Mode Execution (GMET) Trap","Virtualization-Based Security (VBS)","Windows Secured-Core PC","Firmware TPM","AMD-V (SVM)","AMD-V Nested Paging (RVI)","AMD AVIC (Interrupt Virtualization)","AMD-Vi (I/O MMU Virtualization)","Second Level Address Translation (SLAT)","Advanced Encryption Standard New Instructions (AES-NI)","AMD Enhanced Virus Protection (NX bit)","AMD EXPO Technology","AMD PRO technologies","AMD Ryzen Technologies","Precision Boost 2"],"missing_features":[],"extensions":["AES","AMD-V","AVX","AVX2","AVX512","FMA3","MMX-plus","SHA","SSE","SSE2","SSE3","SSE4.1","SSE4.2","SSE4A","SSSE3","x86-64"],"os":["Windows 11","RHEL","Ubuntu","Windows 10"],"product_ids":{"box":["100-100000724WOF"],"tray":["100-000000724"]},"no":"","src":"https://www.amd.com/en/products/processors/workstations/ryzen-threadripper/9000-wx-series/amd-ryzen-threadripper-pro-9965wx.html"},"mb":{"n":4,"low":28900,"cs":[["TRX50",3],["WRX90",1]],"no":[]}},{"b":"AMD","m":"Ryzen TR PRO 9975WX","se":"Threadripper PRO 9000","so":"sTR5","co":32,"th":64,"lo":4.0,"hi":5.4,"ca":128.0,"td":350,"ig":null,"np":null,"fan":false,"pk":"box","cd":null,"bd":null,"p":143250,"lp":143250,"v":"standard","f":[],"x":"｛AMD Ryzen TR PRO 9975WX｝代理盒裝【32核/64緒】4.0G(↑5.4G)350W/128M/4nm","ai":{"official_name":"AMD Ryzen Threadripper PRO 9975WX","codename":"Shimada Peak","architecture":"Zen 5","process":"TSMC 4nm","launch":"2025-07-23","cores":32,"p_cores":32,"e_cores":0,"threads":64,"base_ghz":4,"boost_ghz":5.4,"l1_kb":2560,"l2_mb":32,"l3_mb":128,"tdp_w":350,"tjmax_c":95,"unlocked":true,"cooler":"","memory":{"DDR5":6400},"memory_channels":8,"memory_module":"RDIMM","ecc":true,"pcie_version":"5.0","pcie_lanes":144,"usb":{"10g":4},"sata":4,"igpu":"","socket":"sTR5","chipsets":["WRX90","TRX50","PRO 695"],"features":["AMD PRO Technologies","Multithreading (SMT)","AMD EXPO Memory Overclocking Technology","Precision Boost Overdrive","Curve Optimizer Voltage Offsets","DASH support","AMD Memory Guard","AMD Secure Processor","Windows Secure Boot","UEFI Secure Boot","Windows Device Guard","Guest Mode Execution (GMET) Trap","Virtualization-Based Security (VBS)","Windows Secured-Core PC","Firmware TPM","AMD-V (SVM)","AMD-V Nested Paging (RVI)","AMD AVIC (Interrupt Virtualization)","AMD-Vi (I/O MMU Virtualization)","Second Level Address Translation (SLAT)","Advanced Encryption Standard New Instructions (AES-NI)","AMD Enhanced Virus Protection (NX bit)","AMD EXPO Technology","AMD PRO technologies","AMD Ryzen Technologies","Precision Boost 2"],"missing_features":[],"extensions":["AES","AMD-V","AVX","AVX2","AVX512","FMA3","MMX-plus","SHA","SSE","SSE2","SSE3","SSE4.1","SSE4.2","SSE4A","SSSE3","x86-64"],"os":["Windows 11","RHEL","Ubuntu","Windows 10"],"product_ids":{"box":["100-100000723WOF"],"tray":["100-000000723"]},"no":"","src":"https://www.amd.com/en/products/processors/workstations/ryzen-threadripper/9000-wx-series/amd-ryzen-threadripper-pro-9975wx.html"},"mb":{"n":4,"low":28900,"cs":[["TRX50",3],["WRX90",1]],"no":[]}},{"b":"AMD","m":"Ryzen TR PRO 9985WX","se":"Threadripper PRO 9000","so":"sTR5","co":64,"th":128,"lo":3.2,"hi":5.4,"ca":256.0,"td":350,"ig":null,"np":null,"fan":false,"pk":"box","cd":null,"bd":null,"p":276850,"lp":276850,"v":"standard","f":[],"x":"｛AMD Ryzen TR PRO 9985WX｝代理盒裝【64核/128緒】3.2G(↑5.4G)350W/256M/4nm","ai":{"official_name":"AMD Ryzen Threadripper PRO 9985WX","codename":"Shimada Peak","architecture":"Zen 5","process":"TSMC 4nm","launch":"2025-07-23","cores":64,"p_cores":64,"e_cores":0,"threads":128,"base_ghz":3.2,"boost_ghz":5.4,"l1_kb":5120,"l2_mb":64,"l3_mb":256,"tdp_w":350,"tjmax_c":95,"unlocked":true,"cooler":"","memory":{"DDR5":6400},"memory_channels":8,"memory_module":"RDIMM","ecc":true,"pcie_version":"5.0","pcie_lanes":144,"usb":{"10g":4},"sata":4,"igpu":"","socket":"sTR5","chipsets":["WRX90","TRX50","PRO 695"],"features":["AMD PRO Technologies","Multithreading (SMT)","AMD EXPO Memory Overclocking Technology","Precision Boost Overdrive","Curve Optimizer Voltage Offsets","DASH support","AMD Memory Guard","AMD Secure Processor","Windows Secure Boot","UEFI Secure Boot","Windows Device Guard","Guest Mode Execution (GMET) Trap","Virtualization-Based Security (VBS)","Windows Secured-Core PC","Firmware TPM","AMD-V (SVM)","AMD-V Nested Paging (RVI)","AMD AVIC (Interrupt Virtualization)","AMD-Vi (I/O MMU Virtualization)","Second Level Address Translation (SLAT)","Advanced Encryption Standard New Instructions (AES-NI)","AMD Enhanced Virus Protection (NX bit)","AMD EXPO Technology","AMD PRO technologies","AMD Ryzen Technologies","Precision Boost 2"],"missing_features":[],"extensions":["AES","AMD-V","AVX","AVX2","AVX512","FMA3","MMX-plus","SHA","SSE2","SSE","SSE3","SSE4.1","SSE4.2","SSE4A","SSSE3","x86-64"],"os":["Windows 11","RHEL","Ubuntu","Windows 10"],"product_ids":{"box":["100-100000722WOZ"],"tray":["100-000000722"]},"no":"","src":"https://www.amd.com/en/products/processors/workstations/ryzen-threadripper/9000-wx-series/amd-ryzen-threadripper-pro-9985wx.html"},"mb":{"n":4,"low":28900,"cs":[["TRX50",3],["WRX90",1]],"no":[]}},{"b":"AMD","m":"Ryzen TR PRO 9995WX","se":"Threadripper PRO 9000","so":"sTR5","co":96,"th":192,"lo":2.5,"hi":5.4,"ca":384.0,"td":350,"ig":null,"np":null,"fan":false,"pk":"box","cd":null,"bd":null,"p":392000,"lp":392000,"v":"standard","f":[],"x":"｛AMD Ryzen TR PRO 9995WX｝代理盒裝【96核/192緒】2.5G(↑5.4G)350W/384M/4nm","ai":{"official_name":"AMD Ryzen Threadripper PRO 9995WX","codename":"Shimada Peak","architecture":"Zen 5","process":"TSMC 4nm","launch":"2025-07-23","cores":96,"p_cores":96,"e_cores":0,"threads":192,"base_ghz":2.5,"boost_ghz":5.4,"l1_kb":7680,"l2_mb":96,"l3_mb":384,"tdp_w":350,"tjmax_c":95,"unlocked":true,"cooler":"","memory":{"DDR5":6400},"memory_channels":8,"memory_module":"RDIMM","ecc":true,"pcie_version":"5.0","pcie_lanes":144,"usb":{"10g":4},"sata":4,"igpu":"","socket":"sTR5","chipsets":["WRX90","TRX50","PRO 695"],"features":["AMD PRO Technologies","Multithreading (SMT)","AMD EXPO Memory Overclocking Technology","Precision Boost Overdrive","Curve Optimizer Voltage Offsets","DASH support","AMD Memory Guard","AMD Secure Processor","Windows Secure Boot","UEFI Secure Boot","Windows Device Guard","Guest Mode Execution (GMET) Trap","Virtualization-Based Security (VBS)","Windows Secured-Core PC","Firmware TPM","AMD-V (SVM)","AMD-V Nested Paging (RVI)","AMD AVIC (Interrupt Virtualization)","AMD-Vi (I/O MMU Virtualization)","Second Level Address Translation (SLAT)","Advanced Encryption Standard New Instructions (AES-NI)","AMD Enhanced Virus Protection (NX bit)","AMD EXPO Technology","AMD PRO technologies","AMD Ryzen Technologies","Precision Boost 2"],"missing_features":[],"extensions":["AES","AMD-V","AVX","AVX2","AVX512","FMA3","MMX-plus","SHA","SSE","SSE2","SSE3","SSE4.1","SSE4.2","SSE4A","SSSE3","x86-64"],"os":["Windows 11","RHEL","Ubuntu","Windows 10"],"product_ids":{"box":["100-100001361WOF"],"tray":["100-000001361"]},"no":"","src":"https://www.amd.com/en/products/processors/workstations/ryzen-threadripper/9000-wx-series/amd-ryzen-threadripper-pro-9995wx.html"},"mb":{"n":4,"low":28900,"cs":[["TRX50",3],["WRX90",1]],"no":[]}}];
+
+const FLAG = { hot: "熱賣" };
+const BOX = { box: "盒裝", tray: "散裝" };
+const ghz = n => (Number.isInteger(n) ? n + ".0" : n) + " GHz";
+// 原價屋沒寫的（任搭價的條目常常省略核心和時脈），用原廠的補，補的會標 AI
+const either = (shop, d, name) => (shop !== null ? shop : d.ai && d.ai[name] !== undefined ? d.ai[name] : null);
+const CORES = [["4", "4–6 核", 1, 7], ["8", "8–10 核", 7, 11], ["12", "12–16 核", 11, 17], ["18", "18–24 核", 17, 25], ["32", "32 核以上", 25, Infinity]];
+DATA.forEach(d => {
+  d.core = either(d.co, d, "cores");
+  d.gpu = d.ig !== null ? d.ig : d.ai && d.ai.igpu !== undefined ? d.ai.igpu !== "" : null;
+  // 原廠寫的是盒裝有沒有附，散裝的只看原價屋怎麼寫
+  d.cool = d.fan !== null ? d.fan : d.pk === "box" && d.ai && d.ai.cooler !== undefined ? d.ai.cooler !== "" : null;
+});
+const inOrder = key => [...new Set(DATA.map(d => d[key]))]; // 照原價屋的順序
+const brandOf = so => DATA.find(d => d.so === so).b;
+const yesNo = key => ({ yes: d => d[key] === true, no: d => d[key] === false, none: d => d[key] === null });
+const used = (key, options) => options.filter(([value]) => DATA.some(yesNo(key)[value]));
+
+const GROUPS = {
+  sock: inOrder("so").map(so => [so, `${brandOf(so)} ${so}`]),
+  line: inOrder("se").map(se => [se, se]),
+  core: CORES.filter(([, , from, to]) => DATA.some(d => d.core >= from && d.core < to)),
+  gpu: used("gpu", [["yes", "有"], ["no", "沒有"], ["none", "未標示"]]),
+  cool: used("cool", [["yes", "有"], ["no", "沒有"], ["none", "未標示"]]),
+  brand: uniq("b").map(b => [b, b]),
+};
+const PICK = { sock: d => d.so, line: d => d.se, brand: d => d.b };
+const TEST = {
+  core: Object.fromEntries(CORES.map(([value, , from, to]) => [value, d => d.core >= from && d.core < to])),
+  gpu: yesNo("gpu"),
+  cool: yesNo("cool"),
+};
+const maker = name => d => (d.ai && d.ai[name] !== undefined ? d.ai[name] : null);
+const SORT_KEY = { price: d => d.p, core: d => d.core, clock: d => either(d.hi, d, "boost_ghz"), cache: maker("l3_mb"), watt: maker("tdp_w") };
+const DEFAULT_DIR = { name: 1, price: 1, core: -1, clock: -1, cache: -1, watt: 1 };
+
+// ---- AI 查的規格。ai 裡沒有的項目是原廠沒寫 ----
+const ADVICE = {
+  "Premium air cooler recommended for optimal performance": "高階風冷",
+  "Liquid cooler recommended for optimal performance": "水冷",
+};
+const STICKS = { "2x1R": "插 2 條單面", "2x2R": "插 2 條雙面", "4x1R": "插 4 條單面", "4x2R": "插 4 條雙面" };
+const USB = { c_40g: "USB4 40 Gbps", "10g": "USB 10 Gbps", "5g": "USB 5 Gbps", "480m": "USB 2.0" };
+const API = ["DirectX", "OpenGL", "OpenCL", "Vulkan"];
+const PACKS = { box: "盒裝", tray: "散裝", mpk: "MPK" };
+const speeds = memory => Object.entries(memory).map(([kind, speed]) => `${kind}-${speed}`).join("、");
+const coresText = ai => (ai.e_cores ? `${ai.cores}（${ai.p_cores}P + ${ai.e_cores}E）` : String(ai.cores));
+// 沒有內顯、沒有效率核心的，相關的項目就是沒有，不是原廠沒寫
+const LACKS = [
+  [["igpu_cores", "igpu_mhz", "display_outputs", "displays", "max_resolution", "codecs", "graphics_api"], ai => ai.igpu === ""],
+  [["e_base_ghz", "e_boost_ghz"], ai => ai.e_cores === 0],
+];
+const lacks = (d, name) => Boolean(d.ai) && LACKS.some(([names, test]) => names.includes(name) && test(d.ai));
+const usd = ([low, high]) => "US$ " + low + (high ? "–" + high : "");
+
+// 這幾顆 CPU 要列的規格：[[分類, [[項目, 取值], ...]], ...]。取到 null 是原廠沒寫，空字串是沒有
+function specLines(items) {
+  // 一定列出來的項目，原廠沒寫就寫「原廠沒寫」
+  const line = (label, name, text = String) => [label, d => {
+    const value = maker(name)(d);
+    if (value === null) return lacks(d, name) ? "" : null;
+    return value === "" ? "" : text(value, d.ai);
+  }];
+  // 只有某一家會寫，或要有內顯、效率核心才有的項目：這幾顆都沒有就不列
+  const maybe = (label, name, text) => (items.some(d => maker(name)(d) !== null) ? [line(label, name, text)] : []);
+  // 一個項目裡再分幾種的，例如每種 USB 各幾個
+  const part = (name, keys, label, text = String) => {
+    const value = (d, key) => (maker(name)(d) || {})[key];
+    return keys.filter(key => items.some(d => value(d, key) !== undefined))
+      .map(key => [label(key), d => (value(d, key) !== undefined ? text(value(d, key)) : lacks(d, name) ? "" : null)]);
+  };
+  const unit = word => value => (value ? `${value} ${word}` : "");
+  const list = value => value.join("、");
+  const lines = [
+    ["核心與時脈", [
+      line("核心", "cores", (_, ai) => coresText(ai)), line("執行緒", "threads"),
+      line("基本時脈", "base_ghz", ghz), line("最高時脈", "boost_ghz", ghz),
+      ...maybe("P 核一般最高", "p_boost_ghz", ghz).map(([label, pick]) => [label, d => pick(d) || (d.ai ? "沒有另外寫" : null)]), ...maybe("E 核基本時脈", "e_base_ghz", ghz), ...maybe("E 核最高時脈", "e_boost_ghz", ghz),
+      line("L3 快取", "l3_mb", unit("MB")), line("L2 快取", "l2_mb", unit("MB")), ...maybe("L1 快取", "l1_kb", unit("KB")),
+      ...maybe("架構", "architecture"), line("開發代號", "codename"), line("製程", "process"),
+    ]],
+    ["記憶體", [
+      line("最高速度", "memory", speeds),
+      ...part("memory_by_sticks", Object.keys(STICKS), key => STICKS[key]),
+      line("容量上限", "memory_max_gb", unit("GB")), line("通道數", "memory_channels"),
+      ...maybe("種類", "memory_module"), ...maybe("最大頻寬", "memory_bandwidth", unit("GB/s")),
+      line("ECC", "ecc", value => (value ? "可以，主機板也要支援" : "")),
+    ]],
+    ["功耗與散熱", [
+      line("功耗（TDP）", "tdp_w", unit("W")), ...maybe("最高功耗", "max_power_w", unit("W")), ...maybe("可調功耗", "ctdp_w", unit("W")),
+      line("最高溫度", "tjmax_c", unit("°C")), line("盒裝附散熱器", "cooler"),
+      ...maybe("原廠建議", "cooler_advice", value => ADVICE[value] || value), ...maybe("散熱規格", "thermal_spec"),
+      line("超頻", "unlocked", value => (value ? "可以" : "不行")),
+    ]],
+    ["擴充", [
+      line("PCIe 版本", "pcie_version"), line("PCIe 通道", "pcie_lanes", unit("條")), ...maybe("通道分法", "pcie_config"),
+      ...part("usb", Object.keys(USB), key => USB[key], unit("個")),
+      ...maybe("SATA", "sata", unit("個")), ...maybe("Thunderbolt 4", "thunderbolt", value => (value ? "支援" : "")),
+    ]],
+    ["內顯與 NPU", [
+      line("內顯", "igpu"), ...maybe("內顯核心", "igpu_cores"), ...maybe("內顯時脈", "igpu_mhz", unit("MHz")),
+      ...maybe("螢幕接頭", "display_outputs"), ...maybe("最多螢幕", "displays", unit("台")), ...maybe("最高解析度", "max_resolution"),
+      ...part("codecs", ["encode", "decode"], key => (key === "encode" ? "影片編碼" : "影片解碼"), list),
+      ...part("graphics_api", API, key => key),
+      ...maybe("NPU", "npu_tops", unit("TOPS")), ...maybe("整顆 AI 算力", "total_tops", unit("TOPS")),
+    ]],
+    ["平台與其他", [
+      line("腳位", "socket"),
+      ...(items.length > 1 ? [["可搭主機板", d => (!d.mb ? null : d.mb.n ? `${d.mb.n} 張，NT$ ${money(d.mb.low)} 起` : d.mb.no.length ? `${d.b} 沒列 ${d.mb.no.join("、")}，要查主機板廠` : "原價屋目前沒有")], line("支援晶片組", "chipsets", list)] : []),
+      line("上市", "launch"), ...maybe("原廠建議售價", "price_usd", usd), ...maybe("封裝尺寸", "size_mm", unit("mm")),
+      ...maybe("作業系統", "os", list), ...part("product_ids", Object.keys(PACKS), key => `產品編號（${PACKS[key]}）`, list),
+    ]],
+  ];
+  if (items.length > 1) {
+    // 技術有幾十項，比較時只列不是每一顆都有的
+    const extra = (label, name) => [label, d => {
+      const own = maker(name)(d);
+      return own && (list(own.filter(item => !items.every(other => (maker(name)(other) || []).includes(item)))) || "沒有別的");
+    }];
+    lines.push(["技術（只列不是每顆都有的）", [extra("支援的技術", "features"), extra("原廠寫沒有的", "missing_features"), extra("指令集", "extensions")]]);
+  }
+  return lines;
+}
+
+// 比較表裡「原價屋寫的」那幾列
+function shopLines() {
+  const text = (value, word = "") => (value === null ? "未標示" : value + word);
+  const either = (value, yes, no) => (value === null ? "未標示" : value ? yes : no);
+  return [
+    ["系列", d => d.se], ["腳位", d => d.so], ["核心", d => text(d.co)], ["執行緒", d => text(d.th)],
+    ["基本時脈", d => (d.lo ? ghz(d.lo) : "未標示")], ["最高時脈", d => (d.hi ? ghz(d.hi) : "未標示")],
+    ["快取", d => text(d.ca, " MB")], ["功耗", d => text(d.td, " W")],
+    ["內顯", d => either(d.ig, "有", "沒有")], ["散熱器", d => either(d.fan, "有附", "沒附")], ["包裝", d => BOX[d.pk] || "未標示"],
+  ];
+}
+
+const boardLink = (d, text, cls = "") => `<a${cls} href="mb.html#chipset=${encodeURIComponent(d.mb.cs.map(([cs]) => cs).join(","))}">${text}</a>`;
+// 原價屋和原廠寫得不一樣的項目
+function differences(d) {
+  return [["核心", d.co, "cores"], ["執行緒", d.th, "threads"], ["基本時脈", d.lo, "base_ghz", ghz], ["最高時脈", d.hi, "boost_ghz", ghz],
+    ["快取", d.ca, "l3_mb", n => n + " MB"], ["功耗", d.td, "tdp_w", n => n + " W"]]
+    .filter(([, shop, name]) => shop !== null && maker(name)(d) !== null && shop !== maker(name)(d))
+    .map(([label, shop, name, text = String]) => `${label}：原價屋寫 ${text(shop)}，原廠寫 ${text(maker(name)(d))}`);
+}
+// 詳細規格下面的長文字：可搭主機板、技術、指令集
+function more(d) {
+  const block = (title, html, cls = "") => (html ? `<p class="long${cls}"><b>${title}</b>${html}</p>` : "");
+  const list = name => esc((maker(name)(d) || []).join("、"));
+  const differ = differences(d), chipsets = list("chipsets");
+  let boards = "";
+  if (d.mb) {
+    boards = `原廠支援的晶片組：${chipsets}。`;
+    if (d.mb.n) boards += `原價屋現在有賣：${esc(d.mb.cs.map(([cs, n]) => `${cs} ${n} 張`).join("、"))}，${boardLink(d, "看這些主機板")}。`;
+    else boards += "這些晶片組的主機板，原價屋現在都沒有賣。";
+    if (d.mb.no.length) boards += `${esc(d.mb.no.join("、"))} 也是 ${esc(d.so)} 腳位，但是 ${esc(d.b)} 沒有列進支援名單，所以沒算進來。主機板廠寫的可能不一樣，想搭的話先查那張主機板的 CPU 支援清單。`;
+  }
+  return block("跟原價屋寫的不一樣", esc(differ.join("；")), " differ") + block("可搭主機板", boards)
+    + block("支援的技術", list("features")) + block("原廠寫沒有的", list("missing_features")) + block("指令集", list("extensions"));
+}
+
+function prepare(d) {
+  d.ptb = d.p; // CPU 沒有容量，直接比價格
+  d.c = 0;
+  d.name = (d.b + " " + d.m).toLowerCase();
+  d.hay = [d.b, d.m, d.se, d.so, maker("codename")(d), maker("official_name")(d), d.x].filter(Boolean).join(" ").toLowerCase();
+}
+
+function summary(list) {
+  // 每種腳位最便宜的一顆，照原價屋的腳位順序
+  const best = new Map();
+  for (const d of [...list].sort((a, b) => a.p - b.p)) if (!best.has(d.so)) best.set(d.so, d);
+  const shown = inOrder("so").filter(so => best.has(so)).map(so => best.get(so));
+  if (shown.length === 1) return `<span>最便宜：<strong>NT$ ${money(shown[0].p)}</strong>，${esc(shown[0].b)} ${esc(shown[0].m)}</span>`;
+  return `<span>最便宜：${shown.map(d => `${esc(d.so)} <strong>NT$ ${money(d.p)}</strong>`).join("、")}</span>`;
+}
+
+function rowHtml(d, isLowest) {
+  const ai = d.ai, threads = d.th, boost = either(d.hi, d, "boost_ghz"), base = either(d.lo, d, "base_ghz");
+  const badge = shop => (shop === null ? ` <b class="aib">AI</b>` : ""); // 原價屋沒寫、用原廠資料補的
+  const l3 = maker("l3_mb")(d), l2 = maker("l2_mb")(d), watt = maker("tdp_w")(d), peak = maker("max_power_w")(d), igpu = maker("igpu")(d);
+  const gpuName = igpu && igpu.replace(/^(AMD|Intel) (?!Graphics$)/, "").replace(/^Radeon RX Vega 11 Graphics$/, "Radeon Vega 11");
+  const cell = (name, main, note) => `<td class="${name}">${main ? `<span class="count">${main}</span>` : ""}${note ? `<span class="small">${note}</span>` : ""}</td>`;
+  const blank = ai ? "原廠沒寫" : "沒查到";
+
+  let board = blank, boardMeta = "";
+  if (d.mb && d.mb.n) {
+    const low = `NT$ ${money(d.mb.low)} 起`;
+    board = `${boardLink(d, d.mb.n + " 張", ` class="count"`)}<span class="small">${low}</span>`;
+    boardMeta = `可搭主機板 ${boardLink(d, d.mb.n + " 張")}，${low}`;
+  } else if (d.mb) {
+    // 腳位一樣的晶片組 CPU 原廠沒列，但主機板廠可能自己寫有支援，所以不說「不能搭」
+    const no = esc(d.mb.no.join("、"));
+    board = no ? `<span class="count">${esc(d.b)} 沒列</span><span class="small">${no} 要查板廠</span>`
+      : `<span class="count">目前沒有</span><span class="small">原價屋沒有賣</span>`;
+    boardMeta = no ? `可搭主機板：${esc(d.b)} 沒列 ${no}，要查主機板廠` : "可搭主機板：原價屋目前沒有賣";
+  } else board = `<span class="small">${blank}</span>`;
+
+  const meta = [d.so, d.core && `${d.core} 核${threads ? ` ${threads} 緒` : ""}`, boost && "最高 " + ghz(boost)].filter(Boolean).join(" · ");
+  const brief = ai && [l3 && `L3 ${l3} MB`, watt && watt + " W", igpu === null ? "" : igpu ? "有內顯" : "沒有內顯"].filter(Boolean).join(" · ");
+
+  let was = "";
+  if (d.lp > d.p) was = `<span class="was"><s>${money(d.lp)}</s><span class="down">↓ ${money(d.lp - d.p)}</span></span>`;
+  else if (d.lp < d.p) was = `<span class="was"><s>${money(d.lp)}</s><span class="up">↑ ${money(d.p - d.lp)}</span></span>`;
+
+  const pills = [];
+  if (d.v === "bundle") pills.push(`<span class="pill bundle" title="要一起買主機板才有的價格">任搭價</span>`);
+  if (d.bd) pills.push(`<span class="pill" title="原價屋條目寫的是「↓任搭${d.bd}↓」，要怎麼搭請看原價屋">任搭 ↓${money(d.bd)}</span>`);
+  if (d.cd) pills.push(`<span class="pill" title="原價屋條目寫的是「↓酷幣${d.cd}↓」，怎麼用請看原價屋">酷幣 ↓${money(d.cd)}</span>`);
+  for (const flag of d.f) pills.push(`<span class="pill ${FLAG[flag] ? flag : ""}">${esc(FLAG[flag] || flag)}</span>`);
+  const pack = [BOX[d.pk], d.fan === null ? "" : d.fan ? "附散熱器" : "沒附散熱器"].filter(Boolean).join("，");
+
+  return `<tr${ai ? ` class="item" data-at="${DATA.indexOf(d)}"` : ""}>
+<td class="c-name"><div class="name">
+  ${pickHtml(d)}
+  <span class="l1"><span class="brand">${esc(d.b)}</span><span>${esc(d.m)}</span></span>
+  <span class="mmeta">${esc(meta)}</span>
+  ${brief ? `<span class="mmeta"><b class="aib">AI</b> ${brief}</span>` : ""}
+  ${boardMeta ? `<span class="mmeta">${boardMeta}</span>` : ""}
+  <span class="under">${ai ? `<button type="button" class="more-btn" aria-expanded="${OPEN.has(d)}">詳細規格</button>` : ""}${pack ? `<span>${pack}</span>` : ""}${pills.join("")}</span>
+</div></td>
+<td class="c-use"><span class="use">${esc(d.so)}</span><span class="small">${esc(d.se)}</span></td>
+${d.core ? cell("c-core", d.core + " 核" + badge(d.co), threads ? threads + " 緒" : "") : cell("c-core", "", "未標示")}
+${boost ? cell("c-clock", ghz(boost) + badge(d.hi), base ? "基本 " + ghz(base) : "") : cell("c-clock", "", "未標示")}
+${l3 ? cell("c-cache", l3 + " MB", l2 ? `L2 ${l2} MB` : "") : cell("c-cache", "", blank)}
+${watt ? cell("c-watt", watt + " W", peak ? `最高 ${peak} W` : "") : cell("c-watt", "", blank)}
+${igpu ? cell("c-gpu", "有", esc(gpuName)) : cell("c-gpu", "", igpu === "" ? "沒有" : blank)}
+<td class="c-board">${board}</td>
+<td class="c-price num price"><span class="now">${isLowest ? `<span class="low" title="${esc(d.so)} 腳位裡最便宜的">同腳位最低</span>` : ""}<span class="cur">NT$</span>${money(d.p)}</span>${was}</td>
+</tr>${ai ? sheetRow(d) : ""}`;
+}
+
+$("solo").closest("label").hidden = !DATA.some(d => d.v === "bundle"); // 現在沒有任搭價時，這個選項沒有作用
+start({ sort: "price", summary, peers: d => d.so });
+startCompare({ unit: "顆", blank: d => (d.ai ? "原廠沒寫" : "沒查到"), more });
+</script>
+</body>
+</html>
