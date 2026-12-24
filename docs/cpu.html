@@ -277,6 +277,8 @@ tbody .sheet td { padding: 2px 10px 20px; }
 .spec dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .spec dd.none { font-weight: 400; color: var(--muted); }
 .spec p { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--muted); }
+.spec p b:not(.aib) { color: var(--ink); font-weight: 600; margin-right: 4px; }
+.spec p.long { font-size: 13px; }
 .price .low { display: block; width: fit-content; margin: 0 0 3px auto; font-size: 11px; font-weight: 600; color: var(--surface); background: var(--good); border-radius: 3px; padding: 0 5px; }
 @media (max-width: 1000px) {
   .spec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -314,8 +316,6 @@ td .small { margin-top: 2px; }
 .spec { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .spec dt { flex: 0 0 auto; }
 .spec dd { white-space: normal; overflow-wrap: anywhere; }
-.spec p b:not(.aib) { color: var(--ink); font-weight: 600; margin-right: 4px; }
-.spec p.long { font-size: 13px; }
 .spec p.differ { color: var(--warn); }
 @media (max-width: 1000px) {
   .spec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -421,7 +421,7 @@ td .small { margin-top: 2px; }
     <p>「可搭主機板」是腳位一樣、晶片組也在原廠支援名單裡的主機板，只算原價屋現在有賣的。腳位一樣不一定能搭。比較舊的主機板可能要先更新 BIOS 才認得新的 CPU，買之前請查主機板的支援清單。</p>
     <p>勾選型號前面的方框可以比較規格，最多四顆；換篩選條件或搜尋別的型號，勾過的會留著。</p>
     <p>時脈、核心數不同廠牌、不同世代不能直接比快慢，這裡沒有放效能分數。功耗是原廠寫的 TDP，實際用電可能更高。</p>
-    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v6.0.1">v6.0.1</a>。</p>
+    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v6.1.0">v6.1.0</a>。</p>
   </footer>
 </div>
 
