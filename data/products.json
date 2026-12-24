@@ -333,6 +333,22 @@
       "https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/storage/product/internal-specialty/HDD-SAENA.pdf"
     ]
   },
+  "MN11ACA16TS": {
+    "brand": "Toshiba",
+    "by": "gpt-6-luna",
+    "cache_mb": 1024,
+    "capacity_tb": 16,
+    "checked": "2026-12-24",
+    "model": "MN11ACA16TS",
+    "notes": "Matched the exact bulk model MN11ACA16TS to Toshiba’s 16 TB N300 datasheet. The manufacturer specifies a 1,024 MB buffer, 7,200 rpm, and CMR recording; its listed limited warranty is 3 years.",
+    "official_series": "N300",
+    "recording": "CMR",
+    "rpm": 7200,
+    "sources": [
+      "https://www.toshiba-storage.com/products/toshiba-internal-hard-drives-n300/",
+      "https://www.toshiba-storage.com/wp/wp-content/uploads/2024/11/TOSHIBA-Datasheet-2026-N300-barrierfree-EN_180526.pdf"
+    ]
+  },
   "MQ04ABD200": {
     "brand": "Toshiba",
     "by": "claude",
