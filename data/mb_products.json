@@ -3412,7 +3412,8 @@
     "official_name": "ProArt Z890-CREATOR WIFI",
     "pcie": [
       "5.0 x16",
-      "5.0 x16/x8"
+      "5.0 x16/x8",
+      "4.0 x16/x4"
     ],
     "rear_usb": {
       "a_10g": 6,
