@@ -49,7 +49,7 @@ function matches(d) {
   if (state.pmin !== "" && d.p < Number(state.pmin)) return false;
   if (state.pmax !== "" && d.p > Number(state.pmax)) return false;
   if (state.q) {
-    const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+    const words = state.q.toLowerCase().replace(/\bzen\s+(?=\d)/g, "zen").split(/\s+/).filter(Boolean);
     if (!words.every(word => d.hay.includes(word))) return false;
   }
   return true;
