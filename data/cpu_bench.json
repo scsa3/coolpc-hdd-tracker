@@ -1,0 +1,369 @@
+{
+ "blender": {
+  "source": "https://opendata.blender.org/",
+  "version": "4.5.0",
+  "date": "2026-12-24",
+  "scores": {
+   "AMD|R53400G": {
+    "name": "AMD Ryzen 5 3400G with Radeon Vega Graphics",
+    "score": 68.7,
+    "runs": 12
+   },
+   "AMD|R55600X": {
+    "name": "AMD Ryzen 5 5600X 6-Core Processor",
+    "score": 151.2,
+    "runs": 244
+   },
+   "AMD|R57500F": {
+    "name": "AMD Ryzen 5 7500F 6-Core Processor",
+    "score": 194.2,
+    "runs": 94
+   },
+   "AMD|R58400F": {
+    "name": "AMD Ryzen 5 8400F 6-Core Processor",
+    "score": 186.6,
+    "runs": 18
+   },
+   "AMD|R58600G": {
+    "name": "AMD Ryzen 5 8600G w/ Radeon 760M Graphics",
+    "score": 184.5,
+    "runs": 24
+   },
+   "AMD|R59600X": {
+    "name": "AMD Ryzen 5 9600X 6-Core Processor",
+    "score": 262.7,
+    "runs": 325
+   },
+   "AMD|R75800X3D": {
+    "name": "AMD Ryzen 7 5800X3D 8-Core Processor",
+    "score": 209.5,
+    "runs": 128
+   },
+   "AMD|R77700": {
+    "name": "AMD Ryzen 7 7700 8-Core Processor",
+    "score": 265.9,
+    "runs": 156
+   },
+   "AMD|R77800X3D": {
+    "name": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "score": 264.0,
+    "runs": 362
+   },
+   "AMD|R79700X": {
+    "name": "AMD Ryzen 7 9700X 8-Core Processor",
+    "score": 309.3,
+    "runs": 439
+   },
+   "AMD|R79800X3D": {
+    "name": "AMD Ryzen 7 9800X3D 8-Core Processor",
+    "score": 333.9,
+    "runs": 1084
+   },
+   "AMD|R79850X3D": {
+    "name": "AMD Ryzen 7 9850X3D 8-Core Processor",
+    "score": 345.2,
+    "runs": 19
+   },
+   "AMD|R99900X": {
+    "name": "AMD Ryzen 9 9900X 12-Core Processor",
+    "score": 501.0,
+    "runs": 383
+   },
+   "AMD|R99900X3D": {
+    "name": "AMD Ryzen 9 9900X3D 12-Core Processor",
+    "score": 473.1,
+    "runs": 33
+   },
+   "AMD|R99950X": {
+    "name": "AMD Ryzen 9 9950X 16-Core Processor",
+    "score": 625.4,
+    "runs": 624
+   },
+   "AMD|R99950X3D": {
+    "name": "AMD Ryzen 9 9950X3D 16-Core Processor",
+    "score": 663.1,
+    "runs": 1325
+   },
+   "AMD|R99950X3D2": {
+    "name": "AMD Ryzen 9 9950X3D2 16-Core Processor",
+    "score": 687.0,
+    "runs": 3
+   },
+   "AMD|RYZENTR9960X": {
+    "name": "AMD Ryzen Threadripper 9960X 24-Cores",
+    "score": 894.1,
+    "runs": 24
+   },
+   "AMD|RYZENTR9970X": {
+    "name": "AMD Ryzen Threadripper 9970X 32-Cores",
+    "score": 1177.2,
+    "runs": 22
+   },
+   "AMD|RYZENTR9980X": {
+    "name": "AMD Ryzen Threadripper 9980X 64-Cores",
+    "score": 2028.8,
+    "runs": 15
+   },
+   "AMD|RYZENTRPRO9955WX": {
+    "name": "AMD Ryzen Threadripper PRO 9955WX 16-Cores",
+    "score": 582.9,
+    "runs": 7
+   },
+   "AMD|RYZENTRPRO9965WX": {
+    "name": "AMD Ryzen Threadripper PRO 9965WX 24-Cores",
+    "score": 899.6,
+    "runs": 5
+   },
+   "AMD|RYZENTRPRO9975WX": {
+    "name": "AMD Ryzen Threadripper PRO 9975WX 32-Cores",
+    "score": 1297.9,
+    "runs": 5
+   },
+   "AMD|RYZENTRPRO9985WX": {
+    "name": "AMD Ryzen Threadripper PRO 9985WX 64-Cores",
+    "score": 2146.5,
+    "runs": 15
+   },
+   "AMD|RYZENTRPRO9995WX": {
+    "name": "AMD Ryzen Threadripper PRO 9995WX 96-Cores",
+    "score": 2645.4,
+    "runs": 14
+   },
+   "Intel|COREULTRA5225": {
+    "name": "Intel Core Ultra 5 225",
+    "score": 221.9,
+    "runs": 3
+   },
+   "Intel|COREULTRA5225F": {
+    "name": "Intel Core Ultra 5 225F",
+    "score": 212.8,
+    "runs": 10
+   },
+   "Intel|COREULTRA5250KPLUS": {
+    "name": "Intel Core Ultra 5 250K Plus",
+    "score": 432.6,
+    "runs": 6
+   },
+   "Intel|COREULTRA7270KPLUS": {
+    "name": "Intel Core Ultra 7 270K Plus",
+    "score": 611.1,
+    "runs": 20
+   },
+   "Intel|COREULTRA9285K": {
+    "name": "Intel Core Ultra 9 285K",
+    "score": 562.0,
+    "runs": 280
+   },
+   "Intel|I314100": {
+    "name": "Intel Core i3-14100",
+    "score": 116.4,
+    "runs": 3
+   },
+   "Intel|I512400": {
+    "name": "Intel Core i5-12400",
+    "score": 154.3,
+    "runs": 28
+   },
+   "Intel|I514400": {
+    "name": "Intel Core i5-14400",
+    "score": 198.8,
+    "runs": 10
+   },
+   "Intel|I514400F": {
+    "name": "Intel Core i5-14400F",
+    "score": 202.4,
+    "runs": 45
+   },
+   "Intel|I714700": {
+    "name": "Intel Core i7-14700",
+    "score": 299.9,
+    "runs": 38
+   }
+  }
+ },
+ "cinebench": {
+  "sources": [
+   "https://www.cpu-monkey.com/en/",
+   "https://nanoreview.net/en/"
+  ],
+  "version": "2024",
+  "date": "2026-12-24",
+  "scores": {
+   "AMD|R53400G": {
+    "page": "https://nanoreview.net/en/cpu/amd-ryzen-5-3400g",
+    "single": 58,
+    "multi": 292
+   },
+   "AMD|R55600X": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_5_5600x",
+    "single": 94,
+    "multi": 639
+   },
+   "AMD|R57500F": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_5_7500f",
+    "single": 98,
+    "multi": 771
+   },
+   "AMD|R58400F": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_5_8400f",
+    "single": 104,
+    "multi": 793
+   },
+   "AMD|R58600G": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_5_8600g",
+    "single": 101,
+    "multi": 770
+   },
+   "AMD|R59600X": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_5_9600x",
+    "single": 133,
+    "multi": 978
+   },
+   "AMD|R75800X3D": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_7_5800x3d",
+    "single": 95,
+    "multi": 835
+   },
+   "AMD|R77700": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_7_7700",
+    "single": 108,
+    "multi": 1050
+   },
+   "AMD|R77800X3D": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_7_7800x3d",
+    "single": 109,
+    "multi": 1096
+   },
+   "AMD|R79700X": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_7_9700x",
+    "single": 134,
+    "multi": 1255
+   },
+   "AMD|R79800X3D": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_7_9800x3d",
+    "single": 135,
+    "multi": 1308
+   },
+   "AMD|R79850X3D": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_7_9850x3d",
+    "single": 144,
+    "multi": 1371
+   },
+   "AMD|R99900X": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_9_9900x",
+    "single": 137,
+    "multi": 1768
+   },
+   "AMD|R99900X3D": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_9_9900x3d",
+    "single": 137,
+    "multi": 1768
+   },
+   "AMD|R99950X": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_9_9950x",
+    "single": 139,
+    "multi": 2340
+   },
+   "AMD|R99950X3D": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_9_9950x3d",
+    "single": 139,
+    "multi": 2393
+   },
+   "AMD|R99950X3D2": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_9_9950x3d2",
+    "single": 140,
+    "multi": 2395
+   },
+   "AMD|RYZENTR9960X": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_threadripper_9960x",
+    "single": 131,
+    "multi": 3320
+   },
+   "AMD|RYZENTR9970X": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_threadripper_9970x",
+    "single": 131,
+    "multi": 4182
+   },
+   "AMD|RYZENTR9980X": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_threadripper_9980x",
+    "single": 131,
+    "multi": 6680
+   },
+   "AMD|RYZENTRPRO9955WX": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_threadripper_pro_9955wx",
+    "single": 131,
+    "multi": 2400
+   },
+   "AMD|RYZENTRPRO9965WX": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_threadripper_pro_9965wx",
+    "single": 131,
+    "multi": 3320
+   },
+   "AMD|RYZENTRPRO9975WX": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_threadripper_pro_9975wx",
+    "single": 131,
+    "multi": 4182
+   },
+   "AMD|RYZENTRPRO9985WX": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_threadripper_pro_9985wx",
+    "single": 131,
+    "multi": 6680
+   },
+   "AMD|RYZENTRPRO9995WX": {
+    "page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_threadripper_pro_9995wx",
+    "single": 131,
+    "multi": 10540
+   },
+   "Intel|COREULTRA5225": {
+    "page": "https://www.cpu-monkey.com/en/cpu-intel_core_ultra_5_225",
+    "single": 125,
+    "multi": 935
+   },
+   "Intel|COREULTRA5225F": {
+    "page": "https://www.cpu-monkey.com/en/cpu-intel_core_ultra_5_225f",
+    "single": 125,
+    "multi": 935
+   },
+   "Intel|COREULTRA5250KPLUS": {
+    "page": "https://www.cpu-monkey.com/en/cpu-intel_core_ultra_5_250k_plus",
+    "single": 140,
+    "multi": 1770
+   },
+   "Intel|COREULTRA7270KPLUS": {
+    "page": "https://www.cpu-monkey.com/en/cpu-intel_core_ultra_7_270k_plus",
+    "single": 144,
+    "multi": 2439
+   },
+   "Intel|COREULTRA9285K": {
+    "page": "https://www.cpu-monkey.com/en/cpu-intel_core_ultra_9_285k",
+    "single": 145,
+    "multi": 2416
+   },
+   "Intel|I314100": {
+    "page": "https://nanoreview.net/en/cpu/intel-core-i3-14100",
+    "single": 107,
+    "multi": 512
+   },
+   "Intel|I512400": {
+    "page": "https://www.cpu-monkey.com/en/cpu-intel_core_i5_12400",
+    "single": 102,
+    "multi": 701
+   },
+   "Intel|I514400": {
+    "page": "https://nanoreview.net/en/cpu/intel-core-i5-14400",
+    "single": 104,
+    "multi": 862
+   },
+   "Intel|I514400F": {
+    "page": "https://nanoreview.net/en/cpu/intel-core-i5-14400f",
+    "single": 105,
+    "multi": 927
+   },
+   "Intel|I714700": {
+    "page": "https://www.cpu-monkey.com/en/cpu-intel_core_i7_14700",
+    "single": 124,
+    "multi": 1712
+   }
+  }
+ }
+}

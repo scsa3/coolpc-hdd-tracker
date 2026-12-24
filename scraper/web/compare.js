@@ -1,7 +1,8 @@
 // 點開的詳細規格和勾選比較，主機板頁和 CPU 頁共用，接在 common.js 後面。
 // 每頁自己的 <script> 要定義：
 //   shopLines(items)  比較表最上面「原價屋寫的」那幾列：[[項目, 取值], ...]
-//   specLines(items)  AI 依原廠資料整理的規格：[[分類, [[項目, 取值], ...]], ...]；取到 null 是沒查到，空字串是沒有
+//   specLines(items)  AI 依原廠資料整理的規格：[[分類, [[項目, 取值], ...]], ...]；取到 null 是沒查到，空字串是沒有。
+//                     分類後面多放一個 true 的，不是 AI 整理的，比較表不標 AI
 // 最後在 start() 後面呼叫 startCompare({ unit, blank, more, noSource })：
 //   unit 是量詞（張、顆）；blank(d) 是 null 要顯示的字；more(d) 是詳細規格下面要多放的 HTML；
 //   noSource(d) 是比較表的「規格來源」沒有網址時要顯示的字。
@@ -48,9 +49,9 @@ function drawCompare() {
   $("cmptable").style.minWidth = 104 + items.length * 128 + "px";
   $("cmptable").innerHTML = `<colgroup><col style="width:${innerWidth > 760 ? 170 : 104}px"></colgroup>
 <thead><tr><th></th>${items.map(d => `<th scope="col">${esc(d.b)} ${esc(d.m)}<span class="now"><span class="cur">NT$</span> ${money(d.p)}</span></th>`).join("")}</tr></thead>
-${[["原價屋寫的", shopLines(items)], ...specLines(items)].map(([title, lines], at) => {
+${[["原價屋寫的", shopLines(items)], ...specLines(items)].map(([title, lines, plain], at) => {
     const rows = lines.map(row).join("");
-    return `<tbody><tr class="sect${/class="(diff)?"/.test(rows) ? "" : " same"}"><th colspan="${items.length + 1}">${title}${at ? ` <b class="aib">AI</b>` : ""}</th></tr>${rows}</tbody>`;
+    return `<tbody><tr class="sect${/class="(diff)?"/.test(rows) ? "" : " same"}"><th colspan="${items.length + 1}">${title}${at && !plain ? ` <b class="aib">AI</b>` : ""}</th></tr>${rows}</tbody>`;
   }).join("")}
 <tbody><tr><th scope="row">規格來源</th>${items.map(d => `<td>${sourceHtml(d.ai) || COMPARE.noSource(d)}</td>`).join("")}</tr></tbody>`;
   $("cmptable").classList.toggle("only", $("cmponly").checked);

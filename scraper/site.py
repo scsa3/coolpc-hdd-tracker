@@ -131,9 +131,11 @@ def mb_page(offers: Iterable[MbOffer], specs: dict, full: dict, day: str) -> str
     return _fill("mb.html", data, day, COMPARE)
 
 
-def cpu_page(offers: Iterable[CpuOffer], specs: dict, boards: Iterable[MbOffer], day: str) -> str:
+def cpu_page(offers: Iterable[CpuOffer], specs: dict, bench: dict, boards: Iterable[MbOffer], day: str) -> str:
     """CPU 頁，沒有走勢圖。offers 不含主機板、套餐（cpu.single_cpus）。specs 是 data/cpu_products.json 的內容
-    （AI 查到的規格），放在每筆的 "ai" 欄。boards 是當天的主機板，用來列出可以搭的（"mb" 欄）。"""
+    （AI 查到的規格），放在每筆的 "ai" 欄。bench 是 data/cpu_bench.json 的跑分："cb" 欄是 Cinebench（s 單核、m 多核、q 來源網址），
+    "bn" 欄是 Blender（s 分數、n 測試次數、q Blender 用的名稱）。
+    boards 是當天的主機板，用來列出可以搭的（"mb" 欄）。"""
     boards = list(boards)
     data = [
         {
@@ -143,11 +145,18 @@ def cpu_page(offers: Iterable[CpuOffer], specs: dict, boards: Iterable[MbOffer],
             "p": o.price, "lp": o.list_price, "v": o.variant, "f": o.flags,
             "x": o.raw_text.rsplit(", $", 1)[0],  # 搜尋用：條目原文
             "ai": _cpu_ai(specs.get(o.model)),
+            "cb": _score(bench, "cinebench", o.model, s="single", m="multi", q="page"),
+            "bn": _score(bench, "blender", o.model, s="score", n="runs", q="name"),
             "mb": _matching_boards(o, specs.get(o.model), boards),
         }
         for o in offers
     ]
     return _fill("cpu.html", data, day, COMPARE)
+
+
+def _score(bench: dict, test: str, model: str, **fields: str) -> Optional[dict]:
+    found = bench.get(test, {}).get("scores", {}).get(model)
+    return found and {short: found[name] for short, name in fields.items()}
 
 
 def _matching_boards(offer: CpuOffer, spec: Optional[dict], boards: List[MbOffer]) -> Optional[dict]:

@@ -33,6 +33,7 @@ SSD_PATH = Path("data/ssd_products.json")
 MB_PATH = Path("data/mb_products.json")
 MB_FULL_PATH = Path("data/mb_full_specs.json")  # 第一批主機板的完整規格，不會自動更新
 CPU_PATH = Path("data/cpu_products.json")
+CPU_BENCH_PATH = Path("data/cpu_bench.json")  # CPU 跑分，不會自動更新
 MB_CLOSED = ("GIGABYTE", "MSI")  # 官網擋自動查詢的主機板品牌：不查規格，網頁上也不顯示
 API_URL = "https://api.openai.com/v1/responses"
 MODEL = "gpt-6-luna"

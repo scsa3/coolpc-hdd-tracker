@@ -83,7 +83,7 @@ class SiteTest(unittest.TestCase):
     def test_every_page_links_to_the_others(self) -> None:
         pages = {"./": site.hdd_page([], {}, {}, "2026-12-15"), "ssd.html": site.ssd_page([], {}, {}, "2026-12-15"),
                  "ram.html": site.ram_page([], {}, "2026-12-15"), "mb.html": site.mb_page([], {}, {}, "2026-12-15"),
-                 "cpu.html": site.cpu_page([], {}, [], "2026-12-15"), "history.html": site.history_page({}, {}, "2026-12-15")}
+                 "cpu.html": site.cpu_page([], {}, {}, [], "2026-12-15"), "history.html": site.history_page({}, {}, "2026-12-15")}
         for own, html in pages.items():
             tabs = re.search(r'<nav class="tabs".*?</nav>', html).group(0)
             self.assertEqual(re.findall(r'href="([^"]+)"', tabs), list(pages))
@@ -181,7 +181,10 @@ class SiteTest(unittest.TestCase):
         page = fetch.load_snapshot(FIXTURE)
         offers = cpu.single_cpus(cpu.parse_line(o.group, o.text) for o in extract.cpu_products(page))
         spec = {"cores": 6, "sata": 0, "igpu": "", "tjmax_c": None, "chipsets": ["B550"], "notes": "", "sources": ["https://example.com/spec"]}
-        html = site.cpu_page(offers, {"AMD|R55600X": spec}, [], "2026-12-15")
+        html = site.cpu_page(offers, {"AMD|R55600X": spec}, {
+            "blender": {"scores": {"AMD|R55600X": {"name": "AMD Ryzen 5 5600X 6-Core Processor", "score": 151.2, "runs": 244}}},
+            "cinebench": {"scores": {"AMD|R55600X": {"page": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_5_5600x", "single": 94, "multi": 639}}},
+        }, [], "2026-12-15")
 
         data = json.loads(re.search(r"const DATA = (\[.*?\]);\n", html, re.S).group(1))
         self.assertEqual([d["p"] for d in data], [o.price for o in offers])
@@ -190,16 +193,36 @@ class SiteTest(unittest.TestCase):
         # 0 和空字串是原廠寫沒有，要留著；None 是原廠沒寫，不放
         self.assertEqual(found["ai"], {"cores": 6, "sata": 0, "igpu": "", "chipsets": ["B550"], "no": "", "src": "https://example.com/spec"})
         self.assertEqual([d["m"] for d in data if d["ai"]], ["R5 5600X"])  # 還沒查的就是 None
+        self.assertEqual({d["m"]: d["bn"] for d in data if d["bn"]}, {"R5 5600X": {"s": 151.2, "n": 244, "q": "AMD Ryzen 5 5600X 6-Core Processor"}})
+        self.assertEqual({d["m"]: d["cb"] for d in data if d["cb"]}, {"R5 5600X": {"s": 94, "m": 639, "q": "https://www.cpu-monkey.com/en/cpu-amd_ryzen_5_5600x"}})
         self.assertIsNone(next(d for d in data if d["m"] == "R5 9600X")["mb"])  # 沒有支援名單，不能說可以搭哪些
         for word in ("{{DATE}}", "{{VERSION}}", "/*DATA*/", "/*STYLE*/", "/*COMMON*/", "/*COMPARE", "走勢", "Trend(", "sparkHtml"):
             self.assertNotIn(word, html)
+
+    def test_first_batch_of_cpu_scores(self) -> None:
+        root = Path(__file__).parents[1]
+        bench = json.loads((root / catalog.CPU_BENCH_PATH).read_text(encoding="utf-8"))
+        specs = json.loads((root / catalog.CPU_PATH).read_text(encoding="utf-8"))
+        blender, cinebench = bench["blender"], bench["cinebench"]
+        # 換版本的話，網頁上寫的「Blender 4.5」、「Cinebench 2024」和連結也要改
+        self.assertEqual((blender["version"], cinebench["version"]), ("4.5.0", "2024"))
+        self.assertGreaterEqual(len(blender["scores"]), 35)
+        self.assertEqual(cinebench["scores"].keys(), blender["scores"].keys())
+        for key, found in cinebench["scores"].items():
+            self.assertIn(key, specs)
+            self.assertRegex(found["page"], r"^https://(www\.cpu-monkey\.com/en/cpu-(amd|intel)_[a-z0-9_]+|nanoreview\.net/en/cpu/(amd|intel)-[a-z0-9-]+)$")
+            self.assertTrue(50 < found["single"] < 300 and found["multi"] > found["single"] * 3, key)
+        for key, found in blender["scores"].items():
+            self.assertIn(key, specs)
+            self.assertTrue(found["name"].startswith(key.split("|")[0]), key)
+            self.assertTrue(30 < found["score"] < 5000 and found["runs"] > 0, key)
 
     def test_matching_boards_need_a_supported_chipset_not_just_the_socket(self) -> None:
         page = fetch.load_snapshot(FIXTURE)
         boards = mb.single_boards(mb.parse_line(o.group, o.text) for o in extract.mb_products(page))
         offers = cpu.single_cpus(cpu.parse_line(o.group, o.text) for o in extract.cpu_products(page))
         specs = json.loads((Path(__file__).parent.parent / "data" / "cpu_products.json").read_text(encoding="utf-8"))
-        html = site.cpu_page(offers, specs, boards, "2026-12-15")
+        html = site.cpu_page(offers, specs, {}, boards, "2026-12-15")
         found = {d["m"]: d["mb"] for d in json.loads(re.search(r"const DATA = (\[.*?\]);\n", html, re.S).group(1))}
 
         # 3400G 是 AM4 腳位，但是 AMD 沒有把 A520、B550 列進支援名單，原價屋又只賣這兩種

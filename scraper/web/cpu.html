@@ -12,9 +12,10 @@
 /*COMPARE_STYLE*/
 .c-name { width: 268px; }
 .use { font-weight: 600; }
-.c-core, .c-clock, .c-arch, .c-cache, .c-watt { white-space: nowrap; }
+.c-core, .c-clock, .c-arch, .c-cache, .c-watt, .c-bench, .c-value { white-space: nowrap; }
 td .small { margin-top: 2px; }
 .c-gpu .small { max-width: 150px; }
+.whole { white-space: nowrap; }
 /* 詳細規格一列三塊，字比較長的可以換行 */
 .spec { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .spec dt { flex: 0 0 auto; }
@@ -24,7 +25,7 @@ td .small { margin-top: 2px; }
   .spec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
-  td.c-core, td.c-clock, td.c-arch, td.c-cache, td.c-watt, td.c-gpu { display: none; }
+  td.c-core, td.c-clock, td.c-arch, td.c-cache, td.c-watt, td.c-gpu, td.c-bench, td.c-value { display: none; }
   .c-name { width: auto; }
   .flabel { flex-basis: 3.6em; padding-top: 6px; }
   .frow:has(> .chips) { flex-wrap: nowrap; align-items: flex-start; }
@@ -54,8 +55,14 @@ td .small { margin-top: 2px; }
         <select id="sort">
           <option value="price:1">價格：低到高</option>
           <option value="price:-1">價格：高到低</option>
+          <option value="value:-1">CP 值：高到低</option>
+          <option value="value:1">CP 值：低到高</option>
           <option value="name:1">名稱：A 到 Z</option>
           <option value="name:-1">名稱：Z 到 A</option>
+          <option value="bench:-1">多核跑分：高到低</option>
+          <option value="bench:1">多核跑分：低到高</option>
+          <option value="single:-1">單核跑分：高到低</option>
+          <option value="single:1">單核跑分：低到高</option>
           <option value="core:-1">核心數：多到少</option>
           <option value="core:1">核心數：少到多</option>
           <option value="clock:-1">最高時脈：高到低</option>
@@ -88,7 +95,7 @@ td .small { margin-top: 2px; }
     <div class="tablewrap">
       <table id="table">
         <thead>
-          <tr class="group"><td colspan="4"></td><th colspan="4" scope="colgroup"><span>AI 依原廠資料整理</span></th><td></td></tr>
+          <tr class="group"><td colspan="4"></td><th colspan="4" scope="colgroup"><span>AI 依原廠資料整理</span></th><th colspan="2" scope="colgroup"><span>Cinebench 2024</span></th><td></td></tr>
           <tr>
             <th scope="col" data-sort="name"><button type="button">CPU<span class="arrow"></span></button></th>
             <th scope="col">腳位</th>
@@ -98,6 +105,8 @@ td .small { margin-top: 2px; }
             <th scope="col" data-sort="cache"><button type="button">L3 快取<span class="arrow"></span></button></th>
             <th scope="col" data-sort="watt"><button type="button">功耗<span class="arrow"></span></button></th>
             <th scope="col">內顯</th>
+            <th scope="col" data-sort="bench"><button type="button">跑分<span class="arrow"></span></button></th>
+            <th scope="col" data-sort="value" title="每一千元買到幾分多核跑分"><button type="button">CP 值<span class="arrow"></span></button></th>
             <th scope="col" class="num" data-sort="price"><button type="button">價格<span class="arrow"></span></button></th>
           </tr>
         </thead>
@@ -123,7 +132,9 @@ td .small { margin-top: 2px; }
     <p>虛線框裡的規格（架構、快取、功耗、內顯和點開的詳細規格）是 AI 依原廠網站整理的，跟原價屋無關，可能有誤，買之前請點「來源」確認。寫「原廠沒寫」的是原廠的規格頁沒有提到。Intel 的架構列的是開發代號。</p>
     <p>詳細規格裡的「可搭主機板」是腳位一樣、晶片組也在原廠支援名單裡的主機板，只算原價屋現在有賣的。腳位一樣不一定能搭。比較舊的主機板可能要先更新 BIOS 才認得新的 CPU，買之前請查主機板的支援清單。</p>
     <p>勾選型號前面的方框可以比較規格，最多四顆；換篩選條件或搜尋別的型號，勾過的會留著。</p>
-    <p>時脈、核心數不同廠牌、不同世代不能直接比快慢，這裡沒有放效能分數。功耗是原廠寫的 TDP，實際用電可能更高。</p>
+    <p>跑分是 Cinebench 2024 的成績，大字是多核，小字是單核，越高越快。取自 <a href="https://www.cpu-monkey.com/en/">CPU-Monkey</a>，它沒有的改用 <a href="https://nanoreview.net/en/">NanoReview</a>（2026 年 12 月查的），兩個網站的分數會有一點差。有些相近的型號分數一模一樣，可能不是每一顆都實測過。詳細規格裡另外有 Blender 4.5 算圖的成績，取自 <a href="https://opendata.blender.org/">Blender 公開資料</a>，是大家上傳成績的中位數，次數少的比較不準。玩遊戲的快慢不能只看跑分。</p>
+    <p>CP 值是每一千元買到幾分多核跑分，越高越划算，只看多核，沒有算主機板和記憶體的錢。</p>
+    <p>時脈、核心數不同廠牌、不同世代不能直接比快慢，要比請看跑分。功耗是原廠寫的 TDP，實際用電可能更高。</p>
     <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v{{VERSION}}">v{{VERSION}}</a>。</p>
   </footer>
 </div>
@@ -152,6 +163,7 @@ const either = (shop, d, name) => (shop !== null ? shop : d.ai && d.ai[name] !==
 const CORES = [["4", "4–6 核", 1, 7], ["8", "8–10 核", 7, 11], ["12", "12–16 核", 11, 17], ["18", "18–24 核", 17, 25], ["32", "32 核以上", 25, Infinity]];
 DATA.forEach(d => {
   d.core = either(d.co, d, "cores");
+  d.value = d.cb && Math.round(d.cb.m / d.p * 1000); // CP 值：每一千元買到幾分多核跑分
   d.gpu = d.ig !== null ? d.ig : d.ai && d.ai.igpu !== undefined ? d.ai.igpu !== "" : null;
   // 原廠寫的是盒裝有沒有附，散裝的只看原價屋怎麼寫
   d.cool = d.fan !== null ? d.fan : d.pk === "box" && d.ai && d.ai.cooler !== undefined ? d.ai.cooler !== "" : null;
@@ -176,8 +188,8 @@ const TEST = {
   cool: yesNo("cool"),
 };
 const maker = name => d => (d.ai && d.ai[name] !== undefined ? d.ai[name] : null);
-const SORT_KEY = { price: d => d.p, core: d => d.core, clock: d => either(d.hi, d, "boost_ghz"), cache: maker("l3_mb"), watt: maker("tdp_w") };
-const DEFAULT_DIR = { name: 1, price: 1, core: -1, clock: -1, cache: -1, watt: 1 };
+const SORT_KEY = { price: d => d.p, core: d => d.core, clock: d => either(d.hi, d, "boost_ghz"), cache: maker("l3_mb"), watt: maker("tdp_w"), bench: d => d.cb && d.cb.m, single: d => d.cb && d.cb.s, value: d => d.value };
+const DEFAULT_DIR = { name: 1, price: 1, core: -1, clock: -1, cache: -1, watt: 1, bench: -1, single: -1, value: -1 };
 
 // ---- AI 查的規格。ai 裡沒有的項目是原廠沒寫 ----
 const ADVICE = {
@@ -262,6 +274,11 @@ function specLines(items) {
       const own = maker(name)(d);
       return own && (list(own.filter(item => !items.every(other => (maker(name)(other) || []).includes(item)))) || "沒有別的");
     }];
+    lines.unshift(["跑分", [
+      ["Cinebench 2024 單核", d => (d.cb ? money(d.cb.s) : "沒查到")], ["Cinebench 2024 多核", d => (d.cb ? money(d.cb.m) : "沒查到")],
+      ["CP 值（每千元幾分）", d => (d.cb ? money(d.value) : "沒查到")],
+      ["Blender 4.5 算圖（多核）", d => (d.bn ? score(d) : "沒查到")], ["Blender 測試次數", d => (d.bn ? `${money(d.bn.n)} 次` : "沒查到")],
+    ], true]);
     lines.push(["技術（只列不是每顆都有的）", [extra("支援的技術", "features"), extra("原廠寫沒有的", "missing_features"), extra("指令集", "extensions")]]);
   }
   return lines;
@@ -287,7 +304,12 @@ function differences(d) {
     .filter(([, shop, name]) => shop !== null && maker(name)(d) !== null && shop !== maker(name)(d))
     .map(([label, shop, name, text = String]) => `${label}：原價屋寫 ${text(shop)}，原廠寫 ${text(maker(name)(d))}`);
 }
-// 詳細規格下面的長文字：可搭主機板、技術、指令集
+// 跑分（data/cpu_bench.json）越高越快：d.cb 是 Cinebench 2024 的單核 s、多核 m、來源網址 q，d.bn 是 Blender 4.5 算圖的成績
+const cbSource = page => (/^https:\/\//.test(page) ? `<a href="${esc(page)}" target="_blank" rel="noopener nofollow">${page.includes("//nanoreview.net/") ? "NanoReview" : "CPU-Monkey"}</a>` : "");
+const score = d => money(Math.round(d.bn.s));
+const benchUrl = d => "https://opendata.blender.org/benchmarks/query/?compute_type=CPU&blender_version=4.5.0&group_by=device_name&device_name=" + encodeURIComponent(d.bn.q);
+
+// 詳細規格下面的長文字：跑分、可搭主機板、技術、指令集
 function more(d) {
   const block = (title, html, cls = "") => (html ? `<p class="long${cls}"><b>${title}</b>${html}</p>` : "");
   const list = name => esc((maker(name)(d) || []).join("、"));
@@ -299,7 +321,10 @@ function more(d) {
     else boards += "這些晶片組的主機板，原價屋現在都沒有賣。";
     if (d.mb.no.length) boards += `${esc(d.mb.no.join("、"))} 也是 ${esc(d.so)} 腳位，但是 ${esc(d.b)} 沒有列進支援名單，所以沒算進來。主機板廠寫的可能不一樣，想搭的話先查那張主機板的 CPU 支援清單。`;
   }
-  return block("跟原價屋寫的不一樣", esc(differ.join("；")), " differ") + block("可搭主機板", boards)
+  return block("跟原價屋寫的不一樣", esc(differ.join("；")), " differ")
+    + block("Cinebench 2024", d.cb ? `單核 ${money(d.cb.s)}，多核 ${money(d.cb.m)}。${cbSource(d.cb.q)}` : "沒查到")
+    + block("Blender 跑分", d.bn ? `Blender 4.5 算圖 ${score(d)} 分，${money(d.bn.n)} 次測試的中位數。<a href="${esc(benchUrl(d))}" target="_blank" rel="noopener nofollow">Blender 公開資料</a>` : "")
+    + block("可搭主機板", boards)
     + block("支援的技術", list("features")) + block("原廠寫沒有的", list("missing_features")) + block("指令集", list("extensions"));
 }
 
@@ -328,8 +353,9 @@ function rowHtml(d, isLowest) {
   const cell = (name, main, note) => `<td class="${name}">${main ? `<span class="count">${main}</span>` : ""}${note ? `<span class="small">${note}</span>` : ""}</td>`;
   const blank = ai ? "原廠沒寫" : "沒查到";
 
-  const meta = [d.so, d.core && `${d.core} 核${threads ? ` ${threads} 緒` : ""}`, boost && "最高 " + ghz(boost)].filter(Boolean).join(" · ");
-  const brief = ai && [arch && esc(arch), l3 && `L3 ${l3} MB`, watt && watt + " W", igpu === null ? "" : igpu ? "有內顯" : "沒有內顯"].filter(Boolean).join(" · ");
+  const whole = text => `<span class="whole">${text}</span>`; // 手機上不要從一項的中間換行
+  const meta = [d.so, d.core && `${d.core} 核${threads ? ` ${threads} 緒` : ""}`, boost && "最高 " + ghz(boost), d.cb && "跑分 " + money(d.cb.m), d.cb && "單核 " + money(d.cb.s), d.cb && "CP 值 " + money(d.value)].filter(Boolean).map(esc).map(whole).join(" · ");
+  const brief = ai && [arch && esc(arch), l3 && `L3 ${l3} MB`, watt && watt + " W", igpu === null ? "" : igpu ? "有內顯" : "沒有內顯"].filter(Boolean).map(whole).join(" · ");
 
   let was = "";
   if (d.lp > d.p) was = `<span class="was"><s>${money(d.lp)}</s><span class="down">↓ ${money(d.lp - d.p)}</span></span>`;
@@ -346,7 +372,7 @@ function rowHtml(d, isLowest) {
 <td class="c-name"><div class="name">
   ${pickHtml(d)}
   <span class="l1"><span class="brand">${esc(d.b)}</span><span>${esc(d.m)}</span></span>
-  <span class="mmeta">${esc(meta)}</span>
+  <span class="mmeta">${meta}</span>
   ${brief ? `<span class="mmeta"><b class="aib">AI</b> ${brief}</span>` : ""}
   <span class="under">${ai ? `<button type="button" class="more-btn" aria-expanded="${OPEN.has(d)}">詳細規格</button>` : ""}${pack ? `<span>${pack}</span>` : ""}${pills.join("")}</span>
 </div></td>
@@ -357,6 +383,8 @@ ${arch ? cell("c-arch", esc(arch)) : cell("c-arch", "", blank)}
 ${l3 ? cell("c-cache", l3 + " MB", l2 ? `L2 ${l2} MB` : "") : cell("c-cache", "", blank)}
 ${watt ? cell("c-watt", watt + " W", peak ? `最高 ${peak} W` : "") : cell("c-watt", "", blank)}
 ${igpu ? cell("c-gpu", "有", esc(gpuName)) : cell("c-gpu", "", igpu === "" ? "沒有" : blank)}
+${d.cb ? cell("c-bench", money(d.cb.m), "單核 " + money(d.cb.s)) : cell("c-bench", "", "沒查到")}
+${d.cb ? cell("c-value", money(d.value), "") : cell("c-value", "", "沒查到")}
 <td class="c-price num price"><span class="now">${isLowest ? `<span class="low" title="${esc(d.so)} 腳位裡最便宜的">同腳位最低</span>` : ""}<span class="cur">NT$</span>${money(d.p)}</span>${was}</td>
 </tr>${ai ? sheetRow(d) : ""}`;
 }

@@ -152,6 +152,7 @@ def cmd_site(args: argparse.Namespace) -> int:
     mb_specs = json.loads(catalog.MB_PATH.read_text(encoding="utf-8")) if catalog.MB_PATH.exists() else {}
     mb_full = json.loads(catalog.MB_FULL_PATH.read_text(encoding="utf-8")) if catalog.MB_FULL_PATH.exists() else {}
     cpu_specs = json.loads(catalog.CPU_PATH.read_text(encoding="utf-8")) if catalog.CPU_PATH.exists() else {}
+    cpu_bench = json.loads(catalog.CPU_BENCH_PATH.read_text(encoding="utf-8")) if catalog.CPU_BENCH_PATH.exists() else {}
     ram_past = {d: offers for d, offers in history.daily_ram_offers(Path(args.dir)).items() if d < day}
     ram_series = history.changes({**ram_past, day: ram_offers})
     pages = {
@@ -160,7 +161,7 @@ def cmd_site(args: argparse.Namespace) -> int:
         "ssd.html": site.ssd_page(ssd_shown, ssd_specs, ssd_series, day),
         "ram.html": site.ram_page(ram_shown, ram_series, day),
         "mb.html": site.mb_page(mb_shown, mb_specs, mb_full, day),
-        "cpu.html": site.cpu_page(cpu_shown, cpu_specs, mb_shown, day),
+        "cpu.html": site.cpu_page(cpu_shown, cpu_specs, cpu_bench, mb_shown, day),
     }
     # 每一頁都做好才寫檔，中途出錯時不會有的新、有的舊
     folder = Path(args.output)
