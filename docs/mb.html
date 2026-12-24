@@ -448,7 +448,7 @@ tbody .sheet td { padding: 2px 10px 20px; }
     <p>勾選型號前面的方框可以比較規格，最多四張；換篩選條件或搜尋別的型號，勾過的會留著。</p>
     <p>「x16（跑 x4）」是插槽跟顯示卡用的一樣長，速度只有 x4。記憶體速度是原廠寫的最高值，通常要超頻。螢幕接孔要搭有內顯的 CPU 才能用。</p>
     <p>供電相數不同廠牌的算法不一樣，只能大略比較。保固寫「需註冊」的，要在期限內上原廠網站登錄才有這麼長。</p>
-    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v6.2.0">v6.2.0</a>。</p>
+    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v6.3.0">v6.3.0</a>。</p>
   </footer>
 </div>
 
@@ -635,7 +635,7 @@ const sourceHtml = ai => (ai && ai.src && /^https?:\/\//.test(ai.src) ? `<a href
 function sheetRow(d) {
   if (!OPEN.has(d)) return "";
   const line = ([label, pick]) => { const value = pick(d); return `<div><dt>${esc(label)}</dt><dd${value ? "" : ` class="none"`}>${esc(valueText(value, d))}</dd></div>`; };
-  return `<tr class="sheet"><td colspan="9"><div class="spec">
+  return `<tr class="sheet"><td colspan="${$("table").tHead.rows[1].cells.length}"><div class="spec">
 ${specLines([d]).map(([title, lines]) => `<section><h3>${title}</h3><dl>${lines.map(line).join("")}</dl></section>`).join("")}
 ${COMPARE.more(d)}<p><b class="aib">AI</b> 依原廠資料整理，可能有誤。${d.ai.no ? esc(d.ai.no) + "。" : ""}${sourceHtml(d.ai)}</p>
 </div></td></tr>`;
