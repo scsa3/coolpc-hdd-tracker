@@ -15,7 +15,7 @@
 .more-btn::after { content: "▾"; margin-left: 3px; }
 .more-btn[aria-expanded="true"]::after { content: "▴"; }
 .item { cursor: pointer; }
-.c-name { width: 290px; }
+.c-name { width: 314px; }
 .c-m2 { width: 142px; }
 thead th, tbody td { padding-left: 10px; padding-right: 10px; }
 /* AI 查的三欄：上面用虛線框起來，跟原價屋寫的欄位分開 */
@@ -25,6 +25,42 @@ thead .group span { display: block; text-align: center; font-size: 11px; line-he
 .c-m2 .small, .c-mem .small, .c-usb .small { margin-top: 2px; }
 .small i, .c-mem .small { font-style: normal; white-space: nowrap; }
 .aib { font-weight: 600; font-size: 10.5px; color: var(--surface); background: var(--muted); border-radius: 3px; padding: 0 5px; }
+/* 勾選比較 */
+.name { position: relative; padding-left: 28px; }
+thead th[data-sort="name"] { padding-left: 38px; }
+.pick { position: absolute; left: -10px; top: -8px; padding: 11px 10px; cursor: pointer; line-height: 0; }
+.pick input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); cursor: inherit; }
+.pick:has(input:disabled) { cursor: not-allowed; }
+.cmpbar {
+  position: sticky; bottom: 12px; z-index: 2; display: flex; align-items: center; gap: 10px 14px; padding: 10px 14px;
+  background: var(--surface); border: 1px solid var(--accent); border-radius: 10px; box-shadow: 0 4px 18px rgb(0 0 0 / 0.18); font-size: 14px;
+}
+.cmpbar .who { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 0; min-width: 0; }
+.cmpbar .chip { display: flex; gap: 6px; max-width: 230px; white-space: nowrap; }
+.cmpbar .chip span { overflow: hidden; text-overflow: ellipsis; }
+.cmpbar b { white-space: nowrap; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.plain { font: inherit; font-size: 13px; color: var(--accent); background: none; border: 0; padding: 6px 2px; cursor: pointer; white-space: nowrap; }
+.compare { width: min(1080px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.compare[open] { display: flex; flex-direction: column; }
+.compare::backdrop { background: rgb(0 0 0 / 0.5); }
+.compare header { display: flex; align-items: center; gap: 8px 18px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.compare h2 { margin: 0; font-size: 17px; }
+.compare header .btn { margin-left: auto; }
+.cmpwrap { overflow: auto; }
+.compare table { table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.compare th, .compare td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; white-space: normal; background: var(--surface); }
+.compare tbody tr:last-child td { border-bottom: 1px solid var(--line); }
+.compare thead th { position: sticky; top: 0; z-index: 1; font-size: 14px; color: var(--ink); }
+.compare thead .now { display: block; font-size: 16px; font-weight: 600; margin-top: 2px; }
+.compare tbody th { position: sticky; left: 0; font-weight: 400; color: var(--muted); font-size: 13px; }
+.compare thead th:first-child { left: 0; z-index: 2; }
+.compare tbody .sect th { font-size: 12px; font-weight: 600; background: var(--bg); padding: 6px 12px; }
+.compare tbody .diff td { font-weight: 600; background: var(--accent-soft); }
+.compare tbody td.none { font-weight: 400; color: var(--muted); }
+.compare tbody tr:hover td { background: var(--surface); }
+.compare tbody tr.diff:hover td { background: var(--accent-soft); }
+.compare .only .same { display: none; }
 /* 點開的詳細規格 */
 tbody tr:has(+ .sheet) td { border-bottom: 0; }
 tbody tr.sheet:hover td { background: none; }
@@ -71,6 +107,19 @@ tbody .sheet td { padding: 2px 10px 20px; }
   tbody tr.sheet { display: block; padding-top: 0; }
   tbody .sheet td { padding: 0; }
   .spec { padding: 12px; }
+  .cmpbar .who { display: none; }
+  .cmpbar b { flex: 1 1 auto; }
+  .compare { width: 100vw; height: 100dvh; max-height: none; border: 0; border-radius: 0; margin: 0; }
+  .compare header { flex-wrap: wrap; padding: 10px 12px; }
+  .compare header .btn { order: 1; }
+  .compare header .toggle { order: 2; flex-basis: 100%; }
+  /* 共用樣式在手機上把表格改成一塊一塊的，比較表要維持表格 */
+  .compare table { display: table; }
+  .compare thead { display: table-header-group; }
+  .compare tbody { display: table-row-group; }
+  .compare tbody tr { display: table-row; }
+  .compare tbody td { display: table-cell; }
+  .compare th, .compare td, .compare tbody td { padding: 8px; border-bottom: 1px solid var(--line); font-size: 13px; }
   .cols { border-top: 0; padding-top: 0; }
   .prow { grid-template-columns: 78px minmax(0, 1fr); gap: 7px; }
   .cols .chips { gap: 5px; }
@@ -162,15 +211,32 @@ tbody .sheet td { padding: 2px 10px 20px; }
     </div>
   </section>
 
+  <div class="cmpbar" id="cmpbar" hidden>
+    <b id="cmpcount" aria-live="polite"></b>
+    <div class="who" id="cmpwho"></div>
+    <button type="button" class="plain" id="cmpclear">全部取消</button>
+    <button type="button" class="btn" id="cmpopen">比較</button>
+  </div>
+
   <footer>
     <p>資料來源：<a href="https://www.coolpc.com.tw/evaluate.php">原價屋線上估價</a>，{{DATE}} 的報價，每天更新一次。價格以原價屋現場為準。</p>
     <p>晶片組、尺寸、網路、供電相數、保固是原價屋條目上寫的，沒寫的就不顯示。「同類最低」標的是同一種晶片組、同一代記憶體裡最便宜的。「主機板加 CPU」這類合購組合不列。</p>
     <p>虛線框裡的規格（M.2、記憶體、USB 和點開的詳細規格）是 AI 依原廠網站與說明書整理的，跟原價屋無關，可能有誤，買之前請點「來源」確認。</p>
+    <p>勾選型號前面的方框可以比較規格，最多四張；換篩選條件或搜尋別的型號，勾過的會留著。</p>
     <p>「x16（跑 x4）」是插槽跟顯示卡用的一樣長，速度只有 x4。記憶體速度是原廠寫的最高值，通常要超頻。螢幕接孔要搭有內顯的 CPU 才能用。</p>
     <p>供電相數不同廠牌的算法不一樣，只能大略比較。保固寫「需註冊」的，要在期限內上原廠網站登錄才有這麼長。</p>
     <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v{{VERSION}}">v{{VERSION}}</a>。</p>
   </footer>
 </div>
+
+<dialog class="compare" id="compare" aria-label="主機板比較">
+  <header>
+    <h2>主機板比較</h2>
+    <label class="toggle" for="cmponly"><input id="cmponly" type="checkbox">只看不一樣的</label>
+    <button type="button" class="btn" id="cmpclose">關閉</button>
+  </header>
+  <div class="cmpwrap"><table id="cmptable"></table></div>
+</dialog>
 
 <script>
 /*COMMON*/
@@ -253,31 +319,86 @@ function typeCText(ports) {
 }
 // "4.0 x16/x4" 是插槽長 x16、實際跑 x4
 const slotText = slot => "PCIe " + slot.replace(/ (x\d+)\/(x\d+)/, " $1（跑 $2）");
+// 快的排前面：先比 PCIe 版本，再比實際跑幾條
+const slotRank = slot => (parseFloat(slot) || 0) * 1000 + Number((slot.match(/\d+$/) || [0])[0]) * 10 + (slot.includes("/") ? 0 : 1);
+
+// 這幾張主機板要列的規格：[[分類, [[項目, 取值], ...]], ...]。取到 null 是沒查到，空字串是沒有
+function specLines(boards) {
+  const sum = boards.length > 1 ? " 總數" : "";
+  const many = (n, unit) => (n === null || n === undefined ? null : n ? n + " " + unit : "");
+  const get = pick => d => (d.ai ? pick(d.ai) : null);
+  const have = pick => boards.some(d => d.ai && pick(d.ai));
+  const slots = (key, label, text) => {
+    const kinds = [...new Set(boards.flatMap(d => (d.ai && d.ai[key]) || []))].sort((x, y) => slotRank(y) - slotRank(x));
+    const lines = kinds.map(kind => [text(kind), get(ai => ai[key] && many(ai[key].filter(slot => slot === kind).length, "條"))]);
+    // 只看一張時，有列出每一種就不用再寫總數
+    return boards.length > 1 || !kinds.length ? [[label, get(ai => ai[key] && many(ai[key].length, "條"))], ...lines] : lines;
+  };
+  const usb = USB.filter(([key]) => have(ai => ai.u && ai.u[key])).map(([key, label]) => [label, get(ai => ai.u && many(ai.u[key] || 0, "孔"))]);
+  if (boards.length > 1 || !usb.length) usb.unshift(["USB" + sum, get(ai => ai.u && many(total(ai.u), "孔"))]);
+  const video = [["HDMI", "hd"], ["DisplayPort", "dp"], ["VGA", "vg"], ["DVI", "dv"]].filter(([, key]) => have(ai => ai[key])).map(([label, key]) => [label, get(ai => many(ai[key], "個"))]);
+  if (have(ai => ai.cv)) video.push(["Type-C 可接螢幕", get(ai => (ai.cv === null ? null : ai.cv ? "有" : ""))]);
+  if (!video.length) video.push(["螢幕輸出", get(ai => ([ai.hd, ai.dp, ai.vg, ai.dv].includes(null) ? null : ""))]);
+  return [
+    ["硬碟與 SSD", [...slots("m2", "M.2" + sum, m2Slot), ["SATA", get(ai => many(ai.sa, "個"))]]],
+    ["擴充插槽", slots("pc", "PCIe" + sum, slotText)],
+    ["後方接孔", [...usb, ...video]],
+    ["記憶體與其他", [
+      ...(boards.length > 1 ? [["記憶體插槽", d => many((d.ai && d.ai.sl) || d.di, "條")]] : []),
+      ["記憶體上限", get(ai => many(ai.mx, "GB"))],
+      ["記憶體速度", get(ai => ai.sp && "最高 " + ai.sp)],
+      ["前置 Type-C", get(ai => many(ai.fc, "Gbps"))],
+      ["藍牙", d => (d.ai && d.ai.bt) || (d.wf ? null : "")],
+      ["免 CPU 更新 BIOS", get(ai => (ai.fb === null ? null : ai.fb ? "有" : ""))],
+    ]],
+  ];
+}
+const valueText = value => (value === null ? "沒查到" : value === "" ? "沒有" : value);
+const sourceHtml = ai => (ai && ai.src && /^https?:\/\//.test(ai.src) ? `<a href="${esc(ai.src)}" target="_blank" rel="noopener nofollow">來源${/\.pdf$/i.test(ai.src) ? "（PDF）" : ""}</a>` : "");
 
 function sheetRow(d) {
   if (!OPEN.has(d)) return "";
-  const ai = d.ai, none = text => `<dd class="none">${text}</dd>`, dd = text => `<dd>${esc(text)}</dd>`;
-  const line = (label, value) => `<div><dt>${esc(label)}</dt>${value}</div>`;
-  const known = (value, text) => (value === null ? none("沒查到") : value ? dd(text) : none("沒有"));
-  const list = (label, items, toLine) => (items && items.length ? items.map(toLine) : [line(label, known(items && items.length))]);
-  const block = (title, lines) => `<section><h3>${title}</h3><dl>${lines.join("")}</dl></section>`;
-  const video = [["HDMI", ai.hd], ["DisplayPort", ai.dp], ["VGA", ai.vg], ["DVI", ai.dv]].filter(([, n]) => n).map(([label, n]) => line(label, dd(n + " 個")));
-  if (ai.cv) video.push(line("Type-C 可接螢幕", dd("有")));
-  if (!video.length) video.push(line("螢幕輸出", none([ai.hd, ai.dp, ai.vg, ai.dv].includes(null) ? "沒查到" : "沒有")));
-  const src = ai.src && /^https?:\/\//.test(ai.src) ? `<a href="${esc(ai.src)}" target="_blank" rel="noopener nofollow">來源${/\.pdf$/i.test(ai.src) ? "（PDF）" : ""}</a>` : "";
+  const line = ([label, pick]) => { const value = pick(d); return `<div><dt>${esc(label)}</dt><dd${value ? "" : ` class="none"`}>${esc(valueText(value))}</dd></div>`; };
   return `<tr class="sheet"><td colspan="9"><div class="spec">
-${block("硬碟與 SSD", [...list("M.2", ai.m2 && tally(ai.m2), ([slot, n]) => line(m2Slot(slot), dd(n + " 條"))), line("SATA", known(ai.sa, ai.sa + " 個"))])}
-${block("擴充插槽", list("PCIe", ai.pc && tally(ai.pc), ([slot, n]) => line(slotText(slot), dd(n + " 條"))))}
-${block("後方接孔", [...list("USB", ai.u && USB.filter(([key]) => ai.u[key]), ([key, label]) => line(label, dd(ai.u[key] + " 孔"))), ...video])}
-${block("記憶體與其他", [
-    line("記憶體上限", known(ai.mx, ai.mx + " GB")),
-    line("記憶體速度", known(ai.sp, "最高 " + ai.sp)),
-    line("前置 Type-C", known(ai.fc, ai.fc + " Gbps")),
-    line("藍牙", ai.bt ? dd(ai.bt) : none(d.wf ? "沒查到" : "沒有")),
-    line("免 CPU 更新 BIOS", known(ai.fb, "有")),
-  ])}
-<p><b class="aib">AI</b> 依原廠資料整理，可能有誤。${ai.no ? esc(ai.no) + "。" : ""}${src}</p>
+${specLines([d]).map(([title, lines]) => `<section><h3>${title}</h3><dl>${lines.map(line).join("")}</dl></section>`).join("")}
+<p><b class="aib">AI</b> 依原廠資料整理，可能有誤。${d.ai.no ? esc(d.ai.no) + "。" : ""}${sourceHtml(d.ai)}</p>
 </div></td></tr>`;
+}
+
+// ---- 勾選比較 ----
+const PICKED = new Set(), MOST = 4; // 勾選的主機板；換篩選條件、搜尋別的型號都會留著
+function drawBar() {
+  $("cmpbar").hidden = !PICKED.size;
+  $("cmpcount").textContent = PICKED.size === 1 ? "已選 1 張，再選一張就能比" : `已選 ${PICKED.size} 張${PICKED.size === MOST ? "（最多）" : ""}`;
+  $("cmpwho").innerHTML = [...PICKED].map(d => `<button type="button" class="chip" data-at="${DATA.indexOf(d)}" title="取消勾選 ${esc(d.b)} ${esc(d.m)}"><span>${esc(d.m)}</span>✕</button>`).join("");
+  $("cmpopen").disabled = PICKED.size < 2;
+  document.querySelectorAll(".pick input").forEach(box => {
+    box.checked = PICKED.has(DATA[box.dataset.at]);
+    box.disabled = !box.checked && PICKED.size >= MOST;
+  });
+}
+function drawCompare() {
+  const boards = [...PICKED], text = value => value || "未標示";
+  const shop = [
+    ["晶片組", d => d.cs], ["腳位", d => socketText(d)], ["記憶體", d => "DDR" + d.g], ["尺寸", d => text(d.ff)],
+    ["有線網路", d => text(lanText(d.lan))], ["無線網路", d => text(wifiText(d.wf))], ["供電相數", d => text(d.ph)],
+    ["保固", d => (d.w ? `${d.w} 年${d.wr ? "（需註冊）" : ""}` : "未標示")],
+  ];
+  const row = ([label, pick]) => {
+    const values = boards.map(pick), known = new Set(values.filter(value => value !== null));
+    // 有一張沒查到時不能說一樣，所以「只看不一樣的」也會留著
+    const kind = known.size > 1 ? "diff" : values.includes(null) ? "" : "same";
+    return `<tr class="${kind}"><th scope="row">${esc(label)}</th>${values.map(value => `<td${value ? "" : ` class="none"`}>${esc(valueText(value))}</td>`).join("")}</tr>`;
+  };
+  $("cmptable").style.minWidth = 104 + boards.length * 128 + "px";
+  $("cmptable").innerHTML = `<colgroup><col style="width:${innerWidth > 760 ? 170 : 104}px"></colgroup>
+<thead><tr><th></th>${boards.map(d => `<th scope="col">${esc(d.b)} ${esc(d.m)}<span class="now"><span class="cur">NT$</span> ${money(d.p)}</span></th>`).join("")}</tr></thead>
+${[["原價屋寫的", shop], ...specLines(boards)].map(([title, lines], at) => {
+    const rows = lines.map(row).join("");
+    return `<tbody><tr class="sect${/class="(diff)?"/.test(rows) ? "" : " same"}"><th colspan="${boards.length + 1}">${title}${at ? ` <b class="aib">AI</b>` : ""}</th></tr>${rows}</tbody>`;
+  }).join("")}
+<tbody><tr><th scope="row">規格來源</th>${boards.map(d => `<td>${sourceHtml(d.ai) || "沒查到"}</td>`).join("")}</tr></tbody>`;
+  $("cmptable").classList.toggle("only", $("cmponly").checked);
 }
 
 function prepare(d) {
@@ -317,6 +438,7 @@ function rowHtml(d, isLowest) {
 
   return `<tr${ai ? ` class="item" data-at="${DATA.indexOf(d)}"` : ""}>
 <td class="c-name"><div class="name">
+  <label class="pick" title="勾選來比較，最多 ${MOST} 張"><input type="checkbox" data-at="${DATA.indexOf(d)}" aria-label="比較 ${esc(d.b)} ${esc(d.m)}"${PICKED.has(d) ? " checked" : PICKED.size >= MOST ? " disabled" : ""}></label>
   <span class="l1"><span class="brand">${esc(d.b)}</span><span>${esc(d.m)}</span></span>
   <span class="mmeta">${esc(meta)}</span>
   ${brief ? `<span class="mmeta"><b class="aib">AI</b> ${brief}</span>` : ""}
@@ -335,8 +457,23 @@ ${usb ? cell("c-usb", total(usb) + " 孔", typeCText(usb)) : cell("c-usb", "", "
 
 $("solo").closest("label").hidden = !DATA.some(d => d.v === "bundle"); // 現在沒有搭購價時，這個選項沒有作用
 start({ sort: "price", summary, peers: kindText });
+$("rows").addEventListener("change", event => {
+  const d = DATA[event.target.dataset.at];
+  if (!PICKED.delete(d)) PICKED.add(d);
+  drawBar();
+});
+$("cmpwho").addEventListener("click", event => {
+  const chip = event.target.closest(".chip");
+  if (chip) PICKED.delete(DATA[chip.dataset.at]);
+  drawBar();
+});
+$("cmpclear").addEventListener("click", () => { PICKED.clear(); drawBar(); });
+$("cmpopen").addEventListener("click", () => { drawCompare(); $("compare").showModal(); document.querySelector(".cmpwrap").scrollTo(0, 0); });
+$("cmpclose").addEventListener("click", () => $("compare").close());
+$("compare").addEventListener("click", event => { if (event.target === $("compare")) $("compare").close(); }); // 點旁邊的空白也能關
+$("cmponly").addEventListener("change", drawCompare);
 $("rows").addEventListener("click", event => {
-  const row = event.target.closest(".item");
+  const row = !event.target.closest(".pick") && event.target.closest(".item");
   if (!row || (String(getSelection()) && !event.target.closest(".more-btn"))) return; // 正在選字的時候不要開關
   const d = DATA[row.dataset.at];
   if (!OPEN.delete(d)) OPEN.add(d);
