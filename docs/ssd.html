@@ -359,7 +359,7 @@ tbody .past td { padding: 2px 12px 20px; }
     <p>價格、介面、容量、讀寫速度、保固，以及名稱旁實線框的顆粒、DRAM，都是原價屋條目上寫的；原價屋沒寫的就不顯示，沒標示不代表沒有。</p>
     <p>虛線框、標「AI」的顆粒、DRAM、寫入壽命（TBW）是 AI 依原廠網站與評測資料整理的，跟原價屋無關，可能有誤，請以原廠資料為準；可以點「來源」查看。兩者不一致時會標出來。</p>
     <p>歷史價格：2026/12/15 起是這個網站每天的紀錄，更早的取自<a href="https://web.archive.org/web/*/https://www.coolpc.com.tw/evaluate.php">網路檔案館</a>存下的原價屋估價頁，平均四天一份。</p>
-    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v6.3.0">v6.3.0</a>。</p>
+    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v6.4.0">v6.4.0</a>。</p>
   </footer>
 </div>
 
@@ -415,7 +415,7 @@ function matches(d) {
   if (state.pmin !== "" && d.p < Number(state.pmin)) return false;
   if (state.pmax !== "" && d.p > Number(state.pmax)) return false;
   if (state.q) {
-    const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+    const words = state.q.toLowerCase().replace(/\bzen\s+(?=\d)/g, "zen").split(/\s+/).filter(Boolean);
     if (!words.every(word => d.hay.includes(word))) return false;
   }
   return true;
