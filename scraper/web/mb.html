@@ -149,7 +149,7 @@
   <footer>
     <p>資料來源：<a href="https://www.coolpc.com.tw/evaluate.php">原價屋線上估價</a>，{{DATE}} 的報價，每天更新一次。價格以原價屋現場為準。</p>
     <p>晶片組、尺寸、網路、供電相數、保固是原價屋條目上寫的，沒寫的就不顯示。「同類最低」標的是同一種晶片組、同一代記憶體裡最便宜的。「主機板加 CPU」這類合購組合不列。</p>
-    <p>虛線框裡的規格（M.2、記憶體、USB 和點開的詳細規格）是 AI 依原廠網站與說明書整理的，跟原價屋無關，可能有誤，買之前請點「來源」確認。詳細規格列多少項看原廠寫了多少，技嘉和剛上架的主機板只有基本的幾項。</p>
+    <p>虛線框裡的規格（M.2、記憶體、USB 和點開的詳細規格）是 AI 依原廠網站與說明書整理的，跟原價屋無關，可能有誤，買之前請點「來源」確認。詳細規格列多少項看原廠寫了多少，剛上架的主機板只有基本的幾項。技嘉和微星的官網不給 AI 查，所以沒有這些規格。</p>
     <p>勾選型號前面的方框可以比較規格，最多四張；換篩選條件或搜尋別的型號，勾過的會留著。</p>
     <p>「x16（跑 x4）」是插槽跟顯示卡用的一樣長，速度只有 x4。記憶體速度是原廠寫的最高值，通常要超頻。螢幕接孔要搭有內顯的 CPU 才能用。</p>
     <p>供電相數不同廠牌的算法不一樣，只能大略比較。保固寫「需註冊」的，要在期限內上原廠網站登錄才有這麼長。</p>
@@ -250,7 +250,7 @@ const slotText = slot => "PCIe " + slot.replace(/ (x\d+)\/(x\d+)/, " $1（跑 $2
 // 快的排前面：先比 PCIe 版本，再比實際跑幾條
 const slotRank = slot => (parseFloat(slot) || 0) * 1000 + Number((slot.match(/\d+$/) || [0])[0]) * 10 + (slot.includes("/") ? 0 : 1);
 
-// 完整規格（d.fu，scraper/mb_detail.py 整理的）的項目。技嘉和之後新上架的沒有這些
+// 完整規格（d.fu，scraper/mb_detail.py 整理的）的項目。之後新上架的沒有這些
 const LINES = [
   ["網路與音效", [
     ["有線網路晶片", "lan"], ["無線網卡", "wm"], ["無線規格", "wx"], ["無線頻段", "wb"], ["無線網卡插槽", "ws"],
@@ -295,6 +295,7 @@ const more = d => (d.fu ? `<div class="texts">${[...SLOTS, ...LISTS].filter(([, 
 
 // 這幾張主機板要列的規格：[[分類, [[項目, 取值], ...]], ...]。取到 null 是沒查到，空字串是沒有
 function specLines(boards) {
+  if (!boards.some(d => d.ai)) return []; // 比的都是技嘉、微星
   const sum = boards.length > 1 ? " 總數" : "";
   const many = (n, unit) => (n === null || n === undefined ? null : n ? n + " " + unit : "");
   const get = pick => d => (d.ai ? pick(d.ai) : null);
@@ -319,7 +320,7 @@ function specLines(boards) {
       ["記憶體上限", get(ai => many(ai.mx, "GB"))],
       ["記憶體速度", get(ai => ai.sp && "最高 " + ai.sp)],
       ["前置 Type-C", get(ai => many(ai.fc, "Gbps"))],
-      ["藍牙", d => (d.ai && d.ai.bt) || (d.wf ? null : "")],
+      ["藍牙", d => (d.ai && d.ai.bt) || (d.wf || d.cl ? null : "")],
       ["免 CPU 更新 BIOS", get(ai => (ai.fb === null ? null : ai.fb ? "有" : ""))],
     ]],
     ...fullLines(boards),
@@ -354,6 +355,11 @@ function summary(list) {
   return `<span>最便宜：${shown.map(d => `${esc(d.so)} <strong>NT$ ${money(d.p)}</strong>`).join("、")}</span>`;
 }
 
+// 技嘉、微星（d.cl）的官網擋自動查詢，不放 AI 規格，點開只有這句話
+const CLOSED = "官網不給 AI 查";
+const blank = d => (d.cl ? "—" : "沒查到");
+const closedRow = d => (OPEN.has(d) ? `<tr class="sheet"><td colspan="9"><div class="spec"><p class="long">${CLOSED}</p></div></td></tr>` : "");
+
 function rowHtml(d, isLowest) {
   const lan = lanText(d.lan), wifi = wifiText(d.wf), years = d.w ? `${d.w} 年` : "";
   const ai = d.ai, m2 = ai && ai.m2, usb = ai && ai.u, slots = (ai && ai.sl) || d.di;
@@ -370,28 +376,28 @@ function rowHtml(d, isLowest) {
   if (d.bd) pills.push(`<span class="pill" title="原價屋條目寫的是「↓任搭${d.bd}↓」，要怎麼搭請看原價屋">任搭 ↓${money(d.bd)}</span>`);
   for (const flag of d.f) pills.push(`<span class="pill ${FLAG[flag] ? flag : ""}">${esc(FLAG[flag] || flag)}</span>`);
 
-  return `<tr${ai ? ` class="item" data-at="${DATA.indexOf(d)}"` : ""}>
+  return `<tr${ai || d.cl ? ` class="item" data-at="${DATA.indexOf(d)}"` : ""}>
 <td class="c-name"><div class="name">
   ${pickHtml(d)}
   <span class="l1"><span class="brand">${esc(d.b)}</span><span>${esc(d.m)}</span></span>
   <span class="mmeta">${esc(meta)}</span>
   ${brief ? `<span class="mmeta"><b class="aib">AI</b> ${brief}</span>` : ""}
-  <span class="under">${ai ? `<button type="button" class="more-btn" aria-expanded="${OPEN.has(d)}">詳細規格</button>` : ""}<span class="war">${years ? `保固 ${years}${d.wr ? "（需註冊）" : ""}` : "保固未標示"}</span>${pills.join("")}</span>
+  <span class="under">${ai || d.cl ? `<button type="button" class="more-btn" aria-expanded="${OPEN.has(d)}">詳細規格</button>` : ""}<span class="war">${years ? `保固 ${years}${d.wr ? "（需註冊）" : ""}` : "保固未標示"}</span>${pills.join("")}</span>
 </div></td>
 <td class="c-use"><span class="use">${esc(d.cs)}</span><span class="small">${esc(d.so)} · DDR${d.g}</span></td>
 <td class="c-size">${d.ff ? esc(d.ff) : `<span class="small">未標示</span>`}</td>
-${m2 ? cell("c-m2", m2.length ? m2.length + " 條" : "", m2.length ? m2Text(m2) : "沒有") : cell("c-m2", "", "沒查到")}
-${cell("c-mem", slots ? slots + " 條" : "", ai && ai.mx ? `最大 ${ai.mx} GB` : slots ? "上限沒查到" : "沒查到")}
-${usb ? cell("c-usb", total(usb) + " 孔", typeCText(usb)) : cell("c-usb", "", "沒查到")}
+${m2 ? cell("c-m2", m2.length ? m2.length + " 條" : "", m2.length ? m2Text(m2) : "沒有") : cell("c-m2", "", blank(d))}
+${cell("c-mem", slots ? slots + " 條" : "", ai && ai.mx ? `最大 ${ai.mx} GB` : !slots ? blank(d) : d.cl ? "" : "上限沒查到")}
+${usb ? cell("c-usb", total(usb) + " 孔", typeCText(usb)) : cell("c-usb", "", blank(d))}
 <td class="c-lan">${lan || `<span class="small">有線未標示</span>`}${wifi ? `<span class="small">${esc(wifi)}</span>` : ""}</td>
 <td class="c-power num" style="text-align:left">${d.ph ? esc(d.ph) : `<span class="small">未標示</span>`}</td>
 <td class="c-price num price"><span class="now">${isLowest ? `<span class="low" title="${esc(kindText(d))} 裡最便宜的">同類最低</span>` : ""}<span class="cur">NT$</span>${money(d.p)}</span>${was}</td>
-</tr>${ai ? sheetRow(d) : ""}`;
+</tr>${d.cl ? closedRow(d) : ai ? sheetRow(d) : ""}`;
 }
 
 $("solo").closest("label").hidden = !DATA.some(d => d.v === "bundle"); // 現在沒有搭購價時，這個選項沒有作用
 start({ sort: "price", summary, peers: kindText });
-startCompare({ unit: "張", more });
+startCompare({ unit: "張", blank, more, noSource: d => (d.cl ? CLOSED : "沒查到") });
 
 // 從 CPU 頁的「可搭主機板」連過來時，網址後面帶著 #chipset=B850,X870：只看這幾種晶片組
 function fromLink() {

@@ -33,6 +33,7 @@ SSD_PATH = Path("data/ssd_products.json")
 MB_PATH = Path("data/mb_products.json")
 MB_FULL_PATH = Path("data/mb_full_specs.json")  # 第一批主機板的完整規格，不會自動更新
 CPU_PATH = Path("data/cpu_products.json")
+MB_CLOSED = ("GIGABYTE", "MSI")  # 官網擋自動查詢的主機板品牌：不查規格，網頁上也不顯示
 API_URL = "https://api.openai.com/v1/responses"
 MODEL = "gpt-6-luna"
 
@@ -601,13 +602,13 @@ def update_ssd(offers: Iterable[SsdOffer], path: Path = SSD_PATH, limit: Optiona
 
 
 def update_mb(offers: Iterable[MbOffer], path: Path = MB_PATH, limit: Optional[int] = None) -> int:
-    """幫還不在主機板規格表裡的型號查規格。回傳這次新增了幾筆。"""
+    """幫還不在主機板規格表裡的型號查規格，MB_CLOSED 的品牌不查。回傳這次新增了幾筆。"""
     products = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     new = {}
     for offer in offers:
         if not offer.ok:
             continue  # 看不懂的品項由 parse --strict 回報
-        if offer.model not in products:
+        if offer.model not in products and offer.brand not in MB_CLOSED:
             new.setdefault(offer.model, offer)  # 同型號的搭購價只查一次
 
     todo = list(new.values())[:limit]

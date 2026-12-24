@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Union
 
 from . import __version__
-from .catalog import CPU_SPECS
+from .catalog import CPU_SPECS, MB_CLOSED
 from .cpu import CpuOffer
 from .hdd import HddOffer
 from .history import Key, Point
@@ -112,7 +112,9 @@ def ram_page(offers: Iterable[RamOffer], series: Dict[Key, List[Point]], day: st
 def mb_page(offers: Iterable[MbOffer], specs: dict, full: dict, day: str) -> str:
     """主機板頁，沒有走勢圖。offers 不含合購組合（mb.single_boards）。specs 是 data/mb_products.json 的內容
     （AI 查到的規格），放在每筆的 "ai" 欄，跟原價屋條目解析出的欄位分開。full 是 data/mb_full_specs.json 的內容
-    （第一批主機板的完整規格），整理過放在 "fu" 欄，只有點開詳細規格和比較時才看得到。"""
+    （第一批主機板的完整規格），整理過放在 "fu" 欄，只有點開詳細規格和比較時才看得到。
+
+    官網擋自動查詢的品牌（catalog.MB_CLOSED）兩份都不放，"cl" 是 True，網頁上只說明原因。"""
     data = [
         {
             "b": o.brand, "m": o.name, "pf": o.platform, "so": o.socket, "cs": o.chipset, "g": o.generation,
@@ -120,8 +122,9 @@ def mb_page(offers: Iterable[MbOffer], specs: dict, full: dict, day: str) -> str
             "ph": o.phases, "di": o.dimms, "w": o.warranty_years, "wr": o.warranty_register, "bd": o.bundle_discount,
             "p": o.price, "lp": o.list_price, "v": o.variant, "f": o.flags,
             "x": o.raw_text.rsplit(", $", 1)[0],  # 搜尋用：條目原文（含中文品牌名和「背插」「白」這類說明）
-            "ai": _mb_ai(specs.get(o.model)),
-            "fu": detail(full.get(o.model)),
+            "cl": o.brand in MB_CLOSED,
+            "ai": None if o.brand in MB_CLOSED else _mb_ai(specs.get(o.model)),
+            "fu": None if o.brand in MB_CLOSED else detail(full.get(o.model)),
         }
         for o in offers
     ]

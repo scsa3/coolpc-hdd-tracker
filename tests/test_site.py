@@ -159,12 +159,23 @@ class SiteTest(unittest.TestCase):
         self.assertEqual([board["ai"][k] for k in ("m2", "u", "mx", "sa", "src")],
                          [["4.0 x4", "3.0 x4"], {"a_5g": 4}, None, None, "https://example.com/spec"])  # 有網頁就不連 PDF
         self.assertEqual([d["m"] for d in data if d["ai"]], ["PRIME B760M-F D4-CSM"])  # 還沒查的就是 None
-        self.assertEqual({d["b"] for d in data if d["fu"]}, {"ASUS", "ASRock", "MSI"})  # 技嘉沒有完整規格
+        self.assertEqual({d["b"] for d in data if d["fu"]}, {"ASUS", "ASRock"})
         # 整理出來的每一項，網頁上都要有名稱，不然不會顯示
         names = set(re.findall(r'\["[^"]+", "(\w+)"', html[html.index("const LINES"):html.index("const full")]))
         self.assertEqual({name for d in data for name in d["fu"] or {}} - names, set())
         for word in ("{{DATE}}", "{{VERSION}}", "/*DATA*/", "/*STYLE*/", "/*COMMON*/", "/*COMPARE", "走勢", "Trend(", "sparkHtml"):  # 這一頁沒有走勢圖
             self.assertNotIn(word, html)
+
+    def test_no_ai_specs_for_brands_whose_site_blocks_robots(self) -> None:
+        offers = mb.single_boards(mb.parse_line(o.group, o.text) for o in extract.mb_products(fetch.load_snapshot(FIXTURE)))
+        root = Path(__file__).parents[1]
+        specs, full = (json.loads((root / path).read_text(encoding="utf-8")) for path in (catalog.MB_PATH, catalog.MB_FULL_PATH))
+        html = site.mb_page(offers, specs, full, "2026-12-15")
+        data = json.loads(re.search(r"const DATA = (\[.*?\]);\n", html, re.S).group(1))
+        self.assertEqual({d["b"] for d in data if d["cl"]}, {"GIGABYTE", "MSI"})
+        self.assertFalse([d["m"] for d in data if d["cl"] and (d["ai"] or d["fu"])])
+        self.assertGreater(sum(d["ai"] is not None for d in data if not d["cl"]), 100)  # 華碩、華擎照舊
+        self.assertIn("官網不給 AI 查", html)
 
     def test_cpu_page(self) -> None:
         page = fetch.load_snapshot(FIXTURE)

@@ -2,13 +2,14 @@
 // 每頁自己的 <script> 要定義：
 //   shopLines(items)  比較表最上面「原價屋寫的」那幾列：[[項目, 取值], ...]
 //   specLines(items)  AI 依原廠資料整理的規格：[[分類, [[項目, 取值], ...]], ...]；取到 null 是沒查到，空字串是沒有
-// 最後在 start() 後面呼叫 startCompare({ unit, blank, more })：
-//   unit 是量詞（張、顆）；blank(d) 是 null 要顯示的字；more(d) 是詳細規格下面要多放的 HTML。
+// 最後在 start() 後面呼叫 startCompare({ unit, blank, more, noSource })：
+//   unit 是量詞（張、顆）；blank(d) 是 null 要顯示的字；more(d) 是詳細規格下面要多放的 HTML；
+//   noSource(d) 是比較表的「規格來源」沒有網址時要顯示的字。
 // 每筆資料要有：b 品牌、m 型號、p 價格、ai（null 是還沒有規格；ai.no 備註、ai.src 來源網址）。
 
 const OPEN = new Set(); // 點開詳細規格的品項
 const PICKED = new Set(), MOST = 4; // 勾選的品項；換篩選條件、搜尋別的型號都會留著
-const COMPARE = { unit: "張", blank: () => "沒查到", more: () => "" };
+const COMPARE = { unit: "張", blank: () => "沒查到", more: () => "", noSource: () => "沒查到" };
 const valueText = (value, d) => (value === null ? COMPARE.blank(d) : value === "" ? "沒有" : value);
 const sourceHtml = ai => (ai && ai.src && /^https?:\/\//.test(ai.src) ? `<a href="${esc(ai.src)}" target="_blank" rel="noopener nofollow">來源${/\.pdf$/i.test(ai.src) ? "（PDF）" : ""}</a>` : "");
 
@@ -51,7 +52,7 @@ ${[["原價屋寫的", shopLines(items)], ...specLines(items)].map(([title, line
     const rows = lines.map(row).join("");
     return `<tbody><tr class="sect${/class="(diff)?"/.test(rows) ? "" : " same"}"><th colspan="${items.length + 1}">${title}${at ? ` <b class="aib">AI</b>` : ""}</th></tr>${rows}</tbody>`;
   }).join("")}
-<tbody><tr><th scope="row">規格來源</th>${items.map(d => `<td>${sourceHtml(d.ai) || "沒查到"}</td>`).join("")}</tr></tbody>`;
+<tbody><tr><th scope="row">規格來源</th>${items.map(d => `<td>${sourceHtml(d.ai) || COMPARE.noSource(d)}</td>`).join("")}</tr></tbody>`;
   $("cmptable").classList.toggle("only", $("cmponly").checked);
 }
 

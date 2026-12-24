@@ -243,12 +243,12 @@ class SsdCatalogTest(unittest.TestCase):
 
 
 AM5 = "AMD B850 ( AM5腳位 / DDR5 )"
-B850M_G = mb.parse_line(AM5, "｛微星 PRO B850M-G｝M-ATX/5G/註四年/2DIMM/7+2+1相, $3790 ◆ ★")
-B850M_G_BUNDLE = mb.parse_line(AM5, "【搭機價】｛微星 PRO B850M-G｝M-ATX/5G/註四年/2DIMM/7+2+1相, $3590 ◆ ★")
+B850M_X = mb.parse_line(AM5, "｛華擎 B850M-X｝M-ATX/5G/註四年/2DIMM/7+2+1相, $3790 ◆ ★")
+B850M_X_BUNDLE = mb.parse_line(AM5, "【搭機價】｛華擎 B850M-X｝M-ATX/5G/註四年/2DIMM/7+2+1相, $3590 ◆ ★")
 
-# 原廠規格表的內容（MSI PRO B850M-G）
+# 模擬 AI 查到的規格
 MB_GOOD = {
-    "found": True, "official_name": "PRO B850M-G", "chipset": "B850", "m2": ["5.0 x4", "4.0 x4"], "sata": 4,
+    "found": True, "official_name": "B850M-X", "chipset": "B850", "m2": ["5.0 x4", "4.0 x4"], "sata": 4,
     "memory_slots": 2, "memory_max_gb": 128, "memory_speed": 8200, "pcie": ["5.0 x16", "3.0 x1"],
     "rear_usb": {"c_80g": 0, "c_40g": 0, "c_20g": 0, "c_10g": 1, "c_5g": 0, "a_10g": 1, "a_5g": 0, "a_480m": 4},
     "front_usb_c": 5, "hdmi": 1, "displayport": 1, "vga": 0, "dvi": 0, "usb_c_video": False,
@@ -270,25 +270,31 @@ class MbCatalogTest(unittest.TestCase):
         self.path = Path(folder.name) / "data" / "mb_products.json"
 
     def test_same_board_is_looked_up_once(self) -> None:
-        self.assertEqual((B850M_G.chipset, B850M_G.dimms, B850M_G_BUNDLE.variant), ("B850", 2, "bundle"))
+        self.assertEqual((B850M_X.chipset, B850M_X.dimms, B850M_X_BUNDLE.variant), ("B850", 2, "bundle"))
         with mock.patch.object(catalog, "_post", return_value=mb_response()) as post:
-            self.assertEqual(catalog.update_mb([B850M_G, B850M_G_BUNDLE], self.path), 1)
-            self.assertEqual(catalog.update_mb([B850M_G], self.path), 0)
+            self.assertEqual(catalog.update_mb([B850M_X, B850M_X_BUNDLE], self.path), 1)
+            self.assertEqual(catalog.update_mb([B850M_X], self.path), 0)
         self.assertEqual(post.call_count, 1)
-        self.assertIn("PRO B850M-G", post.call_args[0][0]["input"])
-        saved = json.loads(self.path.read_text(encoding="utf-8"))["MSI|PROB850MG"]
+        self.assertIn("B850M-X", post.call_args[0][0]["input"])
+        saved = json.loads(self.path.read_text(encoding="utf-8"))["ASRock|B850MX"]
         self.assertEqual((saved["m2"], saved["usb_c_video"]), (["5.0 x4", "4.0 x4"], False))
         self.assertEqual(saved["rear_usb"], {"c_10g": 1, "a_10g": 1, "a_480m": 4})  # 沒有的種類不存
+
+    def test_brands_whose_site_blocks_robots_are_not_looked_up(self) -> None:
+        boards = [mb.parse_line(AM5, "｛%s B850M-X｝M-ATX/5G/註四年/2DIMM/7+2+1相, $3790 ◆ ★" % brand) for brand in ("技嘉", "微星")]
+        with mock.patch.object(catalog, "_post") as post:
+            self.assertEqual(catalog.update_mb(boards, self.path), 0)
+        post.assert_not_called()
 
     def test_wrong_board_is_rejected(self) -> None:
         for changes in ({"chipset": "B850E"}, {"chipset": "AMD X870"}, {"memory_slots": 4}, {"found": False}, {"sources": []},
                         {"m2": None, "memory_slots": None, "rear_usb": None, "hdmi": None}):
             with mock.patch.object(catalog, "_post", return_value=mb_response(**changes)):
                 with self.assertRaises(catalog.CatalogError, msg=changes):
-                    catalog.update_mb([B850M_G], self.path)
+                    catalog.update_mb([B850M_X], self.path)
         self.assertFalse(self.path.exists())
         with mock.patch.object(catalog, "_post", return_value=mb_response(chipset="AMD B850", rear_usb=None)):
-            self.assertEqual(catalog.update_mb([B850M_G], self.path), 1)  # 只有一項沒查到，其他照收
+            self.assertEqual(catalog.update_mb([B850M_X], self.path), 1)  # 只有一項沒查到，其他照收
 
     def test_first_batch_matches_the_shop_listings(self) -> None:
         saved = json.loads((ROOT / catalog.MB_PATH).read_text(encoding="utf-8"))
@@ -310,7 +316,7 @@ class MbCatalogTest(unittest.TestCase):
                         {"memory_speed": 82}, {"memory_max_gb": "128"}, {"bluetooth": "<b>"}, {"usb_c_video": 1}, {"bios_flashback": "yes"}):
             with mock.patch.object(catalog, "_post", return_value=mb_response(**changes)):
                 with self.assertRaises(catalog.CatalogError, msg=changes):
-                    catalog.lookup_mb(B850M_G)
+                    catalog.lookup_mb(B850M_X)
 
 
 RYZEN9 = "AMD Ryzen 9000 / AM5腳位"
