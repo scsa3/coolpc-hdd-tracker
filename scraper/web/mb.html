@@ -9,8 +9,33 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /*STYLE*/
-.name .bare .rec:first-child { margin-left: 0; }
-.name .bare:empty { display: none; }
+.under { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 3px; font-size: 12px; color: var(--muted); }
+.under .pill { font-size: 11.5px; padding: 0 7px; }
+.more-btn { font: inherit; font-size: 12px; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap; }
+.more-btn::after { content: "▾"; margin-left: 3px; }
+.more-btn[aria-expanded="true"]::after { content: "▴"; }
+.item { cursor: pointer; }
+.c-name { width: 290px; }
+.c-m2 { width: 142px; }
+thead th, tbody td { padding-left: 10px; padding-right: 10px; }
+/* AI 查的三欄：上面用虛線框起來，跟原價屋寫的欄位分開 */
+thead .group th { padding: 10px 10px 0; border: 0; }
+thead .group span { display: block; text-align: center; font-size: 11px; line-height: 1; border: 1px dashed var(--muted); border-bottom: 0; border-radius: 6px 6px 0 0; padding: 5px 0 4px; }
+.count { font-weight: 600; white-space: nowrap; }
+.c-m2 .small, .c-mem .small, .c-usb .small { margin-top: 2px; }
+.small i, .c-mem .small { font-style: normal; white-space: nowrap; }
+.aib { font-weight: 600; font-size: 10.5px; color: var(--surface); background: var(--muted); border-radius: 3px; padding: 0 5px; }
+/* 點開的詳細規格 */
+tbody tr:has(+ .sheet) td { border-bottom: 0; }
+tbody tr.sheet:hover td { background: none; }
+tbody .sheet td { padding: 2px 10px 20px; }
+.spec { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 28px; border: 1px dashed var(--muted); border-radius: 8px; padding: 14px 16px; }
+.spec h3 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.spec dl { margin: 0; font-size: 13px; }
+.spec dl div { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid var(--line); }
+.spec dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.spec dd.none { font-weight: 400; color: var(--muted); }
+.spec p { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--muted); }
 .use { font-weight: 600; }
 .c-size, .c-lan { white-space: nowrap; }
 /* 篩選區分左右兩欄：左邊一種腳位一列，右邊是其他條件 */
@@ -32,10 +57,20 @@
   .plat { padding-right: 0; }
   .rest { border-left: 0; border-top: 1px solid var(--line); padding: 14px 0 0; gap: 10px; }
 }
-.c-use .small, .c-lan .small, .c-power .small, .c-war .small { margin-top: 2px; white-space: nowrap; }
-.price .low { display: inline-block; font-size: 11px; font-weight: 600; color: var(--surface); background: var(--good); border-radius: 3px; padding: 0 5px; margin-right: 6px; vertical-align: 2px; }
+.c-use .small, .c-lan .small, .c-power .small { margin-top: 2px; white-space: nowrap; }
+.price .low { display: block; width: fit-content; margin: 0 0 3px auto; font-size: 11px; font-weight: 600; color: var(--surface); background: var(--good); border-radius: 3px; padding: 0 5px; }
+@media (max-width: 1000px) {
+  .spec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 760px) {
-  td.c-size, td.c-lan, td.c-power { display: none; }
+  td.c-size, td.c-lan, td.c-power, td.c-m2, td.c-mem, td.c-usb { display: none; }
+  .c-name { width: auto; }
+  thead th, tbody td { padding-left: 0; padding-right: 0; }
+  .more-btn { font-size: 13px; padding: 4px 0; }
+  tbody tr:has(+ .sheet) { border-bottom: 0; }
+  tbody tr.sheet { display: block; padding-top: 0; }
+  tbody .sheet td { padding: 0; }
+  .spec { padding: 12px; }
   .cols { border-top: 0; padding-top: 0; }
   .prow { grid-template-columns: 78px minmax(0, 1fr); gap: 7px; }
   .cols .chips { gap: 5px; }
@@ -44,7 +79,6 @@
   .rest .frow { flex-wrap: nowrap; align-items: flex-start; }
   .rest .frow:last-child { flex-wrap: wrap; align-items: center; }
   .rest .flabel { flex-basis: 3.2em; padding-top: 6px; }
-  .price .low { display: block; width: fit-content; margin: 0 0 3px auto; }
 }
 </style>
 </head>
@@ -70,6 +104,10 @@
           <option value="name:-1">名稱：Z 到 A</option>
           <option value="phase:-1">供電相數：多到少</option>
           <option value="phase:1">供電相數：少到多</option>
+          <option value="m2:-1">M.2 插槽：多到少</option>
+          <option value="m2:1">M.2 插槽：少到多</option>
+          <option value="usb:-1">後方 USB：多到少</option>
+          <option value="usb:1">後方 USB：少到多</option>
         </select>
       </div>
     </div>
@@ -102,15 +140,17 @@
     <div class="tablewrap">
       <table id="table">
         <thead>
+          <tr class="group"><td colspan="3"></td><th colspan="3" scope="colgroup"><span>AI 依原廠資料整理</span></th><td colspan="3"></td></tr>
           <tr>
             <th scope="col" data-sort="name"><button type="button">主機板<span class="arrow"></span></button></th>
             <th scope="col">晶片組</th>
             <th scope="col">尺寸</th>
+            <th scope="col" data-sort="m2"><button type="button">M.2 插槽<span class="arrow"></span></button></th>
+            <th scope="col">記憶體插槽</th>
+            <th scope="col" data-sort="usb"><button type="button">後方 USB<span class="arrow"></span></button></th>
             <th scope="col">網路</th>
             <th scope="col" data-sort="phase"><button type="button">供電相數<span class="arrow"></span></button></th>
-            <th scope="col">保固</th>
             <th scope="col" class="num" data-sort="price"><button type="button">價格<span class="arrow"></span></button></th>
-            <th scope="col">狀態</th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>
@@ -124,7 +164,9 @@
 
   <footer>
     <p>資料來源：<a href="https://www.coolpc.com.tw/evaluate.php">原價屋線上估價</a>，{{DATE}} 的報價，每天更新一次。價格以原價屋現場為準。</p>
-    <p>規格都是原價屋條目上寫的，沒寫的就不顯示；M.2 插槽數、USB 數量這些原價屋沒寫，請看原廠網站。「同類最低」標的是同一種晶片組、同一代記憶體裡最便宜的。「主機板加 CPU」這類合購組合不列。</p>
+    <p>晶片組、尺寸、網路、供電相數、保固是原價屋條目上寫的，沒寫的就不顯示。「同類最低」標的是同一種晶片組、同一代記憶體裡最便宜的。「主機板加 CPU」這類合購組合不列。</p>
+    <p>虛線框裡的規格（M.2、記憶體、USB 和點開的詳細規格）是 AI 依原廠網站與說明書整理的，跟原價屋無關，可能有誤，買之前請點「來源」確認。</p>
+    <p>「x16（跑 x4）」是插槽跟顯示卡用的一樣長，速度只有 x4。記憶體速度是原廠寫的最高值，通常要超頻。螢幕接孔要搭有內顯的 CPU 才能用。</p>
     <p>供電相數不同廠牌的算法不一樣，只能大略比較。保固寫「需註冊」的，要在期限內上原廠網站登錄才有這麼長。</p>
     <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v{{VERSION}}">v{{VERSION}}</a>。</p>
   </footer>
@@ -183,8 +225,60 @@ $("plats").innerHTML = PLATS.map(([block, chipsets]) => {
   return `<div class="prow" role="group" aria-label="${esc(block)}">${chip(block, block, " head")}<div class="chips">${chipsets.map(cs => chip(block + "|" + cs, cs, "")).join("")}</div></div>`;
 }).join("");
 const TEST = { plat: TEST_PLAT, wifi: { yes: d => d.wf !== null, 7: d => d.wf === "7", no: d => d.wf === null } };
-const SORT_KEY = { price: d => d.p, phase: d => d.phase };
-const DEFAULT_DIR = { name: 1, price: 1, phase: -1 };
+const SORT_KEY = { price: d => d.p, phase: d => d.phase, m2: d => d.ai && d.ai.m2 && d.ai.m2.length, usb: d => d.ai && d.ai.u && total(d.ai.u) };
+const DEFAULT_DIR = { name: 1, price: 1, phase: -1, m2: -1, usb: -1 };
+
+// ---- AI 查的規格，每一項都可能是 null（沒查到） ----
+const total = ports => Object.values(ports).reduce((sum, n) => sum + n, 0);
+const USB = [
+  ["c_80g", "Type-C 80 Gbps"], ["c_40g", "Type-C 40 Gbps"], ["c_20g", "Type-C 20 Gbps"], ["c_10g", "Type-C 10 Gbps"], ["c_5g", "Type-C 5 Gbps"],
+  ["a_10g", "Type-A 10 Gbps"], ["a_5g", "Type-A 5 Gbps"], ["a_480m", "Type-A 2.0"],
+];
+const OPEN = new Set(); // 點開詳細規格的主機板
+// 一樣的合起來數：["4.0 x4", "4.0 x4"] → [["4.0 x4", 2]]
+const tally = list => [...list.reduce((seen, item) => seen.set(item, (seen.get(item) || 0) + 1), new Map())];
+
+const m2Slot = slot => (slot === "SATA" ? "M.2 SATA" : "M.2 PCIe " + slot);
+function m2Text(m2) {
+  const kinds = tally(m2.map(slot => slot.split(" ")[0]));
+  if (m2.length === 1) return m2Slot(kinds[0][0]).slice(4);
+  if (kinds.length === 1) return "都是 " + kinds[0][0];
+  return kinds.map(([version, n], at) => `<i>${at ? "+ " : ""}${n} 條 ${version}</i>`).join(" ");
+}
+function typeCText(ports) {
+  const kinds = USB.filter(([key]) => key[0] === "c" && ports[key]);
+  if (!kinds.length) return "沒有 Type-C";
+  const fastest = kinds[0][0].slice(2).toUpperCase();
+  return `<i>Type-C ${kinds.reduce((sum, [key]) => sum + ports[key], 0)} 孔，</i><i>${kinds.length > 1 ? "最快 " : ""}${fastest}</i>`;
+}
+// "4.0 x16/x4" 是插槽長 x16、實際跑 x4
+const slotText = slot => "PCIe " + slot.replace(/ (x\d+)\/(x\d+)/, " $1（跑 $2）");
+
+function sheetRow(d) {
+  if (!OPEN.has(d)) return "";
+  const ai = d.ai, none = text => `<dd class="none">${text}</dd>`, dd = text => `<dd>${esc(text)}</dd>`;
+  const line = (label, value) => `<div><dt>${esc(label)}</dt>${value}</div>`;
+  const known = (value, text) => (value === null ? none("沒查到") : value ? dd(text) : none("沒有"));
+  const list = (label, items, toLine) => (items && items.length ? items.map(toLine) : [line(label, known(items && items.length))]);
+  const block = (title, lines) => `<section><h3>${title}</h3><dl>${lines.join("")}</dl></section>`;
+  const video = [["HDMI", ai.hd], ["DisplayPort", ai.dp], ["VGA", ai.vg], ["DVI", ai.dv]].filter(([, n]) => n).map(([label, n]) => line(label, dd(n + " 個")));
+  if (ai.cv) video.push(line("Type-C 可接螢幕", dd("有")));
+  if (!video.length) video.push(line("螢幕輸出", none([ai.hd, ai.dp, ai.vg, ai.dv].includes(null) ? "沒查到" : "沒有")));
+  const src = ai.src && /^https?:\/\//.test(ai.src) ? `<a href="${esc(ai.src)}" target="_blank" rel="noopener nofollow">來源${/\.pdf$/i.test(ai.src) ? "（PDF）" : ""}</a>` : "";
+  return `<tr class="sheet"><td colspan="9"><div class="spec">
+${block("硬碟與 SSD", [...list("M.2", ai.m2 && tally(ai.m2), ([slot, n]) => line(m2Slot(slot), dd(n + " 條"))), line("SATA", known(ai.sa, ai.sa + " 個"))])}
+${block("擴充插槽", list("PCIe", ai.pc && tally(ai.pc), ([slot, n]) => line(slotText(slot), dd(n + " 條"))))}
+${block("後方接孔", [...list("USB", ai.u && USB.filter(([key]) => ai.u[key]), ([key, label]) => line(label, dd(ai.u[key] + " 孔"))), ...video])}
+${block("記憶體與其他", [
+    line("記憶體上限", known(ai.mx, ai.mx + " GB")),
+    line("記憶體速度", known(ai.sp, "最高 " + ai.sp)),
+    line("前置 Type-C", known(ai.fc, ai.fc + " Gbps")),
+    line("藍牙", ai.bt ? dd(ai.bt) : none(d.wf ? "沒查到" : "沒有")),
+    line("免 CPU 更新 BIOS", known(ai.fb, "有")),
+  ])}
+<p><b class="aib">AI</b> 依原廠資料整理，可能有誤。${ai.no ? esc(ai.no) + "。" : ""}${src}</p>
+</div></td></tr>`;
+}
 
 function prepare(d) {
   d.ptb = d.p; // 主機板沒有容量，直接比價格
@@ -207,8 +301,10 @@ function summary(list) {
 
 function rowHtml(d, isLowest) {
   const lan = lanText(d.lan), wifi = wifiText(d.wf), years = d.w ? `${d.w} 年` : "";
-  const tags = d.di ? `<span class="rec" title="記憶體插槽數">${d.di} 條插槽</span>` : "";
-  const meta = [d.cs, d.so, "DDR" + d.g, d.ff, [lan, wifi].filter(Boolean).join(" + "), d.ph && d.ph + " 相", years && "保固 " + years].filter(Boolean).join(" · ");
+  const ai = d.ai, m2 = ai && ai.m2, usb = ai && ai.u, slots = (ai && ai.sl) || d.di;
+  const brief = ai && [m2 && `M.2 ${m2.length} 條`, ai.sl && `記憶體 ${ai.sl} 條`, usb && `後方 USB ${total(usb)} 孔`].filter(Boolean).join(" · ");
+  const cell = (name, count, note) => `<td class="${name}">${count ? `<span class="count">${count}</span>` : ""}<span class="small">${note}</span></td>`;
+  const meta = [d.cs, d.so, "DDR" + d.g, d.ff, [lan, wifi].filter(Boolean).join(" + "), d.ph && d.ph + " 相"].filter(Boolean).join(" · ");
 
   let was = "";
   if (d.lp > d.p) was = `<span class="was"><s>${money(d.lp)}</s><span class="down">↓ ${money(d.lp - d.p)}</span></span>`;
@@ -219,24 +315,34 @@ function rowHtml(d, isLowest) {
   if (d.bd) pills.push(`<span class="pill" title="原價屋條目寫的是「↓任搭${d.bd}↓」，要怎麼搭請看原價屋">任搭 ↓${money(d.bd)}</span>`);
   for (const flag of d.f) pills.push(`<span class="pill ${FLAG[flag] ? flag : ""}">${esc(FLAG[flag] || flag)}</span>`);
 
-  return `<tr>
+  return `<tr${ai ? ` class="item" data-at="${DATA.indexOf(d)}"` : ""}>
 <td class="c-name"><div class="name">
   <span class="l1"><span class="brand">${esc(d.b)}</span><span>${esc(d.m)}</span></span>
-  <span class="model bare">${tags}</span>
   <span class="mmeta">${esc(meta)}</span>
+  ${brief ? `<span class="mmeta"><b class="aib">AI</b> ${brief}</span>` : ""}
+  <span class="under">${ai ? `<button type="button" class="more-btn" aria-expanded="${OPEN.has(d)}">詳細規格</button>` : ""}<span class="war">${years ? `保固 ${years}${d.wr ? "（需註冊）" : ""}` : "保固未標示"}</span>${pills.join("")}</span>
 </div></td>
 <td class="c-use"><span class="use">${esc(d.cs)}</span><span class="small">${esc(d.so)} · DDR${d.g}</span></td>
 <td class="c-size">${d.ff ? esc(d.ff) : `<span class="small">未標示</span>`}</td>
+${m2 ? cell("c-m2", m2.length ? m2.length + " 條" : "", m2.length ? m2Text(m2) : "沒有") : cell("c-m2", "", "沒查到")}
+${cell("c-mem", slots ? slots + " 條" : "", ai && ai.mx ? `最大 ${ai.mx} GB` : slots ? "上限沒查到" : "沒查到")}
+${usb ? cell("c-usb", total(usb) + " 孔", typeCText(usb)) : cell("c-usb", "", "沒查到")}
 <td class="c-lan">${lan || `<span class="small">有線未標示</span>`}${wifi ? `<span class="small">${esc(wifi)}</span>` : ""}</td>
 <td class="c-power num" style="text-align:left">${d.ph ? esc(d.ph) : `<span class="small">未標示</span>`}</td>
-<td class="c-war num" style="text-align:left">${years ? years + (d.wr ? `<span class="small">需註冊</span>` : "") : `<span class="small">未標示</span>`}</td>
 <td class="c-price num price"><span class="now">${isLowest ? `<span class="low" title="${esc(kindText(d))} 裡最便宜的">同類最低</span>` : ""}<span class="cur">NT$</span>${money(d.p)}</span>${was}</td>
-<td class="c-status"><div class="pills">${pills.join("")}</div></td>
-</tr>`;
+</tr>${ai ? sheetRow(d) : ""}`;
 }
 
 $("solo").closest("label").hidden = !DATA.some(d => d.v === "bundle"); // 現在沒有搭購價時，這個選項沒有作用
 start({ sort: "price", summary, peers: kindText });
+$("rows").addEventListener("click", event => {
+  const row = event.target.closest(".item");
+  if (!row || (String(getSelection()) && !event.target.closest(".more-btn"))) return; // 正在選字的時候不要開關
+  const d = DATA[row.dataset.at];
+  if (!OPEN.delete(d)) OPEN.add(d);
+  render();
+  document.querySelector(`.item[data-at="${row.dataset.at}"] .more-btn`).focus({ preventScroll: true }); // 整張表重畫過，把焦點放回同一個按鈕
+});
 </script>
 </body>
 </html>

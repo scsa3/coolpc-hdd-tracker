@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scraper import catalog, hdd, ssd
+from scraper import catalog, extract, fetch, hdd, mb, ssd
 
 ROOT = Path(__file__).parent.parent
 NAS = "3.5吋 SATA3 NAS碟"
@@ -227,7 +227,7 @@ class SsdCatalogTest(unittest.TestCase):
         self.assertFalse(self.path.exists())  # 不合理的一筆都沒有存下來
 
     def test_saved_specs_would_all_be_accepted(self) -> None:
-        for path in (catalog.PATH, catalog.SSD_PATH):
+        for path in (catalog.PATH, catalog.SSD_PATH, catalog.MB_PATH):
             for key, spec in json.loads((ROOT / path).read_text(encoding="utf-8")).items():
                 for name, accepted in catalog.ACCEPTED.items():
                     if name in spec and spec.get("by") != "manual":  # 手動加的由人負責
@@ -240,6 +240,77 @@ class SsdCatalogTest(unittest.TestCase):
                     catalog.update_ssd([P310], self.path)
             self.assertIn("Crucial|P310|2000", str(caught.exception))
         self.assertFalse(self.path.exists())
+
+
+AM5 = "AMD B850 ( AM5腳位 / DDR5 )"
+B850M_G = mb.parse_line(AM5, "｛微星 PRO B850M-G｝M-ATX/5G/註四年/2DIMM/7+2+1相, $3790 ◆ ★")
+B850M_G_BUNDLE = mb.parse_line(AM5, "【搭機價】｛微星 PRO B850M-G｝M-ATX/5G/註四年/2DIMM/7+2+1相, $3590 ◆ ★")
+
+# 原廠規格表的內容（MSI PRO B850M-G）
+MB_GOOD = {
+    "found": True, "official_name": "PRO B850M-G", "chipset": "B850", "m2": ["5.0 x4", "4.0 x4"], "sata": 4,
+    "memory_slots": 2, "memory_max_gb": 128, "memory_speed": 8200, "pcie": ["5.0 x16", "3.0 x1"],
+    "rear_usb": {"c_80g": 0, "c_40g": 0, "c_20g": 0, "c_10g": 1, "c_5g": 0, "a_10g": 1, "a_5g": 0, "a_480m": 4},
+    "front_usb_c": 5, "hdmi": 1, "displayport": 1, "vga": 0, "dvi": 0, "usb_c_video": False,
+    "bluetooth": None, "bios_flashback": True,
+    "sources": ["https://www.msi.com/Motherboard/PRO-B850M-G/Specification"], "notes": "",
+}
+
+
+def mb_response(**changes) -> dict:
+    good = response()
+    good["output"][1]["content"][0]["text"] = json.dumps(dict(MB_GOOD, **changes))
+    return good
+
+
+class MbCatalogTest(unittest.TestCase):
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / "data" / "mb_products.json"
+
+    def test_same_board_is_looked_up_once(self) -> None:
+        self.assertEqual((B850M_G.chipset, B850M_G.dimms, B850M_G_BUNDLE.variant), ("B850", 2, "bundle"))
+        with mock.patch.object(catalog, "_post", return_value=mb_response()) as post:
+            self.assertEqual(catalog.update_mb([B850M_G, B850M_G_BUNDLE], self.path), 1)
+            self.assertEqual(catalog.update_mb([B850M_G], self.path), 0)
+        self.assertEqual(post.call_count, 1)
+        self.assertIn("PRO B850M-G", post.call_args[0][0]["input"])
+        saved = json.loads(self.path.read_text(encoding="utf-8"))["MSI|PROB850MG"]
+        self.assertEqual((saved["m2"], saved["usb_c_video"]), (["5.0 x4", "4.0 x4"], False))
+        self.assertEqual(saved["rear_usb"], {"c_10g": 1, "a_10g": 1, "a_480m": 4})  # 沒有的種類不存
+
+    def test_wrong_board_is_rejected(self) -> None:
+        for changes in ({"chipset": "B850E"}, {"chipset": "AMD X870"}, {"memory_slots": 4}, {"found": False}, {"sources": []},
+                        {"m2": None, "memory_slots": None, "rear_usb": None, "hdmi": None}):
+            with mock.patch.object(catalog, "_post", return_value=mb_response(**changes)):
+                with self.assertRaises(catalog.CatalogError, msg=changes):
+                    catalog.update_mb([B850M_G], self.path)
+        self.assertFalse(self.path.exists())
+        with mock.patch.object(catalog, "_post", return_value=mb_response(chipset="AMD B850", rear_usb=None)):
+            self.assertEqual(catalog.update_mb([B850M_G], self.path), 1)  # 只有一項沒查到，其他照收
+
+    def test_first_batch_matches_the_shop_listings(self) -> None:
+        saved = json.loads((ROOT / catalog.MB_PATH).read_text(encoding="utf-8"))
+        fields = set(catalog.MB_SCHEMA["required"]) - {"found", "chipset"}
+        for key, spec in saved.items():
+            self.assertEqual(fields - spec.keys(), set(), key)
+        page = fetch.load_snapshot(ROOT / "snapshots/2026/2026-12-22.html.gz")
+        offers = mb.single_boards(mb.parse_line(o.group, o.text) for o in extract.mb_products(page))
+        self.assertGreater(len(offers), 300)
+        for offer in offers:
+            self.assertIn(offer.model, saved)  # 少一張，每日排程就會花錢再查
+            if offer.dimms:
+                self.assertEqual(saved[offer.model]["memory_slots"], offer.dimms, offer.raw_text)
+
+    def test_only_sensible_counts_are_accepted(self) -> None:
+        for changes in ({"m2": ["PCIe 5.0"]}, {"m2": 2}, {"m2": ["5.0 x4"] * 11}, {"pcie": ["<b>"]}, {"sata": True}, {"sata": -1},
+                        {"rear_usb": {"a_10g": 13}}, {"rear_usb": {"a_10g": 0}}, {"rear_usb": {"<b>": 1}}, {"rear_usb": 5},
+                        {"front_usb_c": 3}, {"front_usb_c": True}, {"hdmi": 1.0}, {"displayport": "<b>"}, {"vga": 3},
+                        {"memory_speed": 82}, {"memory_max_gb": "128"}, {"bluetooth": "<b>"}, {"usb_c_video": 1}, {"bios_flashback": "yes"}):
+            with mock.patch.object(catalog, "_post", return_value=mb_response(**changes)):
+                with self.assertRaises(catalog.CatalogError, msg=changes):
+                    catalog.lookup_mb(B850M_G)
 
 
 if __name__ == "__main__":

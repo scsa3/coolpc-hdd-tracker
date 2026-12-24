@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       limit:
-        description: 硬碟、SSD 這次各最多查幾個新產品（測試用）
+        description: 硬碟、SSD、主機板這次各最多查幾個新產品（測試用）
         required: false
         default: ""
 
@@ -39,7 +39,7 @@ jobs:
       - name: 檢查硬碟、SSD、記憶體、主機板解析
         run: python -m scraper parse --strict
 
-      # 沒見過的硬碟型號、SSD 產品當場上網查規格；有查不到的，這一步會顯示失敗，紀錄印在輸出裡。
+      # 沒見過的硬碟型號、SSD 產品、主機板當場上網查規格；有查不到的，這一步會顯示失敗，紀錄印在輸出裡。
       - name: 查新產品規格
         if: ${{ !cancelled() && steps.fetch.outcome == 'success' }}
         env:

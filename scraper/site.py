@@ -1,4 +1,4 @@
-"""把當天的報價（和硬碟的產品規格表）合起來，產生單一檔案的比價網頁。
+"""把當天的報價和規格表合起來，產生單一檔案的比價網頁。
 
 網頁的檔案在 scraper/web/：hdd.html、ssd.html、ram.html、mb.html、history.html 是各頁的版面與欄位，
 style.css、common.js 是每一頁共用的樣式和篩選程式，trend.css、trend.js 是主機板頁以外共用的
@@ -103,8 +103,9 @@ def ram_page(offers: Iterable[RamOffer], series: Dict[Key, List[Point]], day: st
     return _fill("ram.html", data, day)
 
 
-def mb_page(offers: Iterable[MbOffer], day: str) -> str:
-    """主機板頁，沒有走勢圖。規格全部來自原價屋條目，沒有上網查的資料。offers 不含合購組合（mb.single_boards）。"""
+def mb_page(offers: Iterable[MbOffer], specs: dict, day: str) -> str:
+    """主機板頁，沒有走勢圖。offers 不含合購組合（mb.single_boards）。specs 是 data/mb_products.json 的內容
+    （AI 查到的規格），放在每筆的 "ai" 欄，跟原價屋條目解析出的欄位分開。"""
     data = [
         {
             "b": o.brand, "m": o.name, "pf": o.platform, "so": o.socket, "cs": o.chipset, "g": o.generation,
@@ -112,6 +113,7 @@ def mb_page(offers: Iterable[MbOffer], day: str) -> str:
             "ph": o.phases, "di": o.dimms, "w": o.warranty_years, "wr": o.warranty_register, "bd": o.bundle_discount,
             "p": o.price, "lp": o.list_price, "v": o.variant, "f": o.flags,
             "x": o.raw_text.rsplit(", $", 1)[0],  # 搜尋用：條目原文（含中文品牌名和「背插」「白」這類說明）
+            "ai": _mb_ai(specs.get(o.model)),
         }
         for o in offers
     ]
@@ -122,6 +124,19 @@ def _ai(spec):
     if spec is None:
         return None
     return {"nd": spec.get("nand"), "dr": spec.get("dram"), "tbw": spec.get("tbw"), "by": spec.get("by"), "src": (spec.get("sources") or [None])[0]}
+
+
+def _mb_ai(spec):
+    if spec is None:
+        return None
+    names = {
+        "m2": "m2", "sa": "sata", "pc": "pcie", "sl": "memory_slots", "mx": "memory_max_gb", "sp": "memory_speed",
+        "u": "rear_usb", "fc": "front_usb_c", "hd": "hdmi", "dp": "displayport", "vg": "vga", "dv": "dvi",
+        "cv": "usb_c_video", "bt": "bluetooth", "fb": "bios_flashback", "no": "notes",
+    }
+    # 有網頁就連網頁，只有 PDF 時才連 PDF
+    sources = sorted(spec.get("sources") or [], key=lambda url: url.lower().endswith(".pdf"))
+    return {**{short: spec.get(name) for short, name in names.items()}, "src": (sources or [None])[0]}
 
 
 def _fill(page: str, data: list, day: str, files: Dict[str, str] = SHARED) -> str:

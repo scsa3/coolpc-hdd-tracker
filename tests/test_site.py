@@ -82,7 +82,7 @@ class SiteTest(unittest.TestCase):
 
     def test_every_page_links_to_the_others(self) -> None:
         pages = {"./": site.hdd_page([], {}, {}, "2026-12-15"), "ssd.html": site.ssd_page([], {}, {}, "2026-12-15"),
-                 "ram.html": site.ram_page([], {}, "2026-12-15"), "mb.html": site.mb_page([], "2026-12-15"), "history.html": site.history_page({}, {}, "2026-12-15")}
+                 "ram.html": site.ram_page([], {}, "2026-12-15"), "mb.html": site.mb_page([], {}, "2026-12-15"), "history.html": site.history_page({}, {}, "2026-12-15")}
         for own, html in pages.items():
             tabs = re.search(r'<nav class="tabs".*?</nav>', html).group(0)
             self.assertEqual(re.findall(r'href="([^"]+)"', tabs), list(pages))
@@ -144,7 +144,9 @@ class SiteTest(unittest.TestCase):
 
     def test_mb_page(self) -> None:
         offers = mb.single_boards(mb.parse_line(o.group, o.text) for o in extract.mb_products(fetch.load_snapshot(FIXTURE)))
-        html = site.mb_page(offers, "2026-12-15")
+        spec = {"m2": ["4.0 x4", "3.0 x4"], "rear_usb": {"a_5g": 4}, "memory_max_gb": None,  # 沒查到的是 None，手動加的可能整項沒寫
+                "sources": ["https://example.com/manual.PDF", "https://example.com/spec"]}
+        html = site.mb_page(offers, {"ASUS|PRIMEB760MFD4CSM": spec}, "2026-12-15")
 
         data = json.loads(re.search(r"const DATA = (\[.*?\]);\n", html, re.S).group(1))
         self.assertEqual([d["p"] for d in data], [o.price for o in offers])
@@ -152,6 +154,9 @@ class SiteTest(unittest.TestCase):
         self.assertEqual([board[k] for k in ("b", "pf", "so", "cs", "g", "ff", "lan", "wf", "ph", "di", "w", "wr")],
                          ["ASUS", "Intel", "1700", "B760", 4, "M-ATX", [1], None, "8", 2, 4, True])
         self.assertIn("華碩", board["x"])  # 用中文品牌名也搜尋得到
+        self.assertEqual([board["ai"][k] for k in ("m2", "u", "mx", "sa", "src")],
+                         [["4.0 x4", "3.0 x4"], {"a_5g": 4}, None, None, "https://example.com/spec"])  # 有網頁就不連 PDF
+        self.assertEqual([d["m"] for d in data if d["ai"]], ["PRIME B760M-F D4-CSM"])  # 還沒查的就是 None
         for word in ("{{DATE}}", "{{VERSION}}", "/*DATA*/", "/*STYLE*/", "/*COMMON*/", "走勢", "Trend(", "sparkHtml"):  # 這一頁沒有走勢圖
             self.assertNotIn(word, html)
 

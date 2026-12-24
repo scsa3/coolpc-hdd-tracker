@@ -4,9 +4,9 @@
     python -m scraper parse [快照路徑]      解析快照裡的硬碟、SSD、記憶體和主機板（預設用最新的快照）
         -o 檔名                             把結果寫成 JSON
         --strict                            有任何一筆解析失敗就回傳非 0（給排程用）
-    python -m scraper catalog [快照路徑]    幫沒見過的硬碟型號、SSD 產品上網查規格，
-                                            寫進 data/products.json、data/ssd_products.json
-        --limit N                           硬碟、SSD 這次各最多查 N 個
+    python -m scraper catalog [快照路徑]    幫沒見過的硬碟型號、SSD 產品、主機板上網查規格，寫進
+                                            data/products.json、data/ssd_products.json、data/mb_products.json
+        --limit N                           硬碟、SSD、主機板這次各最多查 N 個
                                             需要環境變數 OPENAI_API_KEY；查不到的先跳過，最後回傳非 0
     python -m scraper site -o 資料夾 [快照路徑]  產生比價網頁：硬碟頁 index.html、SSD 頁 ssd.html、
                                             記憶體頁 ram.html、主機板頁 mb.html、硬碟歷史價格頁 history.html；
@@ -62,10 +62,11 @@ def cmd_catalog(args: argparse.Namespace) -> int:
     print("快照：%s" % path)
     hdd_offers = [hdd.parse_line(o.group, o.text) for o in extract.hdd_products(page)]
     errors = []
-    # 硬碟有查不到的，SSD 還是照查
+    # 前面的分類有查不到的，後面的還是照查
     for update, offers, table in (
         (catalog.update, hdd_offers, catalog.PATH),
         (catalog.update_ssd, _ssd_offers(page), catalog.SSD_PATH),
+        (catalog.update_mb, _mb_offers(page), catalog.MB_PATH),
     ):
         try:
             print("新增 %d 筆：%s" % (update(offers, limit=args.limit), table))
@@ -138,6 +139,7 @@ def cmd_site(args: argparse.Namespace) -> int:
     ssd_specs = json.loads(catalog.SSD_PATH.read_text(encoding="utf-8")) if catalog.SSD_PATH.exists() else {}
     ssd_past = {d: offers for d, offers in history.daily_ssd_offers(Path(args.dir)).items() if d < day}
     ssd_series = history.changes({**ssd_past, day: ssd_offers})
+    mb_specs = json.loads(catalog.MB_PATH.read_text(encoding="utf-8")) if catalog.MB_PATH.exists() else {}
     ram_past = {d: offers for d, offers in history.daily_ram_offers(Path(args.dir)).items() if d < day}
     ram_series = history.changes({**ram_past, day: ram_offers})
     pages = {
@@ -145,7 +147,7 @@ def cmd_site(args: argparse.Namespace) -> int:
         "history.html": site.history_page(series, history.latest(days), day),
         "ssd.html": site.ssd_page(ssd_shown, ssd_specs, ssd_series, day),
         "ram.html": site.ram_page(ram_shown, ram_series, day),
-        "mb.html": site.mb_page(mb_shown, day),
+        "mb.html": site.mb_page(mb_shown, mb_specs, day),
     }
     # 每一頁都做好才寫檔，中途出錯時不會有的新、有的舊
     folder = Path(args.output)
@@ -194,9 +196,9 @@ def main() -> int:
     parse.add_argument("--strict", action="store_true", help="有解析失敗就回傳非 0")
     parse.set_defaults(run=cmd_parse)
 
-    lookup = commands.add_parser("catalog", help="幫沒見過的硬碟型號、SSD 產品上網查規格")
+    lookup = commands.add_parser("catalog", help="幫沒見過的硬碟型號、SSD 產品、主機板上網查規格")
     lookup.add_argument("snapshot", nargs="?", help="快照路徑；省略時用最新的")
-    lookup.add_argument("--limit", type=int, help="硬碟、SSD 這次各最多查幾個（預設不限）")
+    lookup.add_argument("--limit", type=int, help="硬碟、SSD、主機板這次各最多查幾個（預設不限）")
     lookup.set_defaults(run=cmd_catalog)
 
     page = commands.add_parser("site", help="產生比價網頁")

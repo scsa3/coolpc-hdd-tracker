@@ -94,13 +94,14 @@ class DailyRunTest(unittest.TestCase):
             days = {point[0] for d in self.shown(name) for point in d["h"]}
             self.assertFalse(days & {"2026-12-18", "2026-12-19", "2026-12-20"}, name)  # 價格沒變，走勢不能斷掉
 
-    def test_ssd_lookups_still_run_when_a_drive_lookup_fails(self) -> None:
+    def test_other_lookups_still_run_when_a_drive_lookup_fails(self) -> None:
         self.save(self.page)
         with mock.patch.dict("os.environ", OPENAI_API_KEY="test"), \
                 mock.patch.object(catalog, "update", side_effect=catalog.CatalogError("1 筆查不到規格：X")), \
-                mock.patch.object(catalog, "update_ssd", return_value=2) as update_ssd:
+                mock.patch.object(catalog, "update_ssd", return_value=2) as update_ssd, \
+                mock.patch.object(catalog, "update_mb", return_value=1) as update_mb:
             self.assertEqual(self.run_command("catalog"), 1)
-        self.assertEqual(update_ssd.call_count, 1)
+        self.assertEqual((update_ssd.call_count, update_mb.call_count), (1, 1))
         self.assertIn("新增 2 筆", self.output.getvalue())
         self.assertIn("1 筆查不到規格：X", self.output.getvalue())
 

@@ -24,28 +24,31 @@ python3 -m scraper parse -o out/parsed.json
 python3 -m scraper catalog --limit 3
 ```
 
-幫還不在規格表裡的產品上網查規格，硬碟、SSD 各最多查 3 個；不加 `--limit` 就全部查。
+幫還不在規格表裡的產品上網查規格，硬碟、SSD、主機板各最多查 3 個；不加 `--limit` 就全部查。
 - 硬碟：查原廠規格（CMR／SMR、原廠系列名等），存在 `data/products.json`，以型號為鍵。
 - SSD：查顆粒（TLC／QLC）、有沒有 DRAM、寫入壽命（TBW），存在 `data/ssd_products.json`，以「品牌|產品名|容量GB」為鍵。
   這份只放 AI 查到的資料，跟原價屋條目上寫的分開；網頁上也分開顯示，兩者不一致時會標出來。
+- 主機板：查 M.2、PCIe、記憶體插槽、後方的孔等規格，存在 `data/mb_products.json`，以 `MbOffer.model` 為鍵。
+  第一批 329 張是 Claude 在 2026 年 12 月查原廠規格頁、規格檔和說明書建好的（`"by": "claude"`），之後新上架的才由這個指令查。
+  這份也只放 AI 查到的資料，網頁上用虛線框跟原價屋寫的分開。
 
-記憶體和主機板不查，網頁上只用原價屋條目寫的規格。
+記憶體不查，網頁上只用原價屋條目寫的規格。
 
 需要環境變數 `OPENAI_API_KEY`，每查一筆都會花 OpenAI 的費用。
 
-查到的容量、轉速、快取會跟原價屋條目比對；會顯示在網頁上的欄位（CMR／SMR、顆粒、DRAM、TBW、來源網址）
+查到的容量、轉速、快取、晶片組、記憶體插槽數會跟原價屋條目比對；會顯示在網頁上的欄位（CMR／SMR、顆粒、DRAM、TBW、主機板的規格、來源網址）
 只收 `scraper/catalog.py` 的 `ACCEPTED` 裡列的值。某一筆找不到、對不上、值不合理或 API 出錯時，
 印出完整紀錄並繼續查下一筆，最後回傳失敗。查到的型號都會存檔，重跑時只會再查失敗的那幾筆。
-某個 SSD 一直查不到時，可以在 `data/ssd_products.json` 手動加一筆（`"by": "manual"`，欄位照其他筆，查不到的填 `null`），之後就不會再查它。
+某個 SSD 或主機板一直查不到時，可以在 `data/ssd_products.json` 或 `data/mb_products.json` 手動加一筆（`"by": "manual"`，欄位照其他筆，查不到的填 `null`），之後就不會再查它。
 
 ```bash
 python3 -m scraper site -o out/site
 ```
 
-產生五個網頁：硬碟頁 `index.html`（加上 `data/products.json` 的規格）、SSD 頁 `ssd.html`、記憶體頁 `ram.html`、主機板頁 `mb.html`，和硬碟的歷史價格頁 `history.html`。每頁都是單一檔案，資料內嵌。
+產生五個網頁：硬碟頁 `index.html`（加上 `data/products.json` 的規格）、SSD 頁 `ssd.html`、記憶體頁 `ram.html`、主機板頁 `mb.html`（加上 `data/mb_products.json` 的規格），和硬碟的歷史價格頁 `history.html`。每頁都是單一檔案，資料內嵌。
 主機板頁以外，每一頁的「走勢」欄有小走勢圖，點了會展開大圖和每次變動。
 記憶體頁用每 GB 單價比價；DDR 世代和桌上型／筆電／伺服器不能互換，所以每一種各自標出最低價。
-主機板頁直接比價格，每種晶片組（同一代記憶體）各自標出最便宜的。「主機板加 CPU」這類合購組合不列，因為那個價格不是一張主機板的價格。
+主機板頁點任何一張主機板會展開詳細規格。這一頁直接比價格，每種晶片組（同一代記憶體）各自標出最便宜的。「主機板加 CPU」這類合購組合不列，因為那個價格不是一張主機板的價格。
 主機板的舊報價也存在 `data/history/`，由 `history.daily_mb_offers` 讀取，但網頁目前沒有用到。
 歷史價格頁列出有紀錄以來的每個硬碟型號，包含已經下架的，可以選期間、依漲跌幅排序。只放一般售價，不放搭機價。
 每日排程會把網頁產生到 `docs/`，由 GitHub Pages 公開在 https://scsa3.github.io/coolpc-hdd-tracker/ 。
@@ -93,6 +96,7 @@ python3 -m unittest discover -s tests
 | `data/history/` | 匯入的舊報價，取自 coolpc-crawler（附授權條款）和網路檔案館 |
 | `data/products.json` | 硬碟規格表，以型號為鍵 |
 | `data/ssd_products.json` | SSD 規格表（只有 AI 查到的資料），以「品牌\|產品名\|容量GB」為鍵 |
+| `data/mb_products.json` | 主機板規格表（只有 AI 查到的資料），以品牌加型號為鍵 |
 | `snapshots/` | 每日原始快照（原始位元組，gzip 壓縮；只遮掉頁尾的訪客 IP） |
 | `tests/golden_hdd.json` | 人工標註的正確答案 |
 | `.github/workflows/snapshot.yml` | 每天自動抓快照、查新型號規格的排程 |
