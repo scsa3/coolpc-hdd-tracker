@@ -421,7 +421,7 @@ td .small { margin-top: 2px; }
     <p>「可搭主機板」是腳位一樣、晶片組也在原廠支援名單裡的主機板，只算原價屋現在有賣的。腳位一樣不一定能搭。比較舊的主機板可能要先更新 BIOS 才認得新的 CPU，買之前請查主機板的支援清單。</p>
     <p>勾選型號前面的方框可以比較規格，最多四顆；換篩選條件或搜尋別的型號，勾過的會留著。</p>
     <p>時脈、核心數不同廠牌、不同世代不能直接比快慢，這裡沒有放效能分數。功耗是原廠寫的 TDP，實際用電可能更高。</p>
-    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v6.1.0">v6.1.0</a>。</p>
+    <p>這個網站是開放原始碼的，採用 AGPL-3.0 授權：<a href="https://github.com/scsa3/coolpc-hdd-tracker">原始碼</a>。版本 <a href="https://github.com/scsa3/coolpc-hdd-tracker/releases/tag/v6.2.0">v6.2.0</a>。</p>
   </footer>
 </div>
 
@@ -594,13 +594,14 @@ function start(page) {
 // 每頁自己的 <script> 要定義：
 //   shopLines(items)  比較表最上面「原價屋寫的」那幾列：[[項目, 取值], ...]
 //   specLines(items)  AI 依原廠資料整理的規格：[[分類, [[項目, 取值], ...]], ...]；取到 null 是沒查到，空字串是沒有
-// 最後在 start() 後面呼叫 startCompare({ unit, blank, more })：
-//   unit 是量詞（張、顆）；blank(d) 是 null 要顯示的字；more(d) 是詳細規格下面要多放的 HTML。
+// 最後在 start() 後面呼叫 startCompare({ unit, blank, more, noSource })：
+//   unit 是量詞（張、顆）；blank(d) 是 null 要顯示的字；more(d) 是詳細規格下面要多放的 HTML；
+//   noSource(d) 是比較表的「規格來源」沒有網址時要顯示的字。
 // 每筆資料要有：b 品牌、m 型號、p 價格、ai（null 是還沒有規格；ai.no 備註、ai.src 來源網址）。
 
 const OPEN = new Set(); // 點開詳細規格的品項
 const PICKED = new Set(), MOST = 4; // 勾選的品項；換篩選條件、搜尋別的型號都會留著
-const COMPARE = { unit: "張", blank: () => "沒查到", more: () => "" };
+const COMPARE = { unit: "張", blank: () => "沒查到", more: () => "", noSource: () => "沒查到" };
 const valueText = (value, d) => (value === null ? COMPARE.blank(d) : value === "" ? "沒有" : value);
 const sourceHtml = ai => (ai && ai.src && /^https?:\/\//.test(ai.src) ? `<a href="${esc(ai.src)}" target="_blank" rel="noopener nofollow">來源${/\.pdf$/i.test(ai.src) ? "（PDF）" : ""}</a>` : "");
 
@@ -643,7 +644,7 @@ ${[["原價屋寫的", shopLines(items)], ...specLines(items)].map(([title, line
     const rows = lines.map(row).join("");
     return `<tbody><tr class="sect${/class="(diff)?"/.test(rows) ? "" : " same"}"><th colspan="${items.length + 1}">${title}${at ? ` <b class="aib">AI</b>` : ""}</th></tr>${rows}</tbody>`;
   }).join("")}
-<tbody><tr><th scope="row">規格來源</th>${items.map(d => `<td>${sourceHtml(d.ai) || "沒查到"}</td>`).join("")}</tr></tbody>`;
+<tbody><tr><th scope="row">規格來源</th>${items.map(d => `<td>${sourceHtml(d.ai) || COMPARE.noSource(d)}</td>`).join("")}</tr></tbody>`;
   $("cmptable").classList.toggle("only", $("cmponly").checked);
 }
 
