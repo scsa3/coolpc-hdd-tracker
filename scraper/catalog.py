@@ -31,6 +31,7 @@ from .ssd import SsdOffer, unified
 PATH = Path("data/products.json")
 SSD_PATH = Path("data/ssd_products.json")
 MB_PATH = Path("data/mb_products.json")
+MB_FULL_PATH = Path("data/mb_full_specs.json")  # 第一批主機板的完整規格，不會自動更新
 CPU_PATH = Path("data/cpu_products.json")
 API_URL = "https://api.openai.com/v1/responses"
 MODEL = "gpt-6-luna"

@@ -18,6 +18,7 @@ from .cpu import CpuOffer
 from .hdd import HddOffer
 from .history import Key, Point
 from .mb import MbOffer
+from .mb_detail import detail
 from .ram import RamOffer
 from .ssd import SsdOffer, unified
 
@@ -108,9 +109,10 @@ def ram_page(offers: Iterable[RamOffer], series: Dict[Key, List[Point]], day: st
     return _fill("ram.html", data, day)
 
 
-def mb_page(offers: Iterable[MbOffer], specs: dict, day: str) -> str:
+def mb_page(offers: Iterable[MbOffer], specs: dict, full: dict, day: str) -> str:
     """主機板頁，沒有走勢圖。offers 不含合購組合（mb.single_boards）。specs 是 data/mb_products.json 的內容
-    （AI 查到的規格），放在每筆的 "ai" 欄，跟原價屋條目解析出的欄位分開。"""
+    （AI 查到的規格），放在每筆的 "ai" 欄，跟原價屋條目解析出的欄位分開。full 是 data/mb_full_specs.json 的內容
+    （第一批主機板的完整規格），整理過放在 "fu" 欄，只有點開詳細規格和比較時才看得到。"""
     data = [
         {
             "b": o.brand, "m": o.name, "pf": o.platform, "so": o.socket, "cs": o.chipset, "g": o.generation,
@@ -119,6 +121,7 @@ def mb_page(offers: Iterable[MbOffer], specs: dict, day: str) -> str:
             "p": o.price, "lp": o.list_price, "v": o.variant, "f": o.flags,
             "x": o.raw_text.rsplit(", $", 1)[0],  # 搜尋用：條目原文（含中文品牌名和「背插」「白」這類說明）
             "ai": _mb_ai(specs.get(o.model)),
+            "fu": detail(full.get(o.model)),
         }
         for o in offers
     ]

@@ -31,6 +31,8 @@ python3 -m scraper catalog --limit 3
 - 主機板：查 M.2、PCIe、記憶體插槽、後方的孔等規格，存在 `data/mb_products.json`，以 `MbOffer.model` 為鍵。
   第一批 329 張是 Claude 在 2026 年 12 月查原廠規格頁、規格檔和說明書建好的（`"by": "claude"`），之後新上架的才由這個指令查。
   這份也只放 AI 查到的資料，網頁上用虛線框跟原價屋寫的分開。
+  第一批主機板的完整規格另外存在 `data/mb_full_specs.json`（網路和音效晶片、風扇和燈光接頭、每條插槽、RAID、盒裝配件等），`null` 是原廠沒寫，`0`、`false` 和空的清單是原廠寫沒有。
+  華碩、華擎幾乎都有，微星有一部分，技嘉只有基本的幾項。這個指令不會更新這個檔案，新上架的主機板不會有這些。
 - CPU：查核心、時脈、快取、功耗、內顯、支援的晶片組等規格，存在 `data/cpu_products.json`，以 `CpuOffer.model` 為鍵。
   第一批 35 顆是 Claude 在 2026 年 12 月查 AMD 和 Intel 的規格頁建好的（`"by": "claude"`），之後新上架的才由這個指令查。
   `null` 是原廠沒寫，空字串和 `0` 是原廠寫沒有。第一批在原廠規格頁上的每一列，原文照抄在 `data/cpu_full_specs.json`，網頁沒有用到這個檔案。
@@ -48,7 +50,7 @@ python3 -m scraper catalog --limit 3
 python3 -m scraper site -o out/site
 ```
 
-產生六個網頁：硬碟頁 `index.html`（加上 `data/products.json` 的規格）、SSD 頁 `ssd.html`、記憶體頁 `ram.html`、主機板頁 `mb.html`（加上 `data/mb_products.json` 的規格）、CPU 頁 `cpu.html`（加上 `data/cpu_products.json` 的規格），和硬碟的歷史價格頁 `history.html`。每頁都是單一檔案，資料內嵌。
+產生六個網頁：硬碟頁 `index.html`（加上 `data/products.json` 的規格）、SSD 頁 `ssd.html`、記憶體頁 `ram.html`、主機板頁 `mb.html`（加上 `data/mb_products.json` 和 `data/mb_full_specs.json` 的規格）、CPU 頁 `cpu.html`（加上 `data/cpu_products.json` 的規格），和硬碟的歷史價格頁 `history.html`。每頁都是單一檔案，資料內嵌。
 主機板頁和 CPU 頁以外，每一頁的「走勢」欄有小走勢圖，點了會展開大圖和每次變動。
 記憶體頁用每 GB 單價比價；DDR 世代和桌上型／筆電／伺服器不能互換，所以每一種各自標出最低價。
 主機板頁點任何一張主機板會展開詳細規格；勾選兩到四張可以並排比較。這一頁直接比價格，每種晶片組（同一代記憶體）各自標出最便宜的。「主機板加 CPU」這類合購組合不列，因為那個價格不是一張主機板的價格。
@@ -94,6 +96,7 @@ python3 -m unittest discover -s tests
 | `scraper/ssd.py` | 把一行 SSD 品項拆成欄位 |
 | `scraper/ram.py` | 把一行記憶體品項拆成欄位 |
 | `scraper/mb.py` | 把一行主機板品項拆成欄位，並認出合購組合 |
+| `scraper/mb_detail.py` | 把一張主機板的完整規格整理成網頁「詳細規格」要顯示的字 |
 | `scraper/cpu.py` | 把一行 CPU 品項拆成欄位，並認出套餐這類不是單顆 CPU 的 |
 | `scraper/site.py`、`scraper/web/` | 產生比價網頁 |
 | `scraper/series.py` | 店家叫法 → 原廠系列名的對照表 |
@@ -103,6 +106,7 @@ python3 -m unittest discover -s tests
 | `data/products.json` | 硬碟規格表，以型號為鍵 |
 | `data/ssd_products.json` | SSD 規格表（只有 AI 查到的資料），以「品牌\|產品名\|容量GB」為鍵 |
 | `data/mb_products.json` | 主機板規格表（只有 AI 查到的資料），以品牌加型號為鍵 |
+| `data/mb_full_specs.json` | 第一批主機板的完整規格，鍵跟 `data/mb_products.json` 一樣 |
 | `data/cpu_products.json` | CPU 規格表（只有 AI 查到的資料），以品牌加型號為鍵 |
 | `data/cpu_full_specs.json` | 第一批 CPU 在原廠規格頁上的每一列原文，留著查對用 |
 | `snapshots/` | 每日原始快照（原始位元組，gzip 壓縮；只遮掉頁尾的訪客 IP） |
@@ -155,5 +159,5 @@ Copyright (C) 2026 scsa3
 以下內容不在這份授權的範圍內：
 
 - `snapshots/` 和 `tests/fixtures/` 裡的原價屋頁面快照，內容屬於原價屋。
-- `data/products.json` 的規格資料，整理自各硬碟原廠的公開資料；`data/cpu_products.json`、`data/cpu_full_specs.json` 整理自 AMD 和 Intel 的公開資料。
+- `data/products.json` 的規格資料，整理自各硬碟原廠的公開資料；`data/mb_products.json`、`data/mb_full_specs.json` 整理自各主機板原廠的公開資料；`data/cpu_products.json`、`data/cpu_full_specs.json` 整理自 AMD 和 Intel 的公開資料。
 - `data/history/` 的舊報價，內容屬於原價屋。`coolpc-crawler-hdd.csv.gz` 取自 coolpc-crawler，採用 [MIT 授權](data/history/coolpc-crawler-LICENSE.txt)；`wayback-*.csv.gz` 取自網路檔案館存下的原價屋頁面。

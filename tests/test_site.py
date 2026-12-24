@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 import scraper
-from scraper import cpu, extract, fetch, hdd, mb, ram, site, ssd
+from scraper import catalog, cpu, extract, fetch, hdd, mb, ram, site, ssd
 from scraper.history import Point, changes, latest
 
 FIXTURE = Path(__file__).parent / "fixtures" / "coolpc-2026-12-15.html.gz"
@@ -82,7 +82,7 @@ class SiteTest(unittest.TestCase):
 
     def test_every_page_links_to_the_others(self) -> None:
         pages = {"./": site.hdd_page([], {}, {}, "2026-12-15"), "ssd.html": site.ssd_page([], {}, {}, "2026-12-15"),
-                 "ram.html": site.ram_page([], {}, "2026-12-15"), "mb.html": site.mb_page([], {}, "2026-12-15"),
+                 "ram.html": site.ram_page([], {}, "2026-12-15"), "mb.html": site.mb_page([], {}, {}, "2026-12-15"),
                  "cpu.html": site.cpu_page([], {}, [], "2026-12-15"), "history.html": site.history_page({}, {}, "2026-12-15")}
         for own, html in pages.items():
             tabs = re.search(r'<nav class="tabs".*?</nav>', html).group(0)
@@ -147,7 +147,8 @@ class SiteTest(unittest.TestCase):
         offers = mb.single_boards(mb.parse_line(o.group, o.text) for o in extract.mb_products(fetch.load_snapshot(FIXTURE)))
         spec = {"m2": ["4.0 x4", "3.0 x4"], "rear_usb": {"a_5g": 4}, "memory_max_gb": None,  # 沒查到的是 None，手動加的可能整項沒寫
                 "sources": ["https://example.com/manual.PDF", "https://example.com/spec"]}
-        html = site.mb_page(offers, {"ASUS|PRIMEB760MFD4CSM": spec}, "2026-12-15")
+        full = json.loads((Path(__file__).parents[1] / catalog.MB_FULL_PATH).read_text(encoding="utf-8"))
+        html = site.mb_page(offers, {"ASUS|PRIMEB760MFD4CSM": spec}, full, "2026-12-15")
 
         data = json.loads(re.search(r"const DATA = (\[.*?\]);\n", html, re.S).group(1))
         self.assertEqual([d["p"] for d in data], [o.price for o in offers])
@@ -158,6 +159,10 @@ class SiteTest(unittest.TestCase):
         self.assertEqual([board["ai"][k] for k in ("m2", "u", "mx", "sa", "src")],
                          [["4.0 x4", "3.0 x4"], {"a_5g": 4}, None, None, "https://example.com/spec"])  # 有網頁就不連 PDF
         self.assertEqual([d["m"] for d in data if d["ai"]], ["PRIME B760M-F D4-CSM"])  # 還沒查的就是 None
+        self.assertEqual({d["b"] for d in data if d["fu"]}, {"ASUS", "ASRock", "MSI"})  # 技嘉沒有完整規格
+        # 整理出來的每一項，網頁上都要有名稱，不然不會顯示
+        names = set(re.findall(r'\["[^"]+", "(\w+)"', html[html.index("const LINES"):html.index("const full")]))
+        self.assertEqual({name for d in data for name in d["fu"] or {}} - names, set())
         for word in ("{{DATE}}", "{{VERSION}}", "/*DATA*/", "/*STYLE*/", "/*COMMON*/", "/*COMPARE", "走勢", "Trend(", "sparkHtml"):  # 這一頁沒有走勢圖
             self.assertNotIn(word, html)
 

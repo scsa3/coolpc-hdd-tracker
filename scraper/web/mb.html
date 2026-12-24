@@ -14,6 +14,12 @@
 .c-m2 { width: 142px; }
 .c-m2 .small, .c-mem .small, .c-usb .small { margin-top: 2px; }
 .small i, .c-mem .small { font-style: normal; white-space: nowrap; }
+/* 詳細規格第五塊起是完整規格，字比較長的可以換行；每條插槽、注意事項一項一行 */
+.spec section:nth-of-type(n+5) dt { flex: 0 0 auto; }
+.spec section:nth-of-type(n+5) dd { white-space: normal; overflow-wrap: anywhere; }
+.compare tbody td { white-space: pre-line; }
+.texts { grid-column: 1 / -1; columns: 2; column-gap: 28px; border-top: 1px solid var(--line); padding-top: 12px; }
+.texts p.long { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 10px; margin-bottom: 10px; break-inside: avoid; white-space: pre-line; overflow-wrap: anywhere; }
 .use { font-weight: 600; }
 .c-size, .c-lan { white-space: nowrap; }
 /* 篩選區分左右兩欄：左邊一種腳位一列，右邊是其他條件 */
@@ -31,12 +37,15 @@
 .chip[data-value="all"][aria-pressed="true"] { background: var(--accent-soft); border-color: transparent; color: var(--ink); font-weight: 500; }
 .rest .sortbox input { padding: 5px 9px; }
 @media (max-width: 1000px) {
+  .texts { columns: 1; }
   .cols { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .plat { padding-right: 0; }
   .rest { border-left: 0; border-top: 1px solid var(--line); padding: 14px 0 0; gap: 10px; }
 }
 .c-use .small, .c-lan .small, .c-power .small { margin-top: 2px; white-space: nowrap; }
 @media (max-width: 760px) {
+  .spec section:nth-of-type(n+5) { grid-column: 1 / -1; }
+  .texts p.long { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   td.c-size, td.c-lan, td.c-power, td.c-m2, td.c-mem, td.c-usb { display: none; }
   .c-name { width: auto; }
   .cols { border-top: 0; padding-top: 0; }
@@ -140,7 +149,7 @@
   <footer>
     <p>資料來源：<a href="https://www.coolpc.com.tw/evaluate.php">原價屋線上估價</a>，{{DATE}} 的報價，每天更新一次。價格以原價屋現場為準。</p>
     <p>晶片組、尺寸、網路、供電相數、保固是原價屋條目上寫的，沒寫的就不顯示。「同類最低」標的是同一種晶片組、同一代記憶體裡最便宜的。「主機板加 CPU」這類合購組合不列。</p>
-    <p>虛線框裡的規格（M.2、記憶體、USB 和點開的詳細規格）是 AI 依原廠網站與說明書整理的，跟原價屋無關，可能有誤，買之前請點「來源」確認。</p>
+    <p>虛線框裡的規格（M.2、記憶體、USB 和點開的詳細規格）是 AI 依原廠網站與說明書整理的，跟原價屋無關，可能有誤，買之前請點「來源」確認。詳細規格列多少項看原廠寫了多少，技嘉和剛上架的主機板只有基本的幾項。</p>
     <p>勾選型號前面的方框可以比較規格，最多四張；換篩選條件或搜尋別的型號，勾過的會留著。</p>
     <p>「x16（跑 x4）」是插槽跟顯示卡用的一樣長，速度只有 x4。記憶體速度是原廠寫的最高值，通常要超頻。螢幕接孔要搭有內顯的 CPU 才能用。</p>
     <p>供電相數不同廠牌的算法不一樣，只能大略比較。保固寫「需註冊」的，要在期限內上原廠網站登錄才有這麼長。</p>
@@ -241,6 +250,49 @@ const slotText = slot => "PCIe " + slot.replace(/ (x\d+)\/(x\d+)/, " $1（跑 $2
 // 快的排前面：先比 PCIe 版本，再比實際跑幾條
 const slotRank = slot => (parseFloat(slot) || 0) * 1000 + Number((slot.match(/\d+$/) || [0])[0]) * 10 + (slot.includes("/") ? 0 : 1);
 
+// 完整規格（d.fu，scraper/mb_detail.py 整理的）的項目。技嘉和之後新上架的沒有這些
+const LINES = [
+  ["網路與音效", [
+    ["有線網路晶片", "lan"], ["無線網卡", "wm"], ["無線規格", "wx"], ["無線頻段", "wb"], ["無線網卡插槽", "ws"],
+    ["音效晶片", "ac"], ["聲道", "ach"], ["音質", "aq"], ["後方音源孔", "aj"], ["光纖輸出", "opt"],
+  ]],
+  ["機殼內接頭", [
+    ["CPU 供電", "cp"], ["PCIe 輔助供電", "xp"], ["CPU 風扇", "cf"], ["機殼風扇", "sf"], ["水冷幫浦", "pf"],
+    ["ARGB 燈", "argb"], ["RGB 燈", "rgb"], ["USB 2.0", "f2"], ["USB 5 Gbps", "f5"], ["前置音效", "fa"], ["Thunderbolt 擴充卡", "tb"],
+    ["TPM", "tpm"], ["COM", "com"], ["並列埠", "lpt"], ["S/PDIF", "spd"], ["喇叭", "spk"], ["溫度感測線", "ts"], ["機殼開啟偵測", "ci"], ["清除 CMOS", "cc"],
+  ]],
+  ["記憶體與 RAID", [
+    ["記憶體種類", "mt"], ["記憶體通道", "mc"], ["ECC", "ecc"], ["超頻設定檔", "xmp"], ["SATA RAID", "rs"], ["NVMe RAID", "rn"], ["RAID 技術", "rt"],
+  ]],
+  ["板子", [
+    ["板子大小", "sz"], ["電路板", "pcb"], ["CPU 功耗上限", "tdp"], ["BIOS 容量", "bs"], ["後方按鈕", "rb"], ["後方 PS/2", "ps2"], ["DisplayPort 輸入", "dpi"],
+  ]],
+];
+// 比較長的：[標題, 項目, 每一項中間放什麼]
+const SLOTS = [
+  ["每條 M.2", "m2", "\n"], ["每條 PCIe", "pc", "\n"], ["其他硬碟接頭", "ot", "\n"], ["共用通道", "sh", "\n"], ["螢幕輸出", "out", "、"], ["USB 供電", "pw", "、"],
+  ["支援的 CPU", "cpu", "、"], ["記憶體（各 CPU）", "mv", "、"], ["RAID（各 CPU）", "rv", "；"], ["作業系統", "os", "、"],
+];
+// 項目很多的，比較時只列不是每張都有的
+const LISTS = [
+  ["注意", "no", "\n"], ["功能", "fe", "、"], ["板上其他", "in", "、"], ["記憶體速度", "ms", "、"], ["附的軟體", "sw", "、"], ["盒裝配件", "ax", "、"], ["認證", "ce", "、"],
+];
+const full = (d, name) => (d.fu && d.fu[name] !== undefined ? d.fu[name] : null);
+function fullLines(boards) {
+  const some = name => boards.some(d => (full(d, name) || "").length);
+  const lines = LINES.map(([title, items]) => [title, items.filter(([, name]) => some(name)).map(([label, name]) => [label, d => full(d, name)])]);
+  if (boards.length > 1) {
+    const own = (d, name) => full(d, name) && full(d, name).filter(item => !boards.every(other => (full(other, name) || []).includes(item)));
+    const text = (items, mark) => items && items.join(mark);
+    lines.push(["插槽與支援", SLOTS.filter(([, name]) => some(name)).map(([label, name, mark]) => [label, d => text(full(d, name), mark)])]);
+    lines.push(["只列不是每張都有的", LISTS.filter(([, name]) => boards.some(d => (own(d, name) || []).length)).map(([label, name, mark]) => [label, d => text(own(d, name), mark)])]);
+  }
+  return lines.filter(([, items]) => items.length);
+}
+// 只看一張時，比較長的放在詳細規格最下面
+const more = d => (d.fu ? `<div class="texts">${[...SLOTS, ...LISTS].filter(([, name]) => (full(d, name) || []).length)
+  .map(([title, name, mark]) => `<p class="long"><b>${title}</b><span>${esc(full(d, name).join(mark))}</span></p>`).join("")}</div>` : "");
+
 // 這幾張主機板要列的規格：[[分類, [[項目, 取值], ...]], ...]。取到 null 是沒查到，空字串是沒有
 function specLines(boards) {
   const sum = boards.length > 1 ? " 總數" : "";
@@ -270,6 +322,7 @@ function specLines(boards) {
       ["藍牙", d => (d.ai && d.ai.bt) || (d.wf ? null : "")],
       ["免 CPU 更新 BIOS", get(ai => (ai.fb === null ? null : ai.fb ? "有" : ""))],
     ]],
+    ...fullLines(boards),
   ];
 }
 // 比較表裡「原價屋寫的」那幾列
@@ -338,7 +391,7 @@ ${usb ? cell("c-usb", total(usb) + " 孔", typeCText(usb)) : cell("c-usb", "", "
 
 $("solo").closest("label").hidden = !DATA.some(d => d.v === "bundle"); // 現在沒有搭購價時，這個選項沒有作用
 start({ sort: "price", summary, peers: kindText });
-startCompare({ unit: "張" });
+startCompare({ unit: "張", more });
 
 // 從 CPU 頁的「可搭主機板」連過來時，網址後面帶著 #chipset=B850,X870：只看這幾種晶片組
 function fromLink() {
