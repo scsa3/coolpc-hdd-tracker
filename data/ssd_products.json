@@ -244,6 +244,19 @@
     ],
     "tbw": 600
   },
+  "Acer|Predator GM7|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-25",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "Manufacturer specifications confirm the 2TB model, PCIe Gen 4.0 x4, M.2 2280, single-sided design, 7,200 MB/s sequential read, 6,300 MB/s sequential write, and 1,200 TBW. The review identifies TLC NAND and no onboard DRAM. A later manufacturer user manual lists shared speed figures of 7,400/6,500 MB/s without distinguishing capacities; the capacity-specific specification sheet gives 7,200/6,300 MB/s for 2TB, so those are reported here.",
+    "official_name": "Acer Predator GM7 2TB PCIe 4.0 SSD",
+    "sources": [
+      "https://www.predatorstorage.com/u_file/fileUpload/2024-06/26/Predator%20GM7%20Specifications.pdf",
+      "https://basic-tutorials.com/reviews/hardware-reviews/acer-predator-gm7/"
+    ],
+    "tbw": 1200
+  },
   "Acer|Predator GM7|4000": {
     "by": "gpt-6-luna",
     "checked": "2026-12-17",
@@ -877,6 +890,19 @@
     ],
     "tbw": 800
   },
+  "Kingston|KC3000|2000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-25",
+    "dram": true,
+    "nand": "TLC",
+    "notes": "Kingston’s datasheet specifies 1.6PBW for 2048GB, equivalent to 1,600 TBW. KitGuru’s review text says 16,000 TBW, which conflicts with the manufacturer’s rating; I used Kingston’s figure.",
+    "official_name": "Kingston KC3000 2048GB (2TB)",
+    "sources": [
+      "https://www.kingston.com/datasheets/KC3000_en.pdf",
+      "https://www.kitguru.net/components/ssd-drives/simon-crisp/kingston-kc3000-2tb-ssd-review/"
+    ],
+    "tbw": 1600
+  },
   "Kingston|KC3000|4000": {
     "by": "gpt-6-luna",
     "checked": "2026-12-17",
@@ -1157,6 +1183,19 @@
       "https://tw-store.msi.com/collections/solid-state-drive-internal-m2/products/spatium-m480-pro-pcie-4-0-nvme-m-2-4tb"
     ],
     "tbw": 3000
+  },
+  "MSI|SPATIUM M560|1000": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-25",
+    "dram": false,
+    "nand": "TLC",
+    "notes": "MSI's datasheet specifies 3D NAND but does not state TLC/QLC or whether the SSD has DRAM. TLC and no DRAM cache are reported by the independent SSD Tester entry for the 1TB drive. No conflicting sources found.",
+    "official_name": "MSI SPATIUM M560 PCIe 5.0 NVMe M.2 1TB",
+    "sources": [
+      "https://storage-asset.msi.com/datasheet/storage/us/SPATIUM-M560-PCIe-5.0-NVMe-M.2.pdf",
+      "https://ssd-tester.com.au/msi_spatium_m560_1tb.html"
+    ],
+    "tbw": 600
   },
   "MSI|SPATIUM M560|2000": {
     "by": "gpt-6-luna",

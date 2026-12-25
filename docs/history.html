@@ -283,7 +283,7 @@ tbody .past td { padding: 2px 12px 20px; }
   <header class="top">
     <nav class="tabs" aria-label="頁面"><a href="./">傳統硬碟</a><a href="ssd.html">SSD</a><a href="ram.html">記憶體</a><a href="mb.html">主機板</a><a href="cpu.html">CPU</a><a href="history.html" aria-current="page">歷史價格</a></nav>
     <h1>硬碟歷史價格</h1>
-    <p class="sub">原價屋傳統內接硬碟 <span id="since"></span> 到 2026-12-24 的價格變化，共 <span id="total"></span> 筆，包含已經下架的。</p>
+    <p class="sub">原價屋傳統內接硬碟 <span id="since"></span> 到 2026-12-25 的價格變化，共 <span id="total"></span> 筆，包含已經下架的。</p>
   </header>
 
   <section class="panel filters" aria-label="篩選條件">
@@ -512,7 +512,7 @@ function start(page) {
 // 每個價格持續到下一筆為止，最後一筆持續到 TODAY；價格是 null 代表沒有上架。
 // 頁面要先呼叫 startTrend() 再呼叫 start()，並在 rowHtml 裡放 sparkHtml(d) 和 trendRow(d)。
 
-const TODAY = "2026-12-24";
+const TODAY = "2026-12-25";
 const OWN_SINCE = "2026-12-15"; // 這天起是自己的快照，之前是匯入的
 const OPEN = new Set(); // 展開走勢圖的品項
 const toNumber = day => Date.parse(day) / 864e5;
