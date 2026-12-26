@@ -1490,6 +1490,19 @@
     ],
     "tbw": 600
   },
+  "WD|SN5100|500": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-26",
+    "dram": false,
+    "nand": "QLC",
+    "notes": "The manufacturer datasheet lists the 500GB model at up to 6,600 MB/s sequential read and 5,600 MB/s sequential write; the retailer listing’s 7,100/6,700 MB/s figures do not match the 500GB specifications. Those higher figures are listed for some larger capacities. The manufacturer specifies QLC NAND; HWCooling identifies the drive as DRAM-less and using HMB.",
+    "official_name": "WD Blue SN5100 NVMe SSD (WDS500G5B0E-00CPE0)",
+    "sources": [
+      "https://documents.sandisk.com/content/dam/asset-library/en_us/assets/public/sandisk/product/internal-drives/wd-blue-sn5100-nvme-ssd/data-sheet-wd-blue-sn5100-nvme-ssd.pdf",
+      "https://www.hwcooling.net/en/how-good-can-a-qlc-ssd-be-we-tested-the-wd-blue-sn5100-review/"
+    ],
+    "tbw": 300
+  },
   "WD|SN8100|2000": {
     "by": "gpt-6-luna",
     "checked": "2026-12-17",
