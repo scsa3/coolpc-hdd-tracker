@@ -1450,6 +1450,19 @@
     ],
     "tbw": 80
   },
+  "UMAX|S330|240": {
+    "by": "gpt-6-luna",
+    "checked": "2026-12-28",
+    "dram": null,
+    "nand": "TLC",
+    "notes": "The manufacturer's product page specifies 3D TLC NAND, 240GB capacity, SATA 6Gb/s, and 2.5-inch form factor. It gives no DRAM-cache or TBW rating, so those fields are null. The retailer listing's 520/450 MB/s figures match the manufacturer’s stated maximum sequential speeds for this capacity.",
+    "official_name": "UMAX S330 (UM-SSD25S330-240)",
+    "sources": [
+      "https://www.aiuto-jp.co.jp/products/product_2642.php",
+      "https://www.ark-pc.co.jp/i/13511984/"
+    ],
+    "tbw": null
+  },
   "UMAX|S330|480": {
     "by": "gpt-6-luna",
     "checked": "2026-12-17",
