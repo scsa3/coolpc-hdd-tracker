@@ -2663,6 +2663,45 @@
     "usb_c_video": false,
     "vga": 1
   },
+  "ASUS|PRIMEB760PLUSD4CSM": {
+    "bios_flashback": false,
+    "bluetooth": null,
+    "by": "gpt-6-luna",
+    "checked": "2026-12-31",
+    "displayport": 1,
+    "dvi": 0,
+    "front_usb_c": 5,
+    "hdmi": 1,
+    "m2": [
+      "4.0 x4",
+      "4.0 x4",
+      "4.0 x2"
+    ],
+    "memory_max_gb": 128,
+    "memory_slots": 4,
+    "memory_speed": 5066,
+    "notes": "Used ASUS’s specification page for the exact -CSM model. Front USB-C is USB 3.2 Gen 1 (5 Gbps). ASUS lists a Key E Wi-Fi slot but does not specify Bluetooth. ASUS lists CrashFree BIOS 3 and EZ Flash 3, not USB BIOS FlashBack; no FlashBack feature is listed.",
+    "official_name": "PRIME B760-PLUS D4-CSM",
+    "pcie": [
+      "5.0 x16",
+      "4.0 x16/x4",
+      "3.0 x1",
+      "3.0 x1"
+    ],
+    "rear_usb": {
+      "a_10g": 2,
+      "a_480m": 2,
+      "a_5g": 1,
+      "c_20g": 1
+    },
+    "sata": 4,
+    "sources": [
+      "https://www.asus.com/motherboards-components/motherboards/csm/prime-b760-plus-d4-csm/techspec/",
+      "https://www.asus.com/motherboards-components/motherboards/csm/prime-b760-plus-d4-csm/"
+    ],
+    "usb_c_video": false,
+    "vga": 1
+  },
   "ASUS|PRIMEB840MACSM": {
     "bios_flashback": true,
     "bluetooth": null,
