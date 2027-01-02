@@ -1166,6 +1166,22 @@
       "https://www.westerndigital.com/products/internal-drives/wd-gold-sata-hdd?sku=WD261KRYZ"
     ]
   },
+  "WD34PURZ": {
+    "brand": "WD",
+    "by": "gpt-6-luna",
+    "cache_mb": 128,
+    "capacity_tb": 3,
+    "checked": "2027-01-02",
+    "model": "WD34PURZ",
+    "notes": "",
+    "official_series": "WD Purple",
+    "recording": "CMR",
+    "rpm": 5400,
+    "sources": [
+      "https://www.westerndigital.com/zh-tw/products/internal-drives/wd-purple-sata-hdd?sku=WD34PURZ",
+      "https://studio.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-purple-hdd/data-sheet-wd-purple-hdd.pdf"
+    ]
+  },
   "WD40EFZZ": {
     "brand": "WD",
     "by": "claude",
